@@ -643,23 +643,23 @@
       let arenaBag = [], selectedLoadout = { pets: [], equipment: [] }, setupMode = "";
       let unlockedProfessions = new Set(), selectedProfession = "";
       const professionSpecs = {
-        doctor: { name: "医生", price: 25, description: "125 HP · 药包治疗效果 +10%" },
-        soldier: { name: "士兵", price: 25, description: "枪械与手雷伤害 +10% · R 无中生有：随机手雷或霰弹，冷却 20 秒" },
-        giant: { name: "巨人", price: 25, description: "130 HP · 移速 -15% · 肉搏伤害 +10%" },
-        gremlin: { name: "给我怪", price: 25, description: "蓝色眼镜 · 生命低于 30% 时狂怒：移速 +15%、肉搏伤害 +5% · 捡枪多 1 发" },
-        wizard: { name: "巫师", price: 25, description: "90 HP · 空手时每 4 秒发射昏迷咒 · 低血量时恢复生命" },
-        hunter: { name: "猎人", price: 25, description: "枪械伤害 +5% · 移速 -5% · R 召唤猎狗，冷却 15 秒" },
-        kungfu: { name: "功夫大师", price: 28, description: "血量 +15% · 每命中 4 次肉搏，使对手眩晕 2 秒" },
-        zombie: { name: "丧尸", price: 35, description: "可复活 2 次，每次最大生命 +10% · 移速 -10% · 肉搏施加 3 秒中毒" },
+        doctor: { name: "医生", price: 40, description: "125 HP · 药包治疗效果 +10%" },
+        soldier: { name: "士兵", price: 40, description: "枪械与手雷伤害 +10% · R 无中生有：随机手雷或霰弹，冷却 20 秒" },
+        giant: { name: "巨人", price: 42, description: "130 HP · 移速 -15% · 肉搏伤害 +10%" },
+        gremlin: { name: "给我怪", price: 38, description: "蓝色眼镜 · 生命低于 30% 时狂怒：移速 +15%、肉搏伤害 +5% · 捡枪多 1 发" },
+        wizard: { name: "巫师", price: 45, description: "90 HP · 空手时每 4 秒发射昏迷咒 · 低血量时恢复生命" },
+        hunter: { name: "猎人", price: 40, description: "枪械伤害 +5% · 移速 -5% · R 召唤猎狗，冷却 15 秒" },
+        kungfu: { name: "功夫大师", price: 48, description: "血量 +15% · 每命中 4 次肉搏，使对手眩晕 2 秒" },
+        zombie: { name: "丧尸", price: 55, description: "可复活 2 次，每次最大生命 +10% · 移速 -10% · 肉搏施加 3 秒中毒" },
         zookeeper: { name: "动物园管理员", price: 225, description: "猎人属性 · R 召唤持手枪小猫球和狗球，冷却 20 秒" },
         commander: { name: "雇佣兵指挥官", price: 175, description: "R 召唤 3 只小猫球，冷却 25 秒" },
-        chef: { name: "厨师", price: 28, description: "R 发射 2 个猫粮无人机，冷却 20 秒" },
-        cardmaster: { name: "卡牌大师", price: 30, description: "R 洗 4 张牌并按牌型发射攻击，冷却 15 秒" },
-        lightning: { name: "闪电侠", price: 50, description: "移速 +50% · R 朝瞄准方向冲刺 5 秒，撞击造成伤害并眩晕 2 秒，冷却 20 秒" },
-        miner: { name: "矿工", price: 55, description: "障碍物肉搏 10 次可击碎 · R 钻地至多 12 秒，再按 R 出土，冷却 25 秒" },
-        cyborg: { name: "生化人", price: 80, description: "生命 ×2 · 肉搏距离 ×2 并吸血 · 移速 -30%" },
+        chef: { name: "厨师", price: 48, description: "R 发射 2 个猫粮无人机，冷却 20 秒" },
+        cardmaster: { name: "卡牌大师", price: 50, description: "R 洗 4 张牌并按牌型发射攻击，冷却 15 秒" },
+        lightning: { name: "闪电侠", price: 70, description: "移速 +50% · R 朝瞄准方向冲刺 5 秒，撞击造成伤害并眩晕 2 秒，冷却 20 秒" },
+        miner: { name: "矿工", price: 75, description: "障碍物肉搏 10 次可击碎 · R 钻地至多 12 秒，再按 R 出土，冷却 25 秒" },
+        cyborg: { name: "生化人", price: 110, description: "生命 ×2 · 肉搏距离 ×2 并吸血 · 移速 -30%" },
         bulletmaker: { name: "子弹制造商", price: 200, description: "手持枪械时每 4 秒自动产出 1~5 发该枪子弹（空手或非枪物品不生产）· R 立即产出 4~8 发随机子弹，冷却 20 秒" },
-        thief: { name: "小偷", price: 210, description: "R 靠近敌人时下手：对它手里的物品和每只宠物分别有 30% 概率偷走，冷却 12 秒（没偷到东西只冷却 4 秒）" },
+        thief: { name: "小偷", price: 210, description: "R 靠近敌人时下手：范围内的物品和每只宠物分别有 50% 概率偷走，冷却 12 秒（没偷到东西只冷却 4 秒）" },
         goldcat: { name: "金金猫", price: 280, description: "对敌人造成伤害时获得少量积分 · R 发射会分裂的巨型金元宝，冷却 15 秒" },
         spider: { name: "蜘蛛侠", price: 190, description: "移动速度 +10% · R 向瞄准方向发射蛛丝，射到墙就把自己拉过去，射到敌人则粘住 4 秒，冷却 10 秒" }
       };
@@ -667,15 +667,15 @@
       let setupStartPending = false;
       const BAG_CAPACITY = 8, PET_LIMIT = 2, EQUIPMENT_LIMIT = 2;
       const petSpecs = {
-        elephant: { name: "象球", maxHp: 400, speed: 36, price: 45, description: "400 HP · 移速 0.2 倍 · 靠近后每秒踩踏 12 伤害", image: elephantImage },
-        drone: { name: "猫粮自动无人机", maxHp: 40, speed: 190, price: 30, description: "40 HP · 敌人附近盘旋 · F/L 空投一次 2 秒猫粮" },
-        dog: { name: "狗球", maxHp: 80, speed: 216, price: 22, description: "80 HP · 移速 1.2 倍 · 冲向敌人啃咬" , image: dogImage },
-        turret: { name: "枪塔", maxHp: 150, speed: 0, price: 23, description: "150 HP · 固定不动 · 每秒发射步枪子弹" }
+        elephant: { name: "象球", maxHp: 400, speed: 36, price: 90, description: "400 HP · 移速 0.2 倍 · 靠近后每秒踩踏 12 伤害", image: elephantImage },
+        drone: { name: "猫粮自动无人机", maxHp: 40, speed: 190, price: 60, description: "40 HP · 敌人附近盘旋 · F/L 空投一次 2 秒猫粮" },
+        dog: { name: "狗球", maxHp: 80, speed: 216, price: 45, description: "80 HP · 移速 1.2 倍 · 冲向敌人啃咬" , image: dogImage },
+        turret: { name: "枪塔", maxHp: 150, speed: 0, price: 45, description: "150 HP · 固定不动 · 每秒发射步枪子弹" }
       };
       const equipmentSpecs = {
-        shield: { name: "护盾", price: 25, description: "吸收伤害；3 秒未受击后每秒恢复 15 点" },
-        pearl: { name: "末影珍珠", price: 13, description: "P1 按 E / P2 按 K 投掷并传送到落点" },
-        phase: { name: "穿墙术", price: 17, description: "本局可穿过墙体与掩体" }
+        shield: { name: "护盾", price: 50, description: "吸收伤害；3 秒未受击后每秒恢复 15 点" },
+        pearl: { name: "末影珍珠", price: 28, description: "P1 按 E / P2 按 K 投掷并传送到落点" },
+        phase: { name: "穿墙术", price: 35, description: "本局可穿过墙体与掩体" }
       };
       const shopItems = { ...petSpecs, ...equipmentSpecs };
       let terrain = [
@@ -996,8 +996,8 @@
               const heal = document.createElement("button");
               heal.type = "button";
               heal.dataset.heal = item.id;
-              heal.textContent = "+25 HP · 7分";
-              heal.disabled = points < 7;
+              heal.textContent = "+25 HP · 15分";
+              heal.disabled = points < 15;
               row.appendChild(heal);
             }
             bagList.appendChild(row);
@@ -1103,13 +1103,13 @@
         readProfile();
         const item = arenaBag.find(entry => entry.id === id);
         if (!item || !petSpecs[item.type] || item.hp >= petSpecs[item.type].maxHp) return;
-        if (points < 7) {
-          $("shopStatus").textContent = "需要 7 积分才能修复 25 HP。";
+        if (points < 15) {
+          $("shopStatus").textContent = "需要 15 积分才能修复 25 HP。";
           return;
         }
         const nextBag = arenaBag.map(entry => entry.id === id
           ? { ...entry, hp: Math.min(petSpecs[entry.type].maxHp, entry.hp + 25) } : entry);
-        if (!persistArenaChanges(-7, nextBag)) {
+        if (!persistArenaChanges(-15, nextBag)) {
           $("shopStatus").textContent = "宠物修复失败，积分或背包保存失败。";
           return;
         }
@@ -1965,11 +1965,11 @@
           addParticles(player.x, player.y, "#ffd675", 10);
         } else if (player.profession === "thief") {
           const victim = enemiesFor(player)
-            .filter(enemy => enemy.hp > 0 && distance(player, enemy) < 96)
+            .filter(enemy => enemy.hp > 0 && distance(player, enemy) < 192)
             .sort((a, b) => distance(player, a) - distance(player, b))[0];
           let stolen = 0;
           if (victim) {
-            if (victim.held && Math.random() < .3) {
+            if (victim.held && Math.random() < .5) {
               if (player.held) {
                 state.items.push({
                   id: state.nextObjectId++, type: player.held, x: player.x, y: player.y,
@@ -1984,7 +1984,7 @@
               addParticles(player.x, player.y, "#c9f7d2", 12);
             }
             victim.pets.filter(pet => pet.alive).forEach(pet => {
-              if (Math.random() >= .3) return;
+              if (Math.random() >= .5) return;
               victim.pets = victim.pets.filter(item => item !== pet);
               pet.owner = player.id;
               player.pets.push(pet);
@@ -2100,7 +2100,7 @@
           else if (player.profession === "miner" && range < 280 && !player.underground) activateProfessionSkill(player.id);
           else if (player.profession === "bulletmaker" && range < 430 &&
             (!isFirearm(player.held) || player.ammo <= 2)) activateProfessionSkill(player.id);
-          else if (player.profession === "thief" && range < 92 &&
+          else if (player.profession === "thief" && range < 184 &&
             (enemy.held || enemy.pets.some(pet => pet.alive))) activateProfessionSkill(player.id);
           else if (player.profession === "goldcat" && range < 550 &&
             hasLineOfSight(player, enemy)) activateProfessionSkill(player.id);
@@ -4550,10 +4550,19 @@
       return true;
     }
 
+    // 单位只允许在自己半场“出现”： rider 分裂、飞象落地、狗窝产狗都不例外，
+    // 避免战斗中被生成到对方大本营角落里
+    function ownHalfSpawnY(team, y) {
+      const margin = 14;
+      return team === 1 ? Math.min(y, H / 2 - margin) : Math.max(y, H / 2 + margin);
+    }
+
     function spawnUnit(team, def, x, y, opts = {}) {
       const hp = opts.hp ?? def.hp;
+      const spawnX = clamp(x, 34, W - 34);
+      const spawnY = clamp(ownHalfSpawnY(team, y), 34, H - 34);
       G.units.push({
-        type: "unit", team, x, y,
+        type: "unit", team, x: spawnX, y: spawnY,
         r: opts.radius ?? def.radius,
         hp, maxHp: hp,
         damage: opts.damage ?? def.damage,
@@ -4582,7 +4591,10 @@
     function placeDoghouse(team, x, y) {
       const def = CARD_DEFS.doghouse;
       G.buildings.push({
-        type: "building", team, x, y, r: def.radius,
+        type: "building", team,
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
+        r: def.radius,
         hp: def.hp, maxHp: def.hp,
         duration: def.duration, spawnCd: def.spawnInterval
       });
@@ -4625,7 +4637,9 @@
 
     function spawnFlyingElephant(team, x, y) {
       G.units.push({
-        type: "unit", team, x, y, r: 22,
+        type: "unit", team,
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34), r: 22,
         hp: 9999, maxHp: 9999, damage: 0, interval: 0, range: 0, speed: 0,
         flying: true, kind: "flyingelephant", sprite: "elephant", scale: 1,
         cd: 0, target: null, dead: false, hitFlash: 0,
