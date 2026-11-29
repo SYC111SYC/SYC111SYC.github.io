@@ -4032,22 +4032,35 @@
         }
 
         /* ---------- 题型 4：分式计算（积木，分子 / 分母两槽） ---------- */
+        function linExpr(a, c) {
+            let s = '';
+            if (a !== 0) s = (a === 1 ? 'x' : a === -1 ? '-x' : `${a}x`);
+            if (c !== 0) {
+                if (!s) s = String(c);
+                else s += (c > 0 ? '+' : '-') + Math.abs(c);
+            }
+            return s || '0';
+        }
+
         function qFractionCalc() {
             const variant = Math.random() < 0.5 ? 'add' : 'sub';
-            const k = randInt(1, 5);
-            const m = randInt(1, 5);
+            let k = randInt(1, 5), m = randInt(1, 5);
+            if (variant === 'sub' && k === m) m = k % 5 + 1;
             let num, den, prompt;
             if (variant === 'add') {
-                num = `${k + m}x+${k}`;
+                // a/x + b/(x+b) = ((a+b)x + ab) / (x(x+b))
+                num = linExpr(k + m, k * m);
                 den = `x(x+${m})`;
                 prompt = `${fracHTML(k, 'x')} + ${fracHTML(m, `x+${m}`)} = ?`;
             } else {
-                num = String(Math.abs(m - k));
+                // a/x - b/(x+b) = ((a-b)x + ab) / (x(x+b))
+                num = linExpr(k - m, k * m);
                 den = `x(x+${m})`;
                 prompt = `${fracHTML(k, 'x')} - ${fracHTML(m, `x+${m}`)} = ?`;
-                if (num === '0') num = '0';
             }
-            const distractN = [`${k + m}x+${(((k + m) * m) + k)}`, `${k + m}x`, `${num + 1}`, `${k + m}x-${k}`];
+
+            const otherNum = variant === 'add' ? linExpr(k + m, -k * m) : linExpr(k - m, -k * m);
+            const distractN = [otherNum, linExpr(k + m, k), linExpr(k - m, k), String(k * m)];
             const distractD = [`x(x+${k})`, `x+${m}`, `x(x-${m})`, `x(x${m})`];
             const tokens = [makeToken(num), makeToken(den)];
             shuffle(distractN.filter(d => d !== num)).slice(0, 2).forEach(d => tokens.push(makeToken(d)));
@@ -4056,14 +4069,15 @@
             return {
                 type: '分式计算', difficulty: 'hard',
                 prompt: `<span class="bb-math">计算：${prompt}</span>`,
+                answerPreview: `${num} / ${den}`,
                 mode: 'build',
                 slots: [{ label: '分子' }, { label: '分母' }],
                 tokens: tokens,
                 check: function (placed) {
-                    const a = placed[0].map(k => normKey(k));
-                    const b = placed[1].map(k => normKey(k));
-                    return a.length === 1 && b.length === 1 &&
-                        a[0] === normKey(num) && b[0] === normKey(den);
+                    const n = placed[0].map(k => normKey(k));
+                    const d = placed[1].map(k => normKey(k));
+                    return n.length === 1 && d.length === 1 &&
+                        n[0] === normKey(num) && d[0] === normKey(den);
                 }
             };
         }
