@@ -312,6 +312,88 @@
             transform: none;
         }
 
+        .pet-magnifier {
+            top: 22px;
+            left: 12px;
+            width: 38px;
+            height: 38px;
+        }
+
+        .pet-magnifier svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .pet-wrap.magnifier-searching .pet-magnifier {
+            animation: magnifier-bob 1.1s ease-in-out infinite;
+        }
+
+        @keyframes magnifier-bob {
+            0%, 100% { transform: translateY(0) rotate(-6deg); }
+            50% { transform: translateY(-4px) rotate(6deg); }
+        }
+
+        .pet-ask {
+            position: absolute;
+            z-index: 5;
+            left: 74px;
+            top: -12px;
+            width: 214px;
+            padding: 9px 11px;
+            border-radius: 12px;
+            border: 1px solid rgba(88, 73, 125, 0.22);
+            background: rgba(255, 255, 255, 0.97);
+            box-shadow: 0 8px 22px rgba(60, 50, 90, 0.18);
+            color: #3a3350;
+            font-size: 12.5px;
+            line-height: 1.45;
+        }
+
+        .pet-ask.left {
+            left: auto;
+            right: 74px;
+        }
+
+        .pet-ask p {
+            margin: 0 0 7px;
+            font-weight: 700;
+            word-break: break-all;
+        }
+
+        .pet-ask-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .pet-ask-actions button {
+            flex: 1 1 0;
+            min-height: 28px;
+            padding: 4px 8px;
+            border: 0;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #petAskYes {
+            background: #7fd8a2;
+            color: #fff;
+        }
+
+        #petAskNo {
+            background: #dfe6f2;
+            color: #4b5670;
+        }
+
+        .post-card.magnifier-glow {
+            outline: 3px solid #ffd05c;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 6px rgba(255, 208, 92, 0.22);
+            transition: box-shadow 0.2s ease;
+        }
+
         .pet-wrap.angry::after {
             position: absolute;
             top: -10px;
@@ -1290,6 +1372,10 @@
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 17h4l3-7h8l2 5 2-5h8l3 7h4" fill="none" stroke="#384c68" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="15" width="12" height="13" rx="4" fill="#88dcf2" fill-opacity=".72" stroke="#26364f" stroke-width="2.5"/><rect x="22" y="15" width="12" height="13" rx="4" fill="#88dcf2" fill-opacity=".72" stroke="#26364f" stroke-width="2.5"/><path d="M18 19h4" stroke="#26364f" stroke-width="2.5"/></svg>
                             <span class="economy-product-copy"><strong>给我怪的眼镜 · 8积分</strong><small>限时15天；拖走眼镜，猫球会追着要回来</small></span>
                         </button>
+                        <button class="economy-product" type="button" data-product="magnifier" data-cost="90">
+                            <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#d8f0ff" fill-opacity=".8" stroke="#3f5a78" stroke-width="2.6"/><path d="M24 24l9 9" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M8 12a9 9 0 0 1 6-5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/></svg>
+                            <span class="economy-product-copy"><strong>史诗 · 放大镜 · 90积分/3天</strong><small>装备后搜索不再直接过滤：猫球带你逐个确认结果</small></span>
+                        </button>
                         <button class="economy-product" type="button" data-product="lotteryBasic" data-cost="8">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 6h22v28H9z" fill="#fff3c4" stroke="#d79c28" stroke-width="2"/><path d="M14 12h12m-12 6h12m-12 6h8" stroke="#bd7e17" stroke-width="2" stroke-linecap="round"/><path d="m27 26 2 3 4-6" fill="none" stroke="#59a96a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span class="economy-product-copy"><strong>初级抽奖 · 8积分/次</strong><small>2%+80 · 8%+20 · 15%+10 · 60%+5 · 15%未中奖</small></span>
@@ -1457,6 +1543,18 @@
                 <path d="M30 13h10" stroke="#26364f" stroke-width="3" stroke-linecap="round"/>
                 <path d="M12 12h13m30 0H43" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
             </svg>
+        </div>
+        <svg class="pet-cosmetic pet-magnifier" id="petMagnifier" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="16" cy="16" r="11" fill="#d8f0ff" fill-opacity=".8" stroke="#3f5a78" stroke-width="3"/>
+            <path d="M24 24l9 9" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M8 12a9 9 0 0 1 6-5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div id="petAsk" class="pet-ask" hidden role="dialog" aria-live="polite">
+            <p id="petAskText">是这张吗？</p>
+            <div class="pet-ask-actions">
+                <button type="button" id="petAskYes">是，就是它</button>
+                <button type="button" id="petAskNo">否则，下一个</button>
+            </div>
         </div>
         <div id="petSpeech" class="pet-speech" aria-live="polite"></div>
     </div>
@@ -1651,7 +1749,7 @@
             let html = '';
             posts.forEach(post => {
                 html += `
-                <article class="post-card">
+                <article class="post-card" data-post-id="${post.id}">
                     <h2><a href="post.html?id=${post.id}">${post.title}</a></h2>
                     <div class="post-meta">${post.date} · 作者：${post.author}</div>
                     <p class="post-summary">${post.summary}</p>
@@ -1754,11 +1852,165 @@
         });
 
         searchInput.addEventListener('input', function () {
+            if (isMagnifierActive()) {
+                handleMagnifierInput(this.value);
+                return;
+            }
+            endMagnifierTour();
             currentKeyword = this.value.trim().toLowerCase();
             applyFilterAndSort();
         });
 
         updateSortButtons();
+
+        /* =========================================================
+           放大镜装扮：猫球带你逐个确认搜索结果
+           ========================================================= */
+        const petAsk = document.getElementById('petAsk');
+        const petAskText = document.getElementById('petAskText');
+        const magnifierTour = {
+            active: false,
+            posts: [],
+            index: 0,
+            targetX: 0,
+            targetY: 0,
+            arrived: false,
+            leftSide: false,
+            current: null
+        };
+        let magnifierInputTimer = null;
+
+        function magnifierFindPosts(keyword) {
+            const kw = String(keyword || '').trim().toLowerCase();
+            if (!kw) return [];
+            return allPosts.filter(post =>
+                String(post.title || '').toLowerCase().includes(kw) ||
+                String(post.summary || '').toLowerCase().includes(kw) ||
+                String(post.content || '').toLowerCase().includes(kw)
+            );
+        }
+
+        function magnifierClearGlow() {
+            document.querySelectorAll('.post-card.magnifier-glow')
+                .forEach(card => card.classList.remove('magnifier-glow'));
+        }
+
+        function magnifierHideAsk() {
+            if (petAsk) petAsk.hidden = true;
+        }
+
+        function endMagnifierTour(text) {
+            magnifierTour.active = false;
+            magnifierTour.posts = [];
+            magnifierTour.index = 0;
+            magnifierTour.current = null;
+            magnifierTour.arrived = false;
+            magnifierHideAsk();
+            magnifierClearGlow();
+            if (petWrap) petWrap.classList.remove('magnifier-searching');
+            try {
+                petState.vx = 0;
+                petState.vy = 0;
+            } catch (error) { /* 猫球系统尚未初始化 */ }
+            if (text) say(text, 1200);
+        }
+
+        function magnifierMoveTo(post) {
+            const card = Array.from(document.querySelectorAll('#postList .post-card'))
+                .find(item => item.dataset.postId === String(post.id));
+            if (!card) return false;
+            magnifierClearGlow();
+            card.classList.add('magnifier-glow');
+            try {
+                card.scrollIntoView({ block: 'center', behavior: 'auto' });
+            } catch (error) {
+                card.scrollIntoView();
+            }
+            const rect = card.getBoundingClientRect();
+            const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
+            const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
+            let targetX = rect.left + window.scrollX - petWrap.offsetWidth - 14;
+            const leftSide = targetX > 8;
+            if (!leftSide) targetX = rect.right + window.scrollX + 14;
+            magnifierTour.active = true;
+            magnifierTour.current = post;
+            magnifierTour.arrived = false;
+            magnifierTour.leftSide = leftSide;
+            magnifierTour.targetX = clamp(targetX, 8, maxX);
+            magnifierTour.targetY = clamp(rect.top + window.scrollY + 6, 8, maxY);
+            magnifierHideAsk();
+            if (petWrap) petWrap.classList.add('magnifier-searching');
+            if (searchTip) {
+                searchTip.textContent =
+                    `放大镜：第 ${magnifierTour.index + 1}/${magnifierTour.posts.length} 个结果 · 猫球正在过去…`;
+            }
+            return true;
+        }
+
+        function magnifierShowAsk() {
+            const post = magnifierTour.current;
+            if (!post || !petAsk) return;
+            petAsk.hidden = false;
+            petAsk.classList.toggle('left', !magnifierTour.leftSide);
+            petAskText.textContent =
+                `${petNameLabel.textContent}：是这张吗？「${post.title}」`;
+            if (searchTip) {
+                searchTip.textContent =
+                    `放大镜：第 ${magnifierTour.index + 1}/${magnifierTour.posts.length} 个结果 · 不是就点“否则，下一个”`;
+            }
+        }
+
+        function magnifierNext() {
+            if (!magnifierTour.active) return;
+            magnifierHideAsk();
+            if (magnifierTour.index + 1 >= magnifierTour.posts.length) {
+                endMagnifierTour('都看完啦，没别的结果了~');
+                if (searchTip) searchTip.textContent = '放大镜：已经看完所有结果';
+                return;
+            }
+            magnifierTour.index += 1;
+            if (!magnifierMoveTo(magnifierTour.posts[magnifierTour.index])) magnifierNext();
+        }
+
+        function handleMagnifierInput(value) {
+            clearTimeout(magnifierInputTimer);
+            const keyword = String(value || '').trim();
+            if (!keyword) {
+                endMagnifierTour();
+                if (searchTip) searchTip.textContent = '';
+                currentKeyword = '';
+                applyFilterAndSort();
+                return;
+            }
+            magnifierInputTimer = setTimeout(function () {
+                currentKeyword = '';
+                applyFilterAndSort();
+                if (allPosts.length === 0) return;
+                const posts = magnifierFindPosts(keyword);
+                endMagnifierTour();
+                if (!posts.length) {
+                    if (searchTip) searchTip.textContent = '放大镜：没有找到相关帖子';
+                    say('喵…一张都没找到呢', 1200);
+                    return;
+                }
+                magnifierTour.posts = posts;
+                magnifierTour.index = 0;
+                if (!magnifierMoveTo(posts[0])) endMagnifierTour();
+            }, 320);
+        }
+
+        if (petAsk) {
+            document.getElementById('petAskYes').addEventListener('click', function(event) {
+                event.stopPropagation();
+                const post = magnifierTour.current;
+                if (!post) return;
+                window.location.href = `post.html?id=${encodeURIComponent(String(post.id))}`;
+            });
+            document.getElementById('petAskNo').addEventListener('click', function(event) {
+                event.stopPropagation();
+                magnifierNext();
+            });
+        }
 
         const foldToggle = document.getElementById('foldToggle');
         const foldContent = document.getElementById('foldContent');
@@ -1939,7 +2191,29 @@
                 returnGlassesToPet();
             }
 
-            if (petState.goingToBoard) {
+            if (magnifierTour.active) {
+                if (magnifierTour.arrived) {
+                    petState.vx = 0;
+                    petState.vy = 0;
+                } else {
+                    const dx = magnifierTour.targetX - petState.x;
+                    const dy = magnifierTour.targetY - petState.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    if (dist < 12) {
+                        petState.x = magnifierTour.targetX;
+                        petState.y = magnifierTour.targetY;
+                        petState.vx = 0;
+                        petState.vy = 0;
+                        magnifierTour.arrived = true;
+                        petWrap.classList.remove('magnifier-searching');
+                        magnifierShowAsk();
+                    } else {
+                        const speed = 13;
+                        petState.vx = (dx / dist) * speed;
+                        petState.vy = (dy / dist) * speed;
+                    }
+                }
+            } else if (petState.goingToBoard) {
                 const dx = petState.boardTargetX - petState.x;
                 const dy = petState.boardTargetY - petState.y;
                 const dist = Math.hypot(dx, dy) || 1;
@@ -2108,6 +2382,10 @@
         }
 
         pet.addEventListener('click', function() {
+            if (magnifierTour.active) {
+                endMagnifierTour('好吧，不找啦~');
+                return;
+            }
             if (petState.atBoard || petState.goingToBoard) {
                 leaveBoard();
                 say('好吧，下次再玩~喵', 1200);
@@ -2210,8 +2488,9 @@
                         speedPotionUntil: Number.isFinite(inventory.speedPotionUntil) ? inventory.speedPotionUntil : 0,
                         ingotUntil: Number.isFinite(inventory.ingotUntil) ? inventory.ingotUntil : 0,
                         glassesUntil: Number.isFinite(inventory.glassesUntil) ? inventory.glassesUntil : 0,
+                        magnifierUntil: Number.isFinite(inventory.magnifierUntil) ? inventory.magnifierUntil : 0,
                         vipUntil: Number.isFinite(inventory.vipUntil) ? inventory.vipUntil : 0,
-                        equipped: ['sign', 'scooter', 'ingot', 'glasses'].includes(inventory.equipped) ? inventory.equipped : '',
+                        equipped: ['sign', 'scooter', 'ingot', 'glasses', 'magnifier'].includes(inventory.equipped) ? inventory.equipped : '',
                         pvpBag: Array.isArray(inventory.pvpBag) ? inventory.pvpBag : [],
                         pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : []
                     }
@@ -2220,7 +2499,7 @@
                 console.error('无法读取积分和商店库存：', e);
                 return {
                     points: 0,
-                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, vipUntil: 0, equipped: '', pvpBag: [], pvpProfessions: [] }
+                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, equipped: '', pvpBag: [], pvpProfessions: [] }
                 };
             }
         }
@@ -2261,6 +2540,10 @@
 
         function isGlassesActive() {
             return storeInventory.glassesUntil > Date.now() && storeInventory.equipped === 'glasses';
+        }
+
+        function isMagnifierActive() {
+            return storeInventory.magnifierUntil > Date.now() && storeInventory.equipped === 'magnifier';
         }
 
         function todayStr() {
@@ -3014,6 +3297,8 @@
                 'active', equipped === 'scooter' && isScooterActive()
             );
             petGlasses.classList.toggle('active', glassesActive);
+            document.getElementById('petMagnifier').classList.toggle('active', isMagnifierActive());
+            if (!isMagnifierActive() && petState.tour) endMagnifierTour();
             siteBrand.classList.toggle('vip-brand', isVipActive());
         }
 
@@ -3027,7 +3312,8 @@
                 { id: 'sign', name: '网红灯牌', until: storeInventory.signUntil },
                 { id: 'scooter', name: '滑板车', until: storeInventory.scooterUntil },
                 { id: 'ingot', name: '幸运元宝', until: storeInventory.ingotUntil },
-                { id: 'glasses', name: '给我怪的眼镜', until: storeInventory.glassesUntil }
+                { id: 'glasses', name: '给我怪的眼镜', until: storeInventory.glassesUntil },
+                { id: 'magnifier', name: '放大镜', until: storeInventory.magnifierUntil }
             ].filter(item => item.until > Date.now());
             choices.innerHTML = '';
             const none = document.createElement('button');
@@ -3057,6 +3343,7 @@
             if (nextInventory.speedPotionUntil <= now) nextInventory.speedPotionUntil = 0;
             if (nextInventory.ingotUntil <= now) nextInventory.ingotUntil = 0;
             if (nextInventory.glassesUntil <= now) nextInventory.glassesUntil = 0;
+            if (nextInventory.magnifierUntil <= now) nextInventory.magnifierUntil = 0;
             if (nextInventory.vipUntil <= now) nextInventory.vipUntil = 0;
             if (!nextInventory[`${nextInventory.equipped}Until`]) nextInventory.equipped = '';
             if (JSON.stringify(nextInventory) !== JSON.stringify(storeInventory)) {
@@ -3182,6 +3469,9 @@
             } else if (product === 'glasses') {
                 nextInventory.glassesUntil = Math.max(now, nextInventory.glassesUntil) + 15 * 86400000;
                 nextInventory.equipped = 'glasses';
+            } else if (product === 'magnifier') {
+                nextInventory.magnifierUntil = Math.max(now, nextInventory.magnifierUntil) + 3 * 86400000;
+                nextInventory.equipped = 'magnifier';
             } else if (product === 'vip') {
                 nextInventory.vipUntil = Math.max(now, nextInventory.vipUntil) + 7 * 86400000;
             } else {
