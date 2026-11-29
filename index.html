@@ -4283,7 +4283,7 @@
             const base = BB_POINTS[q.difficulty] || 10;
             let gain = base;
             let bonus = 0;
-            if (quizState.combo > 0 && quizState.combo % 5 === 0) bonus = 12;
+            if (quizState.combo > 0 && quizState.combo % 3 === 0) bonus = 12;
             gain += bonus;
 
             const ok = changePoints(gain);
