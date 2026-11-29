@@ -657,7 +657,11 @@
         cardmaster: { name: "卡牌大师", price: 30, description: "R 洗 4 张牌并按牌型发射攻击，冷却 15 秒" },
         lightning: { name: "闪电侠", price: 50, description: "移速 +50% · R 朝瞄准方向冲刺 5 秒，撞击造成伤害并眩晕 2 秒，冷却 20 秒" },
         miner: { name: "矿工", price: 55, description: "障碍物肉搏 10 次可击碎 · R 钻地至多 12 秒，再按 R 出土，冷却 25 秒" },
-        cyborg: { name: "生化人", price: 80, description: "生命 ×2 · 肉搏距离 ×2 并吸血 · 移速 -30%" }
+        cyborg: { name: "生化人", price: 80, description: "生命 ×2 · 肉搏距离 ×2 并吸血 · 移速 -30%" },
+        bulletmaker: { name: "子弹制造商", price: 200, description: "手持枪械时每 4 秒自动产出 1~5 发该枪子弹（空手或非枪物品不生产）· R 立即产出 4~8 发随机子弹，冷却 20 秒" },
+        thief: { name: "小偷", price: 210, description: "R 靠近敌人时下手：对它手里的物品和每只宠物分别有 30% 概率偷走，冷却 12 秒（没偷到东西只冷却 4 秒）" },
+        goldcat: { name: "金金猫", price: 280, description: "对敌人造成伤害时获得少量积分 · R 发射会分裂的巨型金元宝，冷却 15 秒" },
+        spider: { name: "蜘蛛侠", price: 190, description: "移动速度 +10% · R 向瞄准方向发射蛛丝，射到墙就把自己拉过去，射到敌人则粘住 4 秒，冷却 10 秒" }
       };
       let lockedStake = 0, opponentStake = 0, stakeReserved = false, shopReturnSetup = false;
       let setupStartPending = false;
@@ -1127,7 +1131,8 @@
         return {
           id, name, x, y: H / 2, vx: 0, vy: 0, aim: id === "p1" ? 0 : Math.PI,
           hp: 100, maxHp: 100, held: "", ammo: 0, attackCooldown: 0, meleeCooldown: 0,
-          profession: "", professionCooldown: 0, professionRegenTimer: 0, professionRegenActive: false,
+          profession: "", professionCooldown: 0, professionRegenTimer: 0, professionRegenActive: false, bulletTimer: 0,
+          webPull: 0, webDirX: 1, webDirY: 0, goldCd: 0, goldEarned: 0,
           glassesBroken: false, skillWeapon: "", stunned: 0, meleeHits: 0, revivesLeft: 0,
           spawnX: x, spawnY: H / 2, poisonTimer: 0, poisonTick: 0, lastHand: [], lastHandTimer: 0,
           underground: false, undergroundTimer: 0, lightningDash: 0, lightningDirection: 0, lightningHits: [],
@@ -1949,6 +1954,64 @@
         } else if (player.profession === "cardmaster") {
           useCardSkill(player);
           player.professionCooldown = 15;
+        } else if (player.profession === "bulletmaker") {
+          // 手里不是枪就先造一把随机枪，再产 4~8 发
+          if (!isFirearm(player.held)) {
+            player.held = ["pistol", "shotgun", "rifle"][Math.floor(Math.random() * 3)];
+            player.ammo = 0;
+          }
+          player.ammo = Math.min(30, player.ammo + 4 + Math.floor(Math.random() * 5));
+          player.professionCooldown = 20;
+          addParticles(player.x, player.y, "#ffd675", 10);
+        } else if (player.profession === "thief") {
+          const victim = enemiesFor(player)
+            .filter(enemy => enemy.hp > 0 && distance(player, enemy) < 96)
+            .sort((a, b) => distance(player, a) - distance(player, b))[0];
+          let stolen = 0;
+          if (victim) {
+            if (victim.held && Math.random() < .3) {
+              if (player.held) {
+                state.items.push({
+                  id: state.nextObjectId++, type: player.held, x: player.x, y: player.y,
+                  phase: 0, born: state.elapsed
+                });
+              }
+              player.held = victim.held;
+              player.ammo = victim.ammo;
+              victim.held = "";
+              victim.ammo = 0;
+              stolen++;
+              addParticles(player.x, player.y, "#c9f7d2", 12);
+            }
+            victim.pets.filter(pet => pet.alive).forEach(pet => {
+              if (Math.random() >= .3) return;
+              victim.pets = victim.pets.filter(item => item !== pet);
+              pet.owner = player.id;
+              player.pets.push(pet);
+              stolen++;
+              addParticles(pet.x, pet.y, "#c9f7d2", 10);
+            });
+          }
+          if (stolen) {
+            addParticles(player.x, player.y - 14, "#ffd675", 8);
+            player.professionCooldown = 12;
+          } else {
+            addParticles(player.x, player.y, "#89949c", 6);
+            player.professionCooldown = 4;
+          }
+        } else if (player.profession === "goldcat") {
+          spawnIngot(player, 34, player.aim);
+          player.professionCooldown = 15;
+          addParticles(player.x + Math.cos(player.aim) * 34, player.y + Math.sin(player.aim) * 34, "#ffd76a", 14);
+        } else if (player.profession === "spider") {
+          state.projectiles.push({
+            id: state.nextObjectId++, kind: "web", owner: player.id,
+            x: player.x + Math.cos(player.aim) * 22, y: player.y + Math.sin(player.aim) * 22,
+            vx: Math.cos(player.aim) * 980, vy: Math.sin(player.aim) * 980, life: .9
+          });
+          player.professionCooldown = 10;
+          addParticles(player.x + Math.cos(player.aim) * 24,
+            player.y + Math.sin(player.aim) * 24, "#e8f4ff", 6);
         }
         if (player.pets.length > petCount) syncPetRoster(player);
       }
@@ -1982,6 +2045,24 @@
           }
         }
         player.lightningDash = Math.max(0, player.lightningDash - dt);
+        player.webPull = Math.max(0, player.webPull - dt);
+        player.goldCd = Math.max(0, player.goldCd - dt);
+        if (player.profession === "bulletmaker") {
+          // 只有手持枪械时才生产；子弹类型跟随手里那把枪
+          if (isFirearm(player.held)) {
+            player.bulletTimer += dt;
+            while (player.bulletTimer >= 4) {
+              player.bulletTimer -= 4;
+              if (player.ammo < 30) {
+                const made = 1 + Math.floor(Math.random() * 5);
+                player.ammo = Math.min(30, player.ammo + made);
+                addParticles(player.x, player.y - 8, "#ffd675", 3);
+              }
+            }
+          } else {
+            player.bulletTimer = 0;
+          }
+        }
         if (player.profession === "gremlin" && player.hp / player.maxHp < .3) player.glassesBroken = true;
         if (player.profession === "wizard" && player.hp < player.maxHp * .2) player.professionRegenActive = true;
         if (player.professionRegenActive && player.hp < player.maxHp * .5) {
@@ -2017,6 +2098,13 @@
           else if (player.profession === "chef" && range < 420) activateProfessionSkill(player.id);
           else if (["cardmaster", "lightning"].includes(player.profession) && range < 560) activateProfessionSkill(player.id);
           else if (player.profession === "miner" && range < 280 && !player.underground) activateProfessionSkill(player.id);
+          else if (player.profession === "bulletmaker" && range < 430 &&
+            (!isFirearm(player.held) || player.ammo <= 2)) activateProfessionSkill(player.id);
+          else if (player.profession === "thief" && range < 92 &&
+            (enemy.held || enemy.pets.some(pet => pet.alive))) activateProfessionSkill(player.id);
+          else if (player.profession === "goldcat" && range < 550 &&
+            hasLineOfSight(player, enemy)) activateProfessionSkill(player.id);
+          else if (player.profession === "spider" && range < 460) activateProfessionSkill(player.id);
         }
       }
       function useItem(player) {
@@ -2049,7 +2137,7 @@
             .sort((a, b) => distance(player, a) - distance(player, b))[0];
           if (player.meleeCooldown <= 0 && meleeTarget) {
             const previousHp = meleeTarget.hp;
-            applyDamage(meleeTarget, 11 * damageMultiplier(player, "melee"));
+            applyDamage(meleeTarget, 11 * damageMultiplier(player, "melee"), player);
             const dealt = Math.max(0, previousHp - meleeTarget.hp);
             if (player.profession === "cyborg") player.hp = Math.min(player.maxHp, player.hp + dealt * .35);
             if (player.profession === "zombie") applyPoison(meleeTarget);
@@ -2131,7 +2219,62 @@
           state.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: rand(.22, .65), max: .65, color, size: rand(2, 5) });
         }
       }
-      function applyDamage(target, amount) {
+      function isLocalProfilePlayer(player) {
+        if (!state) return false;
+        if (mode === "online") return Boolean(state.localPlayerId) && player.id === state.localPlayerId;
+        if (mode === "large") return player.id === "p1" || player.id === (state.localPlayerId || "");
+        return true;
+      }
+      function grantMinorPoints(delta) {
+        try {
+          const data = JSON.parse(localStorage.getItem(ECONOMY_KEY) || "{}");
+          const current = Number.isSafeInteger(data.points) && data.points >= 0 ? data.points : 0;
+          data.points = current + delta;
+          localStorage.setItem(ECONOMY_KEY, JSON.stringify(data));
+          points = data.points;
+          if ($("pointsValue")) $("pointsValue").textContent = points;
+          if (window.CatballAccount) window.CatballAccount.markDirty();
+        } catch (error) {
+          console.error("积分写入失败：", error);
+        }
+      }
+      function awardGoldHit(source) {
+        if (!(source.goldCd <= 0)) return;
+        if (source.goldEarned >= 40) return;
+        source.goldCd = .5;
+        source.goldEarned = (source.goldEarned || 0) + 1;
+        if (isLocalProfilePlayer(source)) {
+          grantMinorPoints(1);
+        } else if (mode === "online" && state && state.host && opponentId) {
+          publishDirect(opponentId, { type: "gold" });
+        }
+        addParticles(source.x, source.y - 12, "#ffe07a", 3);
+      }
+      function spawnIngot(player, offset, angle) {
+        state.projectiles.push({
+          id: state.nextObjectId++, kind: "ingot", owner: player.id, gen: 0,
+          x: player.x + Math.cos(angle) * offset, y: player.y + Math.sin(angle) * offset,
+          vx: Math.cos(angle) * 320, vy: Math.sin(angle) * 320,
+          life: 2.4, damage: 30, radius: 26, spin: 0, immuneId: ""
+        });
+      }
+      function splitIngot(shot, owner) {
+        if (!owner || shot.gen >= 2) return;
+        const gen = shot.gen + 1;
+        const baseAngle = Math.atan2(shot.vy, shot.vx);
+        const speed = 320 + gen * 60;
+        [-1, 1].forEach(side => {
+          const angle = baseAngle + side * rand(.45, .8);
+          state.projectiles.push({
+            id: state.nextObjectId++, kind: "ingot", owner: shot.owner, gen,
+            x: shot.x, y: shot.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: 1.7, damage: shot.damage * .55, radius: gen === 1 ? 17 : 12, spin: 0,
+            immuneId: shot.immuneId || ""
+          });
+        });
+        addParticles(shot.x, shot.y, "#ffd76a", 10);
+      }
+      function applyDamage(target, amount, source) {
         if (!target || amount <= 0) return;
         if (target.underground) return;
         if (target.isPet) {
@@ -2141,6 +2284,7 @@
             target.alive = false;
             addParticles(target.x, target.y, target.color || "#d4d8dc", 18);
           }
+          if (source && source.profession === "goldcat") awardGoldHit(source);
           return;
         }
         const equipment = target.equipment;
@@ -2153,6 +2297,7 @@
         if (amount > 0) target.hp = Math.max(0, target.hp - amount);
         if (target.hp < 1) target.hp = 0;
         target.invulnerable = .12;
+        if (source && source.profession === "goldcat" && target !== source) awardGoldHit(source);
       }
       function hitCover(x, y) {
         return terrain.some(rect => x > rect.x && x < rect.x + rect.w && y > rect.y && y < rect.y + rect.h) ||
@@ -2167,13 +2312,13 @@
           if (owner && (mode === "large" || state.bigOnline) && !isEnemy(owner, player)) return;
           const d = Math.hypot(projectile.x - player.x, projectile.y - player.y);
           if (d < 118 && !hitCover((projectile.x + player.x) / 2, (projectile.y + player.y) / 2)) {
-            applyDamage(player, Math.round(44 * (1 - d / 150) * damageScale));
+            applyDamage(player, Math.round(44 * (1 - d / 150) * damageScale), owner);
           }
           player.pets.forEach(pet => {
             const petDistance = distance(projectile, pet);
             if (pet.alive && petDistance < 118 &&
                 !hitCover((projectile.x + pet.x) / 2, (projectile.y + pet.y) / 2)) {
-              applyDamage(pet, Math.round(36 * (1 - petDistance / 150) * damageScale));
+              applyDamage(pet, Math.round(36 * (1 - petDistance / 150) * damageScale), owner);
             }
           });
         });
@@ -2491,6 +2636,10 @@
           player.input.fire = false;
           player.input.pulse = false;
         }
+        if (player.webPull > 0 && player.stunned <= 0) {
+          player.input.x = player.webDirX;
+          player.input.y = player.webDirY;
+        }
         if (player.lightningDash > 0 || player.input.x || player.input.y) {
           if (player.lightningDash > 0 && player.stunned <= 0) {
             player.input.x = Math.cos(player.lightningDirection);
@@ -2506,6 +2655,8 @@
           if (player.underground) speed *= 1.2;
           if (player.lightningDash > 0) speed *= 3;
           if (player.profession === "gremlin" && player.glassesBroken) speed *= 1.15;
+          if (player.profession === "spider") speed *= 1.1;
+          if (player.webPull > 0) speed = Math.max(speed, 640);
           const dx = player.input.x / magnitude * speed * dt, dy = player.input.y / magnitude * speed * dt;
           const beforeX = player.x, beforeY = player.y;
           collisionMove(player, dx, dy);
@@ -2515,7 +2666,7 @@
             enemiesFor(player).forEach(enemy => {
               if (distance(player, enemy) < 38 && !player.lightningHits.includes(enemy.id)) {
                 player.lightningHits.push(enemy.id);
-                applyDamage(enemy, 22);
+                applyDamage(enemy, 22, player);
                 enemy.stunned = Math.max(enemy.stunned, 2);
                 addParticles(enemy.x, enemy.y, "#ffe65f", 18);
               }
@@ -2571,6 +2722,67 @@
         });
         state.lures = state.lures.filter(lure => lure.life > 0);
         for (const shot of [...state.projectiles]) {
+          if (shot.kind === "web") {
+            shot.life -= dt;
+            const owner = state.players.find(player => player.id === shot.owner);
+            const steps = Math.max(1, Math.ceil(Math.hypot(shot.vx, shot.vy) * dt / 6));
+            let consumed = false;
+            for (let i = 0; i < steps; i++) {
+              shot.x += shot.vx * dt / steps;
+              shot.y += shot.vy * dt / steps;
+              const foe = state.players.find(player => player.id !== shot.owner && player.hp > 0 &&
+                distance(player, shot) < 26);
+              if (foe) {
+                foe.stunned = Math.max(foe.stunned, 4);
+                addParticles(foe.x, foe.y, "#e8f4ff", 16);
+                consumed = true;
+                break;
+              }
+              if (hitCover(shot.x, shot.y) || shot.x < 52 || shot.x > W - 52 ||
+                  shot.y < 52 || shot.y > H - 52) {
+                if (owner) {
+                  const dx = shot.x - owner.x, dy = shot.y - owner.y;
+                  const length = Math.max(1, Math.hypot(dx, dy));
+                  owner.webDirX = dx / length;
+                  owner.webDirY = dy / length;
+                  owner.webPull = Math.min(.6, length / 640 + .14);
+                  addParticles(shot.x, shot.y, "#e8f4ff", 10);
+                }
+                consumed = true;
+                break;
+              }
+            }
+            if (consumed || shot.life <= 0) state.projectiles = state.projectiles.filter(item => item !== shot);
+            continue;
+          }
+          if (shot.kind === "ingot") {
+            shot.life -= dt;
+            shot.spin += dt * 7;
+            shot.x += shot.vx * dt;
+            shot.y += shot.vy * dt;
+            const owner = state.players.find(player => player.id === shot.owner);
+            let hitTarget = null;
+            state.players.filter(player => player.id !== shot.owner && player.hp > 0)
+              .forEach(player => {
+                if (hitTarget || player.id === shot.immuneId) return;
+                if (distance(player, shot) < shot.radius + 12) hitTarget = player;
+                player.pets.forEach(pet => {
+                  if (!hitTarget && pet.alive && distance(pet, shot) < shot.radius + 8) hitTarget = pet;
+                });
+              });
+            const blocked = hitCover(shot.x, shot.y) || shot.x < 46 || shot.x > W - 46 ||
+              shot.y < 46 || shot.y > H - 46 || shot.life <= 0;
+            if (hitTarget || blocked) {
+              if (hitTarget) {
+                applyDamage(hitTarget, shot.damage, owner);
+                addParticles(hitTarget.x, hitTarget.y, "#ffd76a", 14);
+                state.shake = Math.max(state.shake, .12);
+              }
+              splitIngot(shot, owner);
+              state.projectiles = state.projectiles.filter(item => item !== shot);
+            }
+            continue;
+          }
           if (shot.kind === "pearl") {
             shot.age += dt;
             shot.x += shot.vx * dt; shot.y += shot.vy * dt;
@@ -2603,7 +2815,7 @@
               player.hp > 0 &&
               distance(player, shot) < 23 && !hitCover((player.x + shot.x) / 2, (player.y + shot.y) / 2));
             if (target) {
-              applyDamage(target, shot.damage);
+              applyDamage(target, shot.damage, owner);
               target.stunned = Math.max(target.stunned, shot.stun);
               addParticles(shot.x, shot.y, "#a58bff", 9);
               state.projectiles = state.projectiles.filter(item => item !== shot);
@@ -2626,7 +2838,7 @@
               });
             });
             if (hitTarget) {
-              applyDamage(hitTarget, shot.damage);
+              applyDamage(hitTarget, shot.damage, owner);
               addParticles(shot.x, shot.y, hitTarget.color || "#dce8f4", 7);
               state.projectiles = state.projectiles.filter(item => item !== shot);
             } else if (hitCover(shot.x, shot.y) || shot.x < 46 || shot.x > W - 46 || shot.y < 46 || shot.y > H - 46 || shot.life <= 0) {
@@ -2681,7 +2893,7 @@
               pet.x += dx / length * travel;
               pet.y += dy / length * travel;
               if (length < 25 || pet.age > 5) {
-                if (length < 25) applyDamage(enemy, 18);
+                if (length < 25) applyDamage(enemy, 18, owner);
                 pet.alive = false;
                 addParticles(pet.x, pet.y, "#ffbf80", 18);
               }
@@ -2723,13 +2935,13 @@
             pet.ammo--;
             pet.cooldown = .42;
           } else if (pet.type === "kitten" && pet.ammo <= 0 && d < 46 && pet.cooldown <= 0) {
-            applyDamage(enemy, pet.damage);
+            applyDamage(enemy, pet.damage, owner);
             pet.cooldown = .8;
             addParticles(enemy.x, enemy.y, "#e8a878", 6);
           }
-          if (pet.type === "elephant" && d < 50) applyDamage(enemy, pet.damage * dt);
+          if (pet.type === "elephant" && d < 50) applyDamage(enemy, pet.damage * dt, owner);
           if (pet.type === "dog" && d < 46 && pet.cooldown <= 0) {
-            applyDamage(enemy, pet.damage);
+            applyDamage(enemy, pet.damage, owner);
             pet.cooldown = .8;
             addParticles(enemy.x, enemy.y, "#e8a878", 6);
           }
@@ -3041,6 +3253,24 @@
             } else if (shot.kind === "grenade") {
               ctx.fillStyle = shot.fuse >= 0 ? (Math.sin(state.elapsed * 25) > 0 ? "#fff0a0" : "#ff765f") : "#ffbd5b";
               ctx.beginPath(); ctx.arc(shot.x, shot.y, 8, 0, Math.PI * 2); ctx.fill();
+            } else if (shot.kind === "web") {
+              ctx.strokeStyle = "#e6f4ff"; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(shot.x, shot.y);
+              ctx.lineTo(shot.x - shot.vx * .018, shot.y - shot.vy * .018); ctx.stroke();
+              ctx.fillStyle = "#ffffff";
+              ctx.beginPath(); ctx.arc(shot.x, shot.y, 3.4, 0, Math.PI * 2); ctx.fill();
+            } else if (shot.kind === "ingot") {
+              const r = shot.radius || 20;
+              ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.spin || 0);
+              const gradient = ctx.createRadialGradient(-r * .25, -r * .3, r * .15, 0, 0, r);
+              gradient.addColorStop(0, "#fff4b8"); gradient.addColorStop(.55, "#ffd24d"); gradient.addColorStop(1, "#c99216");
+              ctx.fillStyle = gradient;
+              ctx.beginPath(); ctx.ellipse(0, 0, r, r * .66, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = "rgba(120,80,10,.65)"; ctx.lineWidth = Math.max(1.2, r * .07);
+              ctx.stroke();
+              ctx.fillStyle = "rgba(255,255,255,.5)";
+              ctx.beginPath(); ctx.ellipse(-r * .28, -r * .2, r * .28, r * .14, -.5, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
             } else if (shot.kind === "card") {
               ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx));
               ctx.fillStyle = "#fff6d8"; ctx.strokeStyle = "#b48a3b"; ctx.lineWidth = 1.5;
@@ -3159,6 +3389,15 @@
             zookeeper: "R动物伙伴", commander: "R小猫球", chef: "R猫粮无人机", cardmaster: "R洗牌"
           }[localPlayer.profession];
           $("itemStatus").textContent += `　· ${skillName}：${cooldown ? `${cooldown}s` : "就绪"}`;
+        } else if (localPlayer.profession === "bulletmaker") {
+          const cd = Math.ceil(localPlayer.professionCooldown);
+          const passive = isFirearm(localPlayer.held) ? `${Math.max(0, 4 - localPlayer.bulletTimer).toFixed(1)}s` : "未持枪";
+          $("itemStatus").textContent += `　· R子弹：${cd ? `${cd}s` : "就绪"}　· 自动 ${passive}`;
+        } else if (["thief", "goldcat", "spider"].includes(localPlayer.profession)) {
+          const cd = Math.ceil(localPlayer.professionCooldown);
+          const label = { thief: "R偷窃", goldcat: "R金元宝", spider: "R蛛丝" }[localPlayer.profession];
+          $("itemStatus").textContent += `　· ${label}：${cd ? `${cd}s` : "就绪"}`;
+          if (localPlayer.profession === "goldcat") $("itemStatus").textContent += `　· 本局积分 +${localPlayer.goldEarned || 0}`;
         } else if (localPlayer.profession === "wizard") {
           $("itemStatus").textContent += `　· 昏迷咒：${Math.ceil(localPlayer.professionCooldown)}s`;
         } else if (localPlayer.profession === "kungfu") {
@@ -3709,6 +3948,8 @@
           if (!bigOnline && playerId !== "p2") return;
           if (data.ability === "profession" && playerId) activateProfessionSkill(playerId);
           else if (["pearl", "drone"].includes(data.ability) && playerId) activateAbility(playerId, data.ability);
+        } else if (data.type === "gold" && from === opponentId && state && !state.host) {
+          grantMinorPoints(1);
         } else if (data.type === "petRoster" && from === opponentId && state && !state.host &&
                    state.running && (data.playerId === "p1" || data.playerId === "p2") &&
                    Array.isArray(data.pets)) {
