@@ -751,12 +751,14 @@
             margin-bottom: 5px;
             letter-spacing: 0.5px;
             text-shadow: 0 0 4px rgba(220, 255, 230, 0.3);
-            white-space: nowrap;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.35;
         }
 
         .bb-options {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+            display: flex;
+            flex-wrap: wrap;
             gap: 4px;
             width: 100%;
         }
@@ -773,6 +775,15 @@
             font-family: inherit;
             transition: background 0.15s ease, transform 0.1s ease;
             line-height: 1.2;
+        }
+
+        .bb-option {
+            flex: 0 1 auto;
+            min-width: 50px;
+        }
+
+        .bb-option.bb-wide {
+            flex: 1 1 calc(50% - 4px);
         }
 
         .bb-option:hover {
@@ -804,12 +815,137 @@
             line-height: 1.3;
         }
 
+        .blackboard.bb-active {
+            width: 360px;
+        }
+
+        .bb-tag {
+            font-size: 9px;
+            color: #a9dfc0;
+            text-align: center;
+            margin-bottom: 2px;
+            letter-spacing: 0.3px;
+        }
+
+        .bb-math {
+            font-family: 'Cambria Math', 'Times New Roman', 'PingFang SC', serif;
+        }
+
+        .bb-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            line-height: 1.05;
+            font-size: 13px;
+        }
+
+        .bb-frac-num, .bb-frac-den {
+            padding: 0 3px;
+        }
+
+        .bb-frac-bar {
+            display: block;
+            width: 100%;
+            height: 1px;
+            background: #e8f2eb;
+            margin: 1px 0;
+        }
+
+        .bb-answer {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .bb-slot {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            min-height: 30px;
+            padding: 3px 5px;
+            border: 1px dashed rgba(232, 242, 235, 0.55);
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .bb-slot.active {
+            border-color: #8ee0a5;
+            background: rgba(140, 220, 160, 0.14);
+            box-shadow: 0 0 0 1px rgba(140, 220, 160, 0.35) inset;
+        }
+
+        .bb-slot-label {
+            font-size: 9px;
+            color: #a9dfc0;
+            padding-right: 2px;
+            flex: none;
+        }
+
+        .bb-slot-ph {
+            font-size: 9px;
+            color: rgba(184, 212, 196, 0.6);
+        }
+
+        .bb-token {
+            padding: 3px 7px;
+            border-radius: 5px;
+            border: 1px solid rgba(232, 242, 235, 0.7);
+            background: rgba(255, 255, 255, 0.12);
+            color: #f3fff7;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: grab;
+            line-height: 1.25;
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+
+        .bb-token:hover { background: rgba(255, 255, 255, 0.24); }
+        .bb-token:active { transform: scale(0.96); }
+        .bb-token.used { opacity: 0.35; cursor: default; }
+        .bb-token.placed { background: rgba(140, 220, 160, 0.28); border-color: #8ee0a5; }
+
+        .bb-tools {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            margin-top: 5px;
+        }
+
+        .bb-tool {
+            flex: 1;
+            padding: 4px 6px;
+            border-radius: 5px;
+            border: 1px solid rgba(232, 242, 235, 0.65);
+            background: rgba(255, 255, 255, 0.1);
+            color: #e8f2eb;
+            font-size: 10px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .bb-tool.primary {
+            background: rgba(120, 220, 130, 0.32);
+            border-color: #7ed684;
+        }
+
+        .bb-tool:active { transform: scale(0.97); }
+
         @media (max-width: 700px) {
             .header-brand {
                 display: flex;
                 width: 100%;
             }
             .blackboard {
+                width: 100%;
+            }
+            .blackboard.bb-active {
                 width: 100%;
             }
             .economy-actions {
@@ -1378,8 +1514,14 @@
                     <div class="bb-hint">敲我 3 下召唤猫球</div>
                 </div>
                 <div class="bb-quiz" id="bbQuiz" style="display:none;">
+                    <div class="bb-tag" id="bbTag">数学题</div>
                     <div class="bb-question" id="bbQuestion">—</div>
+                    <div class="bb-answer" id="bbAnswer"></div>
                     <div class="bb-options" id="bbOptions"></div>
+                    <div class="bb-tools" id="bbTools" style="display:none;">
+                        <button class="bb-tool" id="bbClear" type="button">清空</button>
+                        <button class="bb-tool primary" id="bbSubmit" type="button">提交</button>
+                    </div>
                     <div class="bb-progress" id="bbProgress"></div>
                 </div>
             </div>
@@ -3696,6 +3838,11 @@
         const bbQuestion   = document.getElementById('bbQuestion');
         const bbOptions    = document.getElementById('bbOptions');
         const bbProgress   = document.getElementById('bbProgress');
+        const bbTag        = document.getElementById('bbTag');
+        const bbAnswer     = document.getElementById('bbAnswer');
+        const bbTools      = document.getElementById('bbTools');
+        const bbClearBtn   = document.getElementById('bbClear');
+        const bbSubmitBtn  = document.getElementById('bbSubmit');
 
         const BLACKBOARD_TAP_REQUIRED = 3;
         let blackboardTaps = 0;
@@ -3710,70 +3857,226 @@
             combo: 0
         };
 
+        const BB_POINTS = { easy: 6, medium: 10, hard: 16 };
+        const BB_LABELS = { easy: '简单', medium: '中等', hard: '困难' };
+
         function boardProgressText() {
-            return `答对 ${quizState.correctCount} / ${quizState.totalForReward}（每答对5题奖励1猫粮）　连击 ${quizState.combo % 8}/8（每8次+4积分）`;
+            return `答对 ${quizState.correctCount} 题 · 连击 ${quizState.combo} · 每题按难度给分（简单 ${BB_POINTS.easy} / 中等 ${BB_POINTS.medium} / 困难 ${BB_POINTS.hard}）`;
         }
 
         function randInt(min, max) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
         }
 
-        function generateQuestion() {
-            const types = ['+', '-', '×', '÷'];
-            const type = types[Math.floor(Math.random() * types.length)];
-
-            let a, b, answer, qText;
-
-            if (type === '+') {
-                a = randInt(10, 99);
-                b = randInt(10, 99);
-                answer = a + b;
-                qText = `${a} + ${b} = ?`;
-            } else if (type === '-') {
-                a = randInt(10, 99);
-                b = randInt(10, 99);
-                if (a < b) { const t = a; a = b; b = t; }
-                answer = a - b;
-                qText = `${a} - ${b} = ?`;
-            } else if (type === '×') {
-                a = randInt(10, 99);
-                b = randInt(2, 9);
-                answer = a * b;
-                qText = `${a} × ${b} = ?`;
-            } else {
-                b = randInt(2, 9);
-                if (Math.floor(99 / b) < 10) b = 2;
-                answer = randInt(10, Math.floor(99 / b));
-                a = b * answer;
-                qText = `${a} ÷ ${b} = ?`;
-            }
-
-            const opts = new Set([answer]);
-            let guard = 0;
-            while (opts.size < 4 && guard++ < 200) {
-                const range = Math.max(3, Math.round(answer * 0.15));
-                let delta = randInt(1, range);
-                if (Math.random() < 0.5) delta = -delta;
-                const v = answer + delta;
-                if (v >= 0 && v !== answer) opts.add(v);
-            }
-            let pad = 1;
-            while (opts.size < 4) {
-                const v = answer + pad;
-                if (v !== answer) opts.add(v);
-                pad++;
-                if (pad > 50) break;
-            }
-
-            const arr = Array.from(opts);
+        function shuffle(arr) {
             for (let i = arr.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 const tmp = arr[i];
                 arr[i] = arr[j];
                 arr[j] = tmp;
             }
+            return arr;
+        }
 
-            return { qText: qText, answer: answer, options: arr };
+        function fracHTML(num, den) {
+            return `<span class="bb-frac"><span class="bb-frac-num">${num}</span><span class="bb-frac-bar"></span><span class="bb-frac-den">${den}</span></span>`;
+        }
+
+        function normKey(str) {
+            return String(str).replace(/\s+/g, '').replace(/×/g, '*');
+        }
+
+        function makeToken(key, html) {
+            return { key: normKey(key), html: html || key, place: -1 };
+        }
+
+        /* ---------- 题型 1：四则运算（选择） ---------- */
+        function qArithmetic() {
+            const ops = ['+', '-', '×', '÷'];
+            const op = ops[randInt(0, 3)];
+            let a, b, answer;
+            if (op === '+') {
+                a = randInt(24, 198); b = randInt(24, 198); answer = a + b;
+            } else if (op === '-') {
+                a = randInt(60, 240); b = randInt(18, a - 10); answer = a - b;
+            } else if (op === '×') {
+                a = randInt(12, 48); b = randInt(6, 19); answer = a * b;
+            } else {
+                b = randInt(6, 19); answer = randInt(6, 30); a = b * answer;
+            }
+            const wrongs = new Set();
+            while (wrongs.size < 3) {
+                const delta = randInt(1, Math.max(4, Math.round(answer * 0.12)));
+                const v = answer + (Math.random() < 0.5 ? -delta : delta);
+                if (v > 0 && v !== answer) wrongs.add(v);
+            }
+            const options = shuffle([{ html: String(answer), correct: true }]
+                .concat(Array.from(wrongs).map(v => ({ html: String(v), correct: false }))))
+                .map(o => o);
+            return {
+                type: '四则运算', difficulty: answer > 300 || op === '×' ? 'medium' : 'easy',
+                prompt: `<span class="bb-math">${a} ${op} ${b} = ?</span>`,
+                mode: 'choice', options: options
+            };
+        }
+
+        /* ---------- 题型 2：复杂分数比大小（选择） ---------- */
+        function qFractionCompare() {
+            const dens = shuffle([5, 6, 7, 8, 9, 11, 12, 13]).slice(0, 4);
+            for (let tries = 0; tries < 40; tries++) {
+                const fracs = dens.map(d => {
+                    const n = randInt(Math.ceil(d / 2), d * 2 - 1);
+                    return { n: n, d: d, v: n / d };
+                });
+                const vals = fracs.map(f => f.v);
+                const uniq = new Set(vals.map(v => v.toFixed(4)));
+                if (uniq.size < 4) continue;
+                const sorted = vals.slice().sort((x, y) => y - x);
+                if (sorted[0] - sorted[1] < 0.01) continue; // 太接近会歧义
+                const maxIdx = vals.indexOf(sorted[0]);
+                return {
+                    type: '分数比大小', difficulty: 'medium',
+                    prompt: `<span class="bb-math">下面哪个分数最大？</span>`,
+                    mode: 'choice',
+                    options: shuffle(fracs.map((f, i) => ({
+                        html: fracHTML(f.n, f.d), correct: i === maxIdx
+                    })))
+                };
+            }
+            return qArithmetic();
+        }
+
+        /* ---------- 题型 3：因式分解（积木） ---------- */
+        function qFactorize() {
+            let p = randInt(1, 6), q = randInt(1, 6);
+            const signP = Math.random() < 0.5 ? 1 : -1;
+            const signQ = Math.random() < 0.5 ? 1 : -1;
+            p *= signP; q *= signQ;
+            const b = p + q, c = p * q;
+            if (b === 0) return qFactorize();
+            const fmt = (k) => k >= 0 ? `x+${k}` : `x${k}`;
+            const poly = `x² ${b >= 0 ? '+' : '-'} ${Math.abs(b)}x ${c >= 0 ? '+' : '-'} ${Math.abs(c)}`;
+            const correct = [`(${fmt(p)})`, `(${fmt(q)})`];
+            const distract = [];
+            while (distract.length < 3) {
+                const r = randInt(-7, 7);
+                if (r === 0 || r === p || r === q) continue;
+                const t = `(${fmt(r)})`;
+                if (!correct.includes(t) && !distract.includes(t)) distract.push(t);
+            }
+            const tokens = shuffle(correct.concat(distract).map(t => makeToken(t)));
+            return {
+                type: '因式分解', difficulty: (p < 0 || q < 0) || c < 0 ? 'hard' : 'medium',
+                prompt: `<span class="bb-math">分解因式：${poly}</span>`,
+                mode: 'build',
+                slots: [{ label: '把积木拼成答案' }],
+                tokens: tokens,
+                check: function (placed) {
+                    const keys = placed[0].map(k => normKey(k)).sort();
+                    const target = correct.map(k => normKey(k)).sort();
+                    return keys.length === target.length && keys.every((k, i) => k === target[i]);
+                }
+            };
+        }
+
+        /* ---------- 题型 4：分式计算（积木，分子 / 分母两槽） ---------- */
+        function qFractionCalc() {
+            const variant = Math.random() < 0.5 ? 'add' : 'sub';
+            const k = randInt(1, 5);
+            const m = randInt(1, 5);
+            let num, den, prompt;
+            if (variant === 'add') {
+                num = `${k + m}x+${k}`;
+                den = `x(x+${m})`;
+                prompt = `${fracHTML(k, 'x')} + ${fracHTML(m, `x+${m}`)} = ?`;
+            } else {
+                num = String(Math.abs(m - k));
+                den = `x(x+${m})`;
+                prompt = `${fracHTML(k, 'x')} - ${fracHTML(m, `x+${m}`)} = ?`;
+                if (num === '0') num = '0';
+            }
+            const distractN = [`${k + m}x+${(((k + m) * m) + k)}`, `${k + m}x`, `${num + 1}`, `${k + m}x-${k}`];
+            const distractD = [`x(x+${k})`, `x+${m}`, `x(x+${m})²`, `x²`];
+            const tokens = [makeToken(num), makeToken(den)];
+            shuffle(distractN.filter(d => d !== num)).slice(0, 2).forEach(d => tokens.push(makeToken(d)));
+            shuffle(distractD.filter(d => d !== den)).slice(0, 2).forEach(d => tokens.push(makeToken(d)));
+
+            return {
+                type: '分式计算', difficulty: 'hard',
+                prompt: `<span class="bb-math">计算：${prompt}</span>`,
+                mode: 'build',
+                slots: [{ label: '分子' }, { label: '分母' }],
+                tokens: tokens,
+                check: function (placed) {
+                    const a = placed[0].map(k => normKey(k));
+                    const b = placed[1].map(k => normKey(k));
+                    return a.length === 1 && b.length === 1 &&
+                        a[0] === normKey(num) && b[0] === normKey(den);
+                }
+            };
+        }
+
+        /* ---------- 题型 5：一元二次方程（积木） ---------- */
+        function qQuadratic() {
+            let r1 = randInt(1, 6), r2 = randInt(1, 6);
+            while (r1 === r2) r2 = randInt(1, 6);
+            const b = r1 + r2, c = r1 * r2;
+            const correct = [`x₁=${r1}`, `x₂=${r2}`];
+            const distract = [];
+            while (distract.length < 3) {
+                const v = randInt(1, 9);
+                const t = `x₁=${v}`;
+                if (!correct.includes(t) && !distract.includes(t)) distract.push(t);
+            }
+            const tokens = shuffle(correct.concat(distract).map(t => makeToken(t)));
+            return {
+                type: '解方程', difficulty: 'medium',
+                prompt: `<span class="bb-math">解方程：x² - ${b}x + ${c} = 0</span>`,
+                mode: 'build',
+                slots: [{ label: '把两个根拼起来' }],
+                tokens: tokens,
+                check: function (placed) {
+                    const keys = placed[0].map(k => normKey(k)).sort();
+                    const target = correct.map(k => normKey(k)).sort();
+                    return keys.length === target.length && keys.every((k, i) => k === target[i]);
+                }
+            };
+        }
+
+        /* ---------- 题型 6：根式化简（积木） ---------- */
+        function qRadical() {
+            const m = shuffle([2, 3, 5, 6, 7])[0];
+            const k = randInt(2, 6);
+            const value = k * k * m;
+            const correct = `${k}√${m}`;
+            let alt = null;
+            if (m % 2 === 0 && k > 2) alt = `${k / 2}√${4 * m}`;
+            const distract = [];
+            while (distract.length < 3) {
+                const r = randInt(2, 7);
+                const t = `${r}√${m}`;
+                if (t !== correct && t !== alt && !distract.includes(t)) distract.push(t);
+            }
+            const tokens = shuffle([correct].concat(distract).map(t => makeToken(t)));
+            return {
+                type: '根式化简', difficulty: 'medium',
+                prompt: `<span class="bb-math">化简：√${value}</span>`,
+                mode: 'build',
+                slots: [{ label: '把答案积木放进来' }],
+                tokens: tokens,
+                check: function (placed) {
+                    const keys = placed[0].map(k => normKey(k));
+                    return keys.length === 1 && (keys[0] === normKey(correct) || (alt && keys[0] === normKey(alt)));
+                }
+            };
+        }
+
+        function generateQuestion() {
+            const gens = [qArithmetic, qArithmetic, qFractionCompare, qFactorize, qFactorize, qFractionCalc, qQuadratic, qRadical];
+            const gen = gens[randInt(0, gens.length - 1)];
+            const q = gen();
+            q.tokens && (q.tokens.forEach(t => { t.place = -1; }));
+            return q;
         }
 
         function renderQuestion() {
@@ -3782,91 +4085,216 @@
             const q = generateQuestion();
             quizState.current = q;
             quizState.locked = false;
+            quizState.activeSlot = 0;
 
-            bbQuestion.textContent = q.qText;
+            bbTag.textContent = `${q.type} · ${BB_LABELS[q.difficulty] || '中等'} · ${BB_POINTS[q.difficulty] || 10} 积分`;
+            bbQuestion.innerHTML = q.prompt;
             bbProgress.textContent = boardProgressText();
             bbOptions.innerHTML = '';
+            bbAnswer.innerHTML = '';
 
-            q.options.forEach(function(v) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'bb-option';
-                btn.textContent = v;
-                btn.addEventListener('click', function(ev) {
-                    ev.stopPropagation();
-                    handleAnswer(btn, v);
+            if (q.mode === 'choice') {
+                bbAnswer.style.display = 'none';
+                bbTools.style.display = 'none';
+                q.options.forEach(function(opt) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'bb-option';
+                    btn.innerHTML = opt.html;
+                    btn.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        if (!quizState.active || quizState.locked) return;
+                        if (opt.correct) {
+                            btn.classList.add('correct');
+                            rewardCorrect();
+                        } else {
+                            btn.classList.add('wrong');
+                            handleWrong();
+                        }
+                    });
+                    bbOptions.appendChild(btn);
                 });
-                bbOptions.appendChild(btn);
+            } else {
+                bbAnswer.style.display = '';
+                bbTools.style.display = '';
+                renderBuilder(q);
+            }
+        }
+
+        function renderBuilder(q) {
+            bbOptions.innerHTML = '';
+            bbAnswer.innerHTML = '';
+
+            // 答题槽
+            q.slots.forEach(function(slot, idx) {
+                const el = document.createElement('div');
+                el.className = 'bb-slot' + (idx === quizState.activeSlot ? ' active' : '');
+                el.dataset.slot = String(idx);
+                const label = document.createElement('span');
+                label.className = 'bb-slot-label';
+                label.textContent = slot.label;
+                el.appendChild(label);
+                q.tokens.forEach(function(tok) {
+                    if (tok.place !== idx) return;
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'bb-token placed';
+                    chip.innerHTML = tok.html;
+                    chip.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        if (quizState.locked) return;
+                        tok.place = -1;
+                        renderBuilder(q);
+                    });
+                    el.appendChild(chip);
+                });
+                if (!q.tokens.some(t => t.place === idx)) {
+                    const ph = document.createElement('span');
+                    ph.className = 'bb-slot-ph';
+                    ph.textContent = '点积木放到这里';
+                    el.appendChild(ph);
+                }
+                el.addEventListener('click', function(ev) {
+                    ev.stopPropagation();
+                    quizState.activeSlot = idx;
+                    renderBuilder(q);
+                });
+                el.addEventListener('dragover', function(ev) { ev.preventDefault(); });
+                el.addEventListener('drop', function(ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    placeToken(q, Number(ev.dataTransfer.getData('text/plain')), idx);
+                });
+                bbAnswer.appendChild(el);
+            });
+
+            // 积木仓库
+            q.tokens.forEach(function(tok, i) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'bb-token' + (tok.place >= 0 ? ' used' : '');
+                chip.innerHTML = tok.html;
+                chip.draggable = true;
+                chip.addEventListener('dragstart', function(ev) {
+                    ev.dataTransfer.setData('text/plain', String(i));
+                });
+                chip.addEventListener('click', function(ev) {
+                    ev.stopPropagation();
+                    if (quizState.locked || tok.place >= 0) return;
+                    placeToken(q, i, quizState.activeSlot);
+                });
+                if (tok.place < 0) bbOptions.appendChild(chip);
             });
         }
 
-        function handleAnswer(btn, value) {
-            if (!quizState.active || quizState.locked) return;
-            if (!quizState.current) return;
+        function placeToken(q, index, slotIdx) {
+            const tok = q.tokens[index];
+            if (!tok) return;
+            tok.place = slotIdx;
+            quizState.activeSlot = slotIdx;
+            renderBuilder(q);
+        }
 
-            if (value === quizState.current.answer) {
-                quizState.locked = true;
-                quizState.wrongStreak = 0;
-                btn.classList.add('correct');
-                quizState.correctCount++;
-                quizState.combo++;
+        function collectPlaced(q) {
+            return q.slots.map(function(_, idx) {
+                return q.tokens.filter(t => t.place === idx).map(t => t.key);
+            });
+        }
+
+        function rewardCorrect() {
+            quizState.locked = true;
+            quizState.wrongStreak = 0;
+            const q = quizState.current;
+            quizState.correctCount++;
+            quizState.combo++;
+
+            const base = BB_POINTS[q.difficulty] || 10;
+            let gain = base;
+            let bonus = 0;
+            if (quizState.combo > 0 && quizState.combo % 5 === 0) bonus = 12;
+            gain += bonus;
+
+            const ok = changePoints(gain);
+            if (!ok) {
+                setEconomyMessage('积分保存失败，本题奖励未能保存。', true);
+            }
+            bbProgress.textContent = boardProgressText();
+            say(bonus ? `答对啦！+${base}，连击 ${quizState.combo} 再加 ${bonus}！喵！` : `答对啦喵！+${base} 积分！`, 1500);
+
+            if (quizState.correctCount >= quizState.totalForReward) {
+                quizState.correctCount = 0;
+                addFood(1);
+                say('连对 5 题！奖励 1 个猫粮！喵呜~', 2000);
                 bbProgress.textContent = boardProgressText();
-                if (quizState.combo % 8 === 0) {
-                    if (changePoints(4)) {
-                        say('连击8次，获得4积分！喵！', 1400);
-                    } else {
-                        setEconomyMessage('积分保存失败，连击奖励未能保存。', true);
-                        say('答对啦喵！', 800);
-                    }
-                } else {
-                    say('答对啦喵！', 800);
-                }
+            }
 
+            setTimeout(function() {
+                if (!quizState.active) return;
+                renderQuestion();
+            }, bonus ? 900 : 600);
+        }
+
+        function handleWrong() {
+            if (!quizState.active || quizState.locked) return;
+            quizState.locked = true;
+            quizState.wrongStreak = isVipActive() ? 0 : quizState.wrongStreak + 1;
+            quizState.combo = 0;
+            bbProgress.textContent = boardProgressText();
+
+            if (quizState.wrongStreak >= 2 && !isVipActive()) {
+                say('连错两次啦，不玩了喵~', 1600);
                 setTimeout(function() {
                     if (!quizState.active) return;
-
-                    if (quizState.correctCount >= quizState.totalForReward) {
-                        quizState.correctCount = 0;
-                        addFood(1);
-                        say('答对5题！奖励1个猫粮！喵呜~', 2000);
-                        bbProgress.textContent = boardProgressText();
-                        setTimeout(renderQuestion, 700);
-                    } else {
-                        renderQuestion();
-                    }
-                }, 500);
+                    leaveBoard();
+                    say('我去跑一跑！', 1200);
+                    petState.running = true;
+                    petState.runUntil = performance.now() + 3000;
+                    pet.classList.add('running');
+                    petState.nextMeowAt = performance.now() + 250;
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = randomRange(8, 12);
+                    petState.vx = Math.cos(angle) * speed;
+                    petState.vy = Math.sin(angle) * speed;
+                }, 900);
             } else {
-                // 答错：锁定当前题，累计连错次数
-                quizState.locked = true;
-                quizState.wrongStreak = isVipActive() ? 0 : quizState.wrongStreak + 1;
-                quizState.combo = 0;
-                bbProgress.textContent = boardProgressText();
-                btn.classList.add('wrong');
-
-                if (quizState.wrongStreak >= 2 && !isVipActive()) {
-                    // 连错两次 → 退出黑板，防止乱点刷分
-                    say('连错两次啦，不玩了喵~', 1600);
-                    setTimeout(function() {
-                        if (!quizState.active) return;
-                        leaveBoard();
-                        say('我去跑一跑！', 1200);
-                        petState.running = true;
-                        petState.runUntil = performance.now() + 3000;
-                        pet.classList.add('running');
-                        petState.nextMeowAt = performance.now() + 250;
-                        const angle = Math.random() * Math.PI * 2;
-                        const speed = randomRange(8, 12);
-                        petState.vx = Math.cos(angle) * speed;
-                        petState.vy = Math.sin(angle) * speed;
-                    }, 900);
-                } else {
-                    say('喵？再想想~', 900);
-                    setTimeout(function() {
-                        btn.classList.remove('wrong');
-                        quizState.locked = false;
-                    }, 600);
-                }
+                say('喵？再想想~', 900);
+                setTimeout(function() {
+                    if (!quizState.active) return;
+                    quizState.locked = false;
+                    if (quizState.current && quizState.current.mode === 'build') {
+                        quizState.current.tokens.forEach(t => { t.place = -1; });
+                        renderBuilder(quizState.current);
+                    } else if (quizState.current) {
+                        Array.from(bbOptions.children).forEach(b => b.classList.remove('wrong'));
+                    }
+                }, 700);
             }
+        }
+
+        function submitBuild() {
+            if (!quizState.active || quizState.locked) return;
+            const q = quizState.current;
+            if (!q || q.mode !== 'build') return;
+            const placed = collectPlaced(q);
+            const total = placed.reduce((sum, arr) => sum + arr.length, 0);
+            if (total === 0) {
+                say('先放几块积木再提交喵~', 1000);
+                return;
+            }
+            if (q.check(placed)) {
+                rewardCorrect();
+            } else {
+                handleWrong();
+            }
+        }
+
+        function clearBuild() {
+            if (!quizState.active || quizState.locked) return;
+            const q = quizState.current;
+            if (!q || q.mode !== 'build') return;
+            q.tokens.forEach(t => { t.place = -1; });
+            quizState.activeSlot = 0;
+            renderBuilder(q);
         }
 
         function startBoardQuiz() {
@@ -3879,10 +4307,11 @@
 
             bbIdle.style.display = 'none';
             bbQuiz.style.display = '';
+            blackboard.classList.add('bb-active');
             bbProgress.textContent = boardProgressText();
 
             renderQuestion();
-            say('我们来算算术吧喵！', 1400);
+            say('来点数学题吧喵！简单6分，中等10分，困难16分！', 1600);
         }
 
         function hideBoardQuiz() {
@@ -3893,8 +4322,11 @@
             quizState.combo = 0;
             bbQuiz.style.display = 'none';
             bbIdle.style.display = '';
+            blackboard.classList.remove('bb-active');
             bbProgress.textContent = '';
             bbOptions.innerHTML = '';
+            bbAnswer.innerHTML = '';
+            bbTools.style.display = 'none';
         }
 
         function leaveBoard() {
@@ -3942,8 +4374,17 @@
             say('小黑板叫我啦？喵！', 1200);
         }
 
+        bbSubmitBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            submitBuild();
+        });
+        bbClearBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            clearBuild();
+        });
+
         blackboard.addEventListener('click', function(e) {
-            if (e.target.closest('.bb-option')) return;
+            if (e.target.closest('.bb-option') || e.target.closest('.bb-token') || e.target.closest('.bb-slot') || e.target.closest('.bb-tools')) return;
             if (petState.atBoard) return;
             if (petState.goingToBoard) return;
             if (petState.eating) return;
