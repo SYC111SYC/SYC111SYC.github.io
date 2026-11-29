@@ -712,7 +712,7 @@
             border-radius: 6px;
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 30px rgba(0, 0, 0, 0.6);
             color: #ffffff;
-            font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Kaiti SC', 'PingFang SC', cursive;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
             cursor: pointer;
             user-select: none;
             -webkit-user-select: none;
@@ -853,7 +853,7 @@
         }
 
         .bb-math {
-            font-family: 'Segoe Print', 'Cambria Math', 'Kaiti SC', serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
         }
 
         .bb-frac {
@@ -2626,6 +2626,7 @@
         }
 
         pet.addEventListener('click', function() {
+            if (quizState.active) return;
             if (magnifierTour.active) {
                 endMagnifierTour('好吧，不找啦~');
                 return;
@@ -2665,17 +2666,13 @@
             setPetPosition();
             // 修正黑板召唤目标位置
             if (petState.atBoard || petState.goingToBoard) {
-                const rect = blackboard.getBoundingClientRect();
-                const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
-                const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
-                if (window.innerWidth <= 700) {
-                    petState.boardTargetX = clamp(rect.left + window.scrollX + 12, 8, maxX);
-                    petState.boardTargetY = clamp(rect.bottom + window.scrollY + 10, 8, maxY);
-                }
+                const spot = computeBoardSpot();
+                petState.boardTargetX = spot.x;
+                petState.boardTargetY = spot.y;
             }
         });
         window.addEventListener('scroll', function() {
-            if (petState.atBoard || petState.goingToBoard) {
+            if (!quizState.active && (petState.atBoard || petState.goingToBoard)) {
                 leaveBoard();
             }
             if (!petState.running && !petState.chasingFood && !petState.eating &&
@@ -3001,6 +2998,7 @@
             }
 
             if (petState.atBoard || petState.goingToBoard) {
+                if (quizState.active) return;
                 leaveBoard();
             }
             if (wandDrag.active) {
@@ -3160,6 +3158,7 @@
             if (foodDrag.active || petState.eating) return;
 
             if (petState.atBoard || petState.goingToBoard) {
+                if (quizState.active) return;
                 leaveBoard();
             }
             if (wandDrag.active) {
@@ -3392,6 +3391,7 @@
             e.preventDefault();
 
             if (petState.atBoard || petState.goingToBoard) {
+                if (quizState.active) return;
                 leaveBoard();
             }
             if (foodDrag.active && !foodDrag.caught) {
@@ -3498,7 +3498,10 @@
         }
 
         function startGlassesChase() {
-            if (petState.atBoard || petState.goingToBoard) leaveBoard();
+            if (petState.atBoard || petState.goingToBoard) {
+                if (quizState.active) return;
+                leaveBoard();
+            }
             if (foodDrag.active && !foodDrag.caught) {
                 resetFoodToSlot();
                 petState.chasingFood = false;
@@ -3895,7 +3898,10 @@
         const BB_LABELS = { easy: '简单', medium: '中等', hard: '困难' };
 
         function boardProgressText() {
-            return `答对 ${quizState.correctCount} 题 · 连击 ${quizState.combo} · 每题按难度给分（简单 ${BB_POINTS.easy} / 中等 ${BB_POINTS.medium} / 困难 ${BB_POINTS.hard}）`;
+            const wrong = quizState.wrongStreak > 0 && !isVipActive()
+                ? ` · 连错 ${quizState.wrongStreak}/3`
+                : '';
+            return `答对 ${quizState.correctCount} 题 · 连击 ${quizState.combo}${wrong} · 每题按难度给分（简单 ${BB_POINTS.easy} / 中等 ${BB_POINTS.medium} / 困难 ${BB_POINTS.hard}）`;
         }
 
         function randInt(min, max) {
@@ -4271,12 +4277,12 @@
         function handleWrong() {
             if (!quizState.active || quizState.locked) return;
             quizState.locked = true;
-            quizState.wrongStreak = isVipActive() ? 0 : quizState.wrongStreak + 1;
             quizState.combo = 0;
+            quizState.wrongStreak = isVipActive() ? 0 : quizState.wrongStreak + 1;
             bbProgress.textContent = boardProgressText();
 
-            if (quizState.wrongStreak >= 2 && !isVipActive()) {
-                say('连错两次啦，不玩了喵~', 1600);
+            if (quizState.wrongStreak >= 3 && !isVipActive()) {
+                say(`连错 ${quizState.wrongStreak} 次啦，先休息一下喵~`, 1800);
                 setTimeout(function() {
                     if (!quizState.active) return;
                     leaveBoard();
@@ -4290,19 +4296,20 @@
                     petState.vx = Math.cos(angle) * speed;
                     petState.vy = Math.sin(angle) * speed;
                 }, 900);
-            } else {
-                say('喵？再想想~', 900);
-                setTimeout(function() {
-                    if (!quizState.active) return;
-                    quizState.locked = false;
-                    if (quizState.current && quizState.current.mode === 'build') {
-                        quizState.current.tokens.forEach(t => { t.place = -1; });
-                        renderBuilder(quizState.current);
-                    } else if (quizState.current) {
-                        Array.from(bbOptions.children).forEach(b => b.classList.remove('wrong'));
-                    }
-                }, 700);
+                return;
             }
+
+            say('喵？再想想~', 900);
+            setTimeout(function() {
+                if (!quizState.active) return;
+                quizState.locked = false;
+                if (quizState.current && quizState.current.mode === 'build') {
+                    quizState.current.tokens.forEach(function(t) { t.place = -1; });
+                    renderBuilder(quizState.current);
+                } else if (quizState.current) {
+                    Array.from(bbOptions.children).forEach(function(b) { b.classList.remove('wrong'); });
+                }
+            }, 700);
         }
 
         function submitBuild() {
@@ -4377,6 +4384,23 @@
             return wasActive;
         }
 
+        // 答题时猫球的“陪读位”：始终在黑板下方留出一大段距离，绝不压住黑板
+        function computeBoardSpot() {
+            const rect = blackboard.getBoundingClientRect();
+            const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
+            const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
+            const gap = 46;
+            let tx = rect.left + window.scrollX + 10;
+            let ty = rect.bottom + window.scrollY + gap;
+            if (ty > maxY) {
+                ty = clamp(rect.bottom + window.scrollY + 16, 8, maxY);
+            }
+            if (window.innerWidth > 700) {
+                tx = clamp(rect.left + window.scrollX + 10, 8, maxX);
+            }
+            return { x: clamp(tx, 8, maxX), y: clamp(ty, 8, maxY) };
+        }
+
         function attractPetToBoard() {
             if (petState.atBoard || petState.goingToBoard) return;
             if (petState.eating) {
@@ -4386,22 +4410,9 @@
             if (petState.chasingFood || foodDrag.active) return;
             if (petState.chasingWand || wandDrag.active) return;
 
-            const rect = blackboard.getBoundingClientRect();
-            const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
-            const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
-
-            let tx, ty;
-            // 窄屏（黑板占满宽度）时，猫球定位到黑板下方
-            if (window.innerWidth <= 700) {
-                tx = rect.left + window.scrollX + 12;
-                ty = rect.bottom + window.scrollY + 10;
-            } else {
-                tx = rect.right + window.scrollX - 24;
-                ty = rect.bottom + window.scrollY - 16;
-            }
-
-            petState.boardTargetX = clamp(tx, 8, maxX);
-            petState.boardTargetY = clamp(ty, 8, maxY);
+            const spot = computeBoardSpot();
+            petState.boardTargetX = spot.x;
+            petState.boardTargetY = spot.y;
 
             petState.running = false;
             pet.classList.remove('running');
