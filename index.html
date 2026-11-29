@@ -856,6 +856,18 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
         }
 
+        .bb-math sup, .bb-question sup, .bb-token sup, .bb-option sup {
+            font-size: 0.7em;
+            vertical-align: super;
+            line-height: 0;
+        }
+
+        .bb-math sub, .bb-question sub, .bb-token sub, .bb-option sub {
+            font-size: 0.7em;
+            vertical-align: sub;
+            line-height: 0;
+        }
+
         .bb-frac {
             display: inline-flex;
             flex-direction: column;
@@ -3995,7 +4007,7 @@
             const b = p + q, c = p * q;
             if (b === 0) return qFactorize();
             const fmt = (k) => k >= 0 ? `x+${k}` : `x${k}`;
-            const poly = `x² ${b >= 0 ? '+' : '-'} ${Math.abs(b)}x ${c >= 0 ? '+' : '-'} ${Math.abs(c)}`;
+            const poly = `x<sup>2</sup> ${b >= 0 ? '+' : '-'} ${Math.abs(b)}x ${c >= 0 ? '+' : '-'} ${Math.abs(c)}`;
             const correct = [`(${fmt(p)})`, `(${fmt(q)})`];
             const distract = [];
             while (distract.length < 3) {
@@ -4036,7 +4048,7 @@
                 if (num === '0') num = '0';
             }
             const distractN = [`${k + m}x+${(((k + m) * m) + k)}`, `${k + m}x`, `${num + 1}`, `${k + m}x-${k}`];
-            const distractD = [`x(x+${k})`, `x+${m}`, `x(x+${m})²`, `x²`];
+            const distractD = [`x(x+${k})`, `x+${m}`, `x(x-${m})`, `x(x${m})`];
             const tokens = [makeToken(num), makeToken(den)];
             shuffle(distractN.filter(d => d !== num)).slice(0, 2).forEach(d => tokens.push(makeToken(d)));
             shuffle(distractD.filter(d => d !== den)).slice(0, 2).forEach(d => tokens.push(makeToken(d)));
@@ -4057,28 +4069,34 @@
         }
 
         /* ---------- 题型 5：一元二次方程（积木） ---------- */
-        function qQuadratic() {
-            let r1 = randInt(1, 6), r2 = randInt(1, 6);
-            while (r1 === r2) r2 = randInt(1, 6);
-            const b = r1 + r2, c = r1 * r2;
-            const correct = [`x₁=${r1}`, `x₂=${r2}`];
+        /* ---------- 题型 5：两点求一次函数解析式（积木） ---------- */
+        function qLinearFunction() {
+            const k = (Math.random() < 0.5 ? 1 : -1) * randInt(1, 5);
+            const b = randInt(-6, 9);
+            const x1 = 1, x2 = 3;
+            const y1 = k * x1 + b, y2 = k * x2 + b;
+            const correctK = String(k), correctB = String(b);
+
+            const correct = [makeToken(correctK), makeToken(correctB)];
             const distract = [];
-            while (distract.length < 3) {
-                const v = randInt(1, 9);
-                const t = `x₁=${v}`;
-                if (!correct.includes(t) && !distract.includes(t)) distract.push(t);
+            while (distract.length < 4) {
+                const v = randInt(-8, 9);
+                const t = String(v);
+                if (t === correctK || t === correctB || distract.some(d => d.key === t)) continue;
+                distract.push(makeToken(t));
             }
-            const tokens = shuffle(correct.concat(distract).map(t => makeToken(t)));
+            const tokens = shuffle(correct.concat(distract));
+
             return {
-                type: '解方程', difficulty: 'medium',
-                prompt: `<span class="bb-math">解方程：x² - ${b}x + ${c} = 0</span>`,
+                type: '求函数解析式', difficulty: (k < 0 || b < 0) ? 'hard' : 'medium',
+                prompt: `<span class="bb-math">一次函数 y = kx + b 过点 (${x1}, ${y1}) 与 (${x2}, ${y2})，求 k、b</span>`,
                 mode: 'build',
-                slots: [{ label: '把两个根拼起来' }],
+                slots: [{ label: 'k =' }, { label: 'b =' }],
                 tokens: tokens,
                 check: function (placed) {
-                    const keys = placed[0].map(k => normKey(k)).sort();
-                    const target = correct.map(k => normKey(k)).sort();
-                    return keys.length === target.length && keys.every((k, i) => k === target[i]);
+                    const a = placed[0].map(v => normKey(v));
+                    const c = placed[1].map(v => normKey(v));
+                    return a.length === 1 && c.length === 1 && a[0] === correctK && c[0] === correctB;
                 }
             };
         }
@@ -4112,7 +4130,7 @@
         }
 
         function generateQuestion() {
-            const gens = [qArithmetic, qArithmetic, qFractionCompare, qFactorize, qFactorize, qFractionCalc, qQuadratic, qRadical];
+            const gens = [qArithmetic, qArithmetic, qFractionCompare, qFactorize, qFactorize, qFractionCalc, qLinearFunction, qRadical];
             const gen = gens[randInt(0, gens.length - 1)];
             const q = gen();
             q.tokens && (q.tokens.forEach(t => { t.place = -1; }));
