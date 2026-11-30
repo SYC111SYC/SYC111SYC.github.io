@@ -4227,7 +4227,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     const CARD_DEFS = {
@@ -4247,9 +4247,10 @@
       elephantrider: { name: "象兵狗球", cost: 6, cooldown: 9, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 2100, damage: 145, interval: 2.2, range: 46, speed: 58, radius: 26, buildingsOnly: true, kind: "elephantrider" },
       flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" },
       fourcat:    { name: "4刀猫", cost: 6, cooldown: 14, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 170, interval: 1.2, range: 34, speed: 78, radius: 17, fourSlash: true },
-      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 340, damage: 26, interval: 0.45, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
+      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 26, interval: 0.45, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
       bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
-      hospital:   { name: "雨蚊医院", cost: 13, cooldown: 28, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 45, spawnInterval: 1.5, spawnCount: 2, waves: 5, healRadius: 170, kind: "hospital" }
+      hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 170, kind: "hospital" },
+      illusionist: { name: "幻术师猫球", cost: 8, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 8 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4261,7 +4262,8 @@
     const SVG_CHARM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fdf2f8"/><path d="M32 52S12 38 12 24c0-7 6-12 12-12 4 0 7 2 8 5 1-3 4-5 8-5 6 0 12 5 12 12 0 14-20 28-20 28z" fill="#ec4899" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const SVG_RIDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdf4"/><ellipse cx="32" cy="42" rx="20" ry="13" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="20" cy="40" r="4" fill="#525252"/><path d="M48 38c4-3 6-8 4-12" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="9" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="29" cy="23" r="1.6" fill="#1f2937"/><circle cx="35" cy="23" r="1.6" fill="#1f2937"/></svg>`;
     const SVG_FLYER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><path d="M8 30c6-8 14-8 20-2M56 30c-6-8-14-8-20-2" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="18" ry="12" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="22" cy="34" r="3.5" fill="#525252"/><path d="M46 32c3-2 5-6 3-9" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-    const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eef6ff"/><path d="M8 34 56 22l-14 12 6 18-10-4-6 6-2-12z" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/><circle cx="26" cy="29" r="4" fill="#e0f2fe" stroke="#1e40af" stroke-width="1.5"/><path d="M20 44l-6 12M30 46l-3 12" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="48" r="3.4" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><circle cx="22" cy="52" r="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/></svg>`;
+    const SVG_ILLUSIONIST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><ellipse cx="20" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><ellipse cx="44" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><path d="M14 22 32 6l18 16" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/><ellipse cx="32" cy="34" rx="16" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="33" r="2.2" fill="#1f2937"/><circle cx="38" cy="33" r="2.2" fill="#1f2937"/><path d="M29 39q3 3 6 0" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M20 12l12 8 12-8" stroke="#c4b5fd" stroke-width="2" fill="none"/><text x="32" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">幻术师</text></svg>`;
+    const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
     const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
     const SVG_FOURCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fef2f2"/><path d="M18 22 14 8l12 8M46 22l4-14-12 8" fill="#fca5a5" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M14 44 4 40M14 49 3 48M50 44l10-4M50 49l11-1" stroke="#ffe4e6" stroke-width="3" stroke-linecap="round"/><text x="32" y="60" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" font-family="sans-serif">4刀</text></svg>`;
@@ -4280,7 +4282,8 @@
       fourcat: SVG_FOURCAT,
       mosquito: SVG_MOSQUITO,
       bomber: SVG_BOMBER,
-      hospital: SVG_HOSPITAL
+      hospital: SVG_HOSPITAL,
+      illusionist: SVG_ILLUSIONIST
     };
 
     const unitImages = {};
@@ -4334,7 +4337,7 @@
       .cb-energy-track{height:10px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:8px 0 6px}
       .cb-energy-fill{height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#5b8cff);transition:width .12s linear}
       .cb-energy-note{margin:0;font-size:11px;color:#64748b}
-      .cb-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+      .cb-hand{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
       .cb-card{position:relative;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:8px 6px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#243244;transition:.12s}
       .cb-card:hover{border-color:#5b8cff}
       .cb-card.selected{border-color:#5b8cff;box-shadow:0 0 0 2px #5b8cff55;transform:translateY(-2px)}
@@ -4353,6 +4356,16 @@
       .cb-result-card h3{margin:0 0 6px;font-size:20px}
       .cb-result-card p{margin:0 0 16px;font-size:13px;color:#475569}
       .cb-result-actions{display:flex;gap:8px;justify-content:center}
+      .cb-deck-pick{position:fixed;inset:0;z-index:99999;background:#0f172ad9;display:grid;place-items:center;padding:16px;overflow:auto}
+      .cb-deck-pick[hidden]{display:none}
+      .cb-deck-card{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 24px 60px #0006}
+      .cb-deck-card h3{margin:0 0 4px;font-size:19px}
+      .cb-deck-sub{margin:0 0 12px;font-size:12px;color:#64748b}
+      .cb-deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+      .cb-deck-grid .cb-card.picked{border-color:#6b5cff;box-shadow:0 0 0 2px #6b5cff66;background:#f5f3ff}
+      .cb-deck-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+      .cb-deck-actions .cb-btn{min-width:120px}
+      .cb-deck-actions .cb-btn[disabled]{opacity:.45;cursor:not-allowed}
       .cb-netbar{display:flex;align-items:center;gap:9px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:8px 12px;font-size:12px;font-weight:700;color:#334155}
       .cb-netbar[hidden]{display:none}
       .cb-net-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:0 0 auto}
@@ -4425,6 +4438,17 @@
             <p class="cb-hint" id="cbHint">点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。</p>
           </aside>
         </div>
+        <div class="cb-deck-pick" id="cbDeckPick" hidden>
+          <div class="cb-deck-card">
+            <h3>选择出战卡牌</h3>
+            <p class="cb-deck-sub" id="cbDeckCount">从下方卡池挑 8 张，开局手牌 4 张，用掉一张随机补一张。</p>
+            <div class="cb-deck-grid" id="cbDeckGrid"></div>
+            <div class="cb-deck-actions">
+              <button class="cb-btn ghost" type="button" id="cbDeckRandom">随机 8 张</button>
+              <button class="cb-btn" type="button" id="cbDeckConfirm">开始对战</button>
+            </div>
+          </div>
+        </div>
       </div>
     `;
     document.body.appendChild(root);
@@ -4442,8 +4466,27 @@
     const clockBarEl = el("#cbClockBar");
     const clockTextEl = el("#cbClockText");
     const clockNoteEl = el("#cbClockNote");
+    const deckPickEl = el("#cbDeckPick");
+    const deckGridEl = el("#cbDeckGrid");
+    const deckCountEl = el("#cbDeckCount");
+    const deckConfirmEl = el("#cbDeckConfirm");
 
-    CARD_ORDER.forEach(id => {
+    const DECK_KEY = "catball_royale_deck_v1";
+    let playerDeck = (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DECK_KEY) || "[]");
+        if (Array.isArray(arr) && arr.length === 8 && new Set(arr).size === 8 && arr.every(id => CARD_DEFS[id])) return arr.slice();
+      } catch (error) {}
+      return CARD_ORDER.slice(0, 8);
+    })();
+    let pendingDeck = playerDeck.slice();
+    let deckStartCallback = null;
+
+    function randomDeck() {
+      return CARD_ORDER.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+    }
+
+    function makeCardButton(id) {
       const def = CARD_DEFS[id];
       const button = document.createElement("button");
       button.type = "button";
@@ -4451,7 +4494,54 @@
       button.dataset.card = id;
       button.innerHTML = `<span class="cb-cost">${def.cost}</span><span class="cb-icon">${ICON_HTML[def.icon]}</span><span class="cb-name">${def.name}</span><span class="cb-cd" hidden></span>`;
       button.addEventListener("click", () => selectCard(id));
-      handEl.appendChild(button);
+      return button;
+    }
+
+    function renderHand() {
+      if (!G || !G.hands) return;
+      handEl.innerHTML = "";
+      G.hands[myTeam].forEach(id => handEl.appendChild(makeCardButton(id)));
+    }
+
+    function renderDeckPicker() {
+      deckGridEl.innerHTML = "";
+      CARD_ORDER.forEach(id => {
+        const button = makeCardButton(id);
+        button.classList.toggle("picked", pendingDeck.includes(id));
+        button.querySelector(".cb-cd").remove();
+        button.addEventListener("click", () => {
+          const index = pendingDeck.indexOf(id);
+          if (index >= 0) pendingDeck.splice(index, 1);
+          else if (pendingDeck.length < 8) pendingDeck.push(id);
+          renderDeckPicker();
+        });
+        deckGridEl.appendChild(button);
+      });
+      deckCountEl.textContent = `已选 ${pendingDeck.length} / 8 张 · 开局手牌 4 张，用掉一张随机补一张`;
+      deckConfirmEl.disabled = pendingDeck.length !== 8;
+    }
+
+    function showDeckPicker(callback) {
+      deckStartCallback = callback || null;
+      pendingDeck = playerDeck.slice();
+      renderDeckPicker();
+      deckPickEl.hidden = false;
+    }
+
+    function confirmDeck() {
+      if (pendingDeck.length !== 8) return;
+      playerDeck = pendingDeck.slice();
+      try { localStorage.setItem(DECK_KEY, JSON.stringify(playerDeck)); } catch (error) {}
+      deckPickEl.hidden = true;
+      const callback = deckStartCallback;
+      deckStartCallback = null;
+      if (callback) callback();
+    }
+
+    deckConfirmEl.addEventListener("click", confirmDeck);
+    el("#cbDeckRandom").addEventListener("click", () => {
+      pendingDeck = randomDeck();
+      renderDeckPicker();
     });
 
     // ---------- 状态 ----------
@@ -4483,14 +4573,41 @@
     const rand = (min, max) => min + Math.random() * (max - min);
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-    function newGame() {
+    function setupDeck(team, ids) {
+      const deck = ids.filter((id, index) => CARD_DEFS[id] && ids.indexOf(id) === index).slice(0, 8);
+      G.decks[team] = deck;
+      G.hands[team] = deck.slice(0, 4);
+      G.queues[team] = deck.slice(4, 8);
+    }
+
+    function rotateHand(team, id) {
+      if (!G || !G.hands || !G.hands[team]) return;
+      const index = G.hands[team].indexOf(id);
+      if (index < 0) return;
+      const candidates = G.decks[team].filter(card => !G.hands[team].includes(card));
+      const next = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+      if (next) G.hands[team][index] = next;
+    }
+
+    function newGame(opts = {}) {
       G = {
         running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false, energy: [5, 5], cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
-        aiTimer: 2.5, aiGoal: null, hudClock: 0
+        aiTimer: 2.5, aiGoal: null, hudClock: 0,
+        decks: [[], []], hands: [[], []], queues: [[], []]
       };
       CARD_ORDER.forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
+      const fallback = opts.oppDeck || (net && net.matched ? (net.role === "host" ? net.guestDeck : net.hostDeck) : null);
+      const enemyDeck = (fallback && fallback.length === 8) ? fallback.slice() : randomDeck();
+      const localDeck = playerDeck.slice();
+      if (myTeam === 0) {
+        setupDeck(0, localDeck);
+        setupDeck(1, enemyDeck);
+      } else {
+        setupDeck(1, localDeck);
+        setupDeck(0, enemyDeck);
+      }
       const tower = (team, kind, x, y, hp) => ({
         type: "tower", team, kind, x, y,
         r: kind === "king" ? 44 : 30, hp, maxHp: hp,
@@ -4507,6 +4624,7 @@
       ];
       resultEl.hidden = true;
       hint("点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
+      renderHand();
       updateHud();
     }
 
@@ -4554,6 +4672,8 @@
       const fy = clamp(y, 30, H - 30);
       if (isNetGuest()) {
         sendNet({ type: "deploy", id, x: fx, y: fy }, net.opponent);
+        rotateHand(1, id);
+        renderHand();
         G.selected = null;
         hint("已向主机提交部署请求…");
         updateHud();
@@ -4561,6 +4681,7 @@
       }
       castCard(myTeam, id, fx, fy);
       G.selected = null;
+      renderHand();
       updateHud();
       hint("部署成功。");
     }
@@ -4595,6 +4716,7 @@
         placeHospital(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
+      rotateHand(team, id);
       if (team === 0) updateHud();
       return true;
     }
@@ -4626,6 +4748,8 @@
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
         flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
         homeBuilding: null, oneShot: false,
+        illusions: !!def.illusions, illusionCd: def.illusionInterval || 8, illusionInterval: def.illusionInterval || 8,
+        illusion: !!opts.illusion, illusionOwner: opts.illusionOwner || null, illusionsList: [],
         sprite: opts.sprite || def.sprite || def.icon, scale: opts.scale || 1, general: !!opts.general,
         cd: 0.45, target: null, dead: false,
         burnUntil: 0, burnDps: 0, hitFlash: 0,
@@ -4668,7 +4792,7 @@
     }
 
     function spawnHospitalMosquito(team, building) {
-      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 260 });
+      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 420 });
       const unit = G.units[G.units.length - 1];
       unit.homeBuilding = building;
       unit.oneShot = true;
@@ -4824,7 +4948,7 @@
         : `3 分钟内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${MAX_ENERGY}`;
       energyFill.style.width = `${(G.energy[myTeam] / MAX_ENERGY) * 100}%`;
-      CARD_ORDER.forEach(id => {
+      (G.hands[myTeam] || []).forEach(id => {
         const card = handEl.querySelector(`[data-card="${id}"]`);
         if (!card) return;
         const def = CARD_DEFS[id];
@@ -4843,12 +4967,12 @@
     const AI_VALUE = {
       tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
       charm: 62, elephant: 56, lightning: 52, ice: 51, grenadecat: 48,
-      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
+      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
     function aiAffordable(id) {
-      return G.energy[1] >= CARD_DEFS[id].cost && (G.cd[1][id] || 0) <= 0;
+      return G.hands[1].includes(id) && G.energy[1] >= CARD_DEFS[id].cost && (G.cd[1][id] || 0) <= 0;
     }
 
     // 统计已经压进 AI 半场的敌方单位
@@ -4869,7 +4993,7 @@
 
     // 选择本轮的攒能量目标：优先瞄准最强的高费卡，能量太低时先挑近期能攒到的
     function aiPickGoal() {
-      const available = AI_BIG_CARDS.filter(id => (G.cd[1][id] || 0) <= 0);
+      const available = AI_BIG_CARDS.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
       const byValue = available.slice().sort((a, b) => AI_VALUE[b] - AI_VALUE[a]);
       const top = byValue[0];
@@ -5023,12 +5147,38 @@
           unit.originalTeam = -1;
           unit.charmedUntil = 0;
         }
+        if (unit.illusions) {
+          unit.illusionCd -= dt;
+          if (unit.illusionCd <= 0) {
+            unit.illusionCd += unit.illusionInterval || 8;
+            spawnIllusions(unit);
+          }
+        }
         if (unit.kind === "bomber") {
           updateBomber(unit, dt);
           continue;
         }
         if (unit.flying) {
           updateFlyingElephant(unit, dt);
+          continue;
+        }
+        if (unit.mosquito && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
+          unit.mode = "retreat";
+          unit.deliverTarget = null;
+        }
+        if (unit.mosquito && unit.mode === "retreat") {
+          if (unit.hp > unit.maxHp * 0.55) { unit.mode = "hunt"; continue; }
+          const keep = G.towers.find(tower => tower.team === unit.team && tower.hp > 0 && tower.kind === "king")
+            || G.towers.find(tower => tower.team === unit.team && tower.hp > 0);
+          const sx = keep ? keep.x : W / 2;
+          const sy = keep ? keep.y : (unit.team === 0 ? H * 0.85 : H * 0.15);
+          const dx = sx - unit.x, dy = sy - unit.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d > 70) {
+            const step = Math.min(unit.speed * 1.3 * dt, d);
+            unit.x += dx / d * step;
+            unit.y += dy / d * step;
+          }
           continue;
         }
         if (unit.mosquito && unit.mode === "deliver") {
@@ -5098,6 +5248,23 @@
         }
       }
       separateUnits();
+    }
+
+    function spawnIllusions(caster) {
+      caster.illusionsList = (caster.illusionsList || []).filter(shadow => !shadow.dead && shadow.hp > 0);
+      const room = 5 - caster.illusionsList.length;
+      if (room <= 0) return;
+      const count = Math.min(4, room);
+      const hp = Math.max(1, Math.round(caster.maxHp * 0.25));
+      for (let i = 0; i < count; i++) {
+        spawnUnit(caster.team, CARD_DEFS.cat, caster.x + rand(-26, 26), caster.y + rand(18, 52), {
+          hp, illusion: true
+        });
+        const shadow = G.units[G.units.length - 1];
+        shadow.illusionOwner = caster;
+        caster.illusionsList.push(shadow);
+      }
+      addEffect("spawn", { x: caster.x, y: caster.y, r: 34, life: 0.45, maxLife: 0.45, team: caster.team });
     }
 
     function updateBomber(unit, dt) {
@@ -5576,6 +5743,7 @@
       const cx = unit.x;
       const cy = unit.y - lift;
       ctx.save();
+      if (unit.illusion) ctx.globalAlpha = 0.55;
       if (flying) {
         ctx.fillStyle = "rgba(15,23,42,.22)";
         ctx.beginPath();
@@ -5990,12 +6158,14 @@
       document.documentElement.style.overflow = "hidden";
       lastTs = 0;
       myTeam = 0;
-      newGame();
+      G = null;
+      showDeckPicker(() => newGame());
       if (!rafId) rafId = requestAnimationFrame(loop);
     }
 
     function close() {
       root.hidden = true;
+      deckPickEl.hidden = true;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
       document.documentElement.style.overflow = previousOverflow;
@@ -6036,8 +6206,8 @@
         return;
       }
       const index = Number(event.key) - 1;
-      if (Number.isInteger(index) && index >= 0 && index < CARD_ORDER.length) {
-        selectCard(CARD_ORDER[index]);
+      if (G && Number.isInteger(index) && index >= 0 && index < G.hands[myTeam].length) {
+        selectCard(G.hands[myTeam][index]);
       }
     });
 
@@ -6224,8 +6394,10 @@
 
     function restartGame() {
       if (isNetGuest()) { hint("等待主机重新开局…"); return; }
-      newGame();
-      if (isNetHost()) sendNet({ type: "start" }, net.opponent);
+      showDeckPicker(() => {
+        newGame();
+        if (isNetHost()) sendNet({ type: "start" }, net.opponent);
+      });
     }
 
     function onNetLobby(message) {
@@ -6283,7 +6455,7 @@
         if (net.timer) { clearInterval(net.timer); net.timer = 0; }
         netStatus("已匹配，等待主机开始…", "playing");
         el("#cbOnline").textContent = "🌐 联机中";
-        sendNet({ type: "ack" }, data.from);
+        sendNet({ type: "ack", deck: playerDeck }, data.from);
         newGame();
         hint("已连接主机，正在等待战场同步…");
         startCbLinkProbe();
@@ -6293,6 +6465,7 @@
       if (data.type === "ack") {
         if (net.matched || net.role !== "host" || data.from !== net.opponent) return;
         net.matched = true;
+        net.guestDeck = Array.isArray(data.deck) && data.deck.length === 8 ? data.deck.slice() : null;
         myTeam = 0;
         if (net.timer) { clearInterval(net.timer); net.timer = 0; }
         netStatus("对局开始 · 你是蓝方（下方）", "playing");
@@ -6379,6 +6552,7 @@
         if (unit.kind === "elephantrider") flags |= 256;
         if (unit.slowUntil > G.time) flags |= 512;
         if (unit.charmedUntil > G.time) flags |= 1024;
+        if (unit.illusion) flags |= 2048;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
@@ -6430,6 +6604,7 @@
           general: !!(flags & 1), grenade: !!(flags & 2), cone: !!(flags & 4),
           fireball: !!(flags & 8), lightning: !!(flags & 16), ice: !!(flags & 32),
           charm: !!(flags & 64), flying: !!(flags & 128),
+          illusion: !!(flags & 2048),
           kind: (flags & 256) ? "elephantrider" : null,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
