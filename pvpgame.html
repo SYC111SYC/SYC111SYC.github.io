@@ -4482,7 +4482,7 @@
             <div class="cb-energy-box">
               <div class="cb-energy-head"><span>能量</span><strong id="cbEnergyText">5 / 15</strong></div>
               <div class="cb-energy-track"><div class="cb-energy-fill" id="cbEnergyFill"></div></div>
-              <p class="cb-energy-note">每 2 秒自动回复 1 点</p>
+              <p class="cb-energy-note">每 1.5 秒自动回复 1 点</p>
             </div>
             <div class="cb-hand" id="cbHand"></div>
             <p class="cb-hint" id="cbHint">点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。</p>
@@ -5044,7 +5044,7 @@
     const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital"];
     const AI_VALUE = {
       tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
-      charm: 62, elephant: 56, lightning: 52, ice: 51, grenadecat: 48,
+      charm: 62, elephant: 26, lightning: 52, ice: 51, grenadecat: 48,
       fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, collector: 58, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
@@ -5167,8 +5167,8 @@
       G.time += dt;
       G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // AI（离线的红方）回复更快：每 1.2 秒 1 点；玩家与联机保持每 2 秒 1 点
-        const regenSeconds = (!isOnline() && team === 1) ? 1.2 : 2;
+        // AI（离线的红方）每 1.2 秒 1 点；玩家与联机对战双方每 1.5 秒 1 点
+        const regenSeconds = (!isOnline() && team === 1) ? 1.2 : 1.5;
         G.energy[team] = Math.min(MAX_ENERGY, G.energy[team] + dt / regenSeconds);
         CARD_ORDER.forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
