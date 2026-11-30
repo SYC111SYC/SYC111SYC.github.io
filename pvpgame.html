@@ -4227,7 +4227,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     const CARD_DEFS = {
@@ -4245,7 +4245,11 @@
       ice:           { name: "寒冰法师猫球", cost: 4, cooldown: 8, type: "unit", icon: "ice", hp: 400, damage: 70, interval: 1.7, range: 205, speed: 60, radius: 15, ranged: true, ice: true },
       charm:         { name: "魅惑法师猫球", cost: 5, cooldown: 10, type: "unit", icon: "charm", hp: 440, damage: 60, interval: 1.6, range: 215, speed: 58, radius: 15, ranged: true, charm: true },
       elephantrider: { name: "象兵狗球", cost: 6, cooldown: 9, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 2100, damage: 145, interval: 2.2, range: 46, speed: 58, radius: 26, buildingsOnly: true, kind: "elephantrider" },
-      flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" }
+      flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" },
+      fourcat:    { name: "4刀猫", cost: 6, cooldown: 14, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 170, interval: 1.2, range: 34, speed: 78, radius: 17, fourSlash: true },
+      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 340, damage: 26, interval: 0.45, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
+      bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
+      hospital:   { name: "雨蚊医院", cost: 13, cooldown: 28, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 45, spawnInterval: 1.5, spawnCount: 2, waves: 5, healRadius: 170, kind: "hospital" }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4257,6 +4261,10 @@
     const SVG_CHARM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fdf2f8"/><path d="M32 52S12 38 12 24c0-7 6-12 12-12 4 0 7 2 8 5 1-3 4-5 8-5 6 0 12 5 12 12 0 14-20 28-20 28z" fill="#ec4899" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const SVG_RIDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdf4"/><ellipse cx="32" cy="42" rx="20" ry="13" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="20" cy="40" r="4" fill="#525252"/><path d="M48 38c4-3 6-8 4-12" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="9" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="29" cy="23" r="1.6" fill="#1f2937"/><circle cx="35" cy="23" r="1.6" fill="#1f2937"/></svg>`;
     const SVG_FLYER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><path d="M8 30c6-8 14-8 20-2M56 30c-6-8-14-8-20-2" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="18" ry="12" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="22" cy="34" r="3.5" fill="#525252"/><path d="M46 32c3-2 5-6 3-9" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+    const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eef6ff"/><path d="M8 34 56 22l-14 12 6 18-10-4-6 6-2-12z" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/><circle cx="26" cy="29" r="4" fill="#e0f2fe" stroke="#1e40af" stroke-width="1.5"/><path d="M20 44l-6 12M30 46l-3 12" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="48" r="3.4" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><circle cx="22" cy="52" r="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/></svg>`;
+    const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
+    const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
+    const SVG_FOURCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fef2f2"/><path d="M18 22 14 8l12 8M46 22l4-14-12 8" fill="#fca5a5" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M14 44 4 40M14 49 3 48M50 44l10-4M50 49l11-1" stroke="#ffe4e6" stroke-width="3" stroke-linecap="round"/><text x="32" y="60" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" font-family="sans-serif">4刀</text></svg>`;
     const ICON_HTML = {
       cat: `<img alt="" src="images/catball.png">`,
       dog: `<img alt="" src="images/dogball.png">`,
@@ -4268,13 +4276,28 @@
       ice: SVG_ICE,
       charm: SVG_CHARM,
       elephantrider: SVG_RIDER,
-      flyingelephant: SVG_FLYER
+      flyingelephant: SVG_FLYER,
+      fourcat: SVG_FOURCAT,
+      mosquito: SVG_MOSQUITO,
+      bomber: SVG_BOMBER,
+      hospital: SVG_HOSPITAL
     };
 
     const unitImages = {};
     ["cat", "dog", "elephant"].forEach(key => {
       const image = new Image();
       image.src = `images/${key}ball.png`;
+      unitImages[key] = image;
+    });
+    const fourCatImage = new Image();
+    fourCatImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_FOURCAT);
+    unitImages.fourcat = fourCatImage;
+    const mosquitoImage = new Image();
+    mosquitoImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_MOSQUITO);
+    unitImages.mosquito = mosquitoImage;
+    ["bomber", "hospital"].forEach(key => {
+      const image = new Image();
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(key === "bomber" ? SVG_BOMBER : SVG_HOSPITAL);
       unitImages[key] = image;
     });
 
@@ -4443,7 +4466,7 @@
     const SB_URL_ROYALE = "https://rnrppmyrvauogudyjekq.supabase.co";
     const NET_LOBBY = "catball-royale-lobby-syc111syc-v1";
     const NET_INBOX = "cbroyal-in-";
-    const SPRITE_KEYS = ["cat", "dog", "elephant"];
+    const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber"];
     const PROJ_KEYS = ["fireball", "lightning", "ice", "charm"];
     let net = null;          // 当前联机会话
     let netSyncClock = 0;
@@ -4568,6 +4591,8 @@
         castArrows(team, x, y);
       } else if (id === "doghouse") {
         placeDoghouse(team, x, y);
+      } else if (id === "hospital") {
+        placeHospital(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
       if (team === 0) updateHud();
@@ -4584,7 +4609,7 @@
     function spawnUnit(team, def, x, y, opts = {}) {
       const hp = opts.hp ?? def.hp;
       const spawnX = clamp(x, 34, W - 34);
-      const spawnY = clamp(ownHalfSpawnY(team, y), 34, H - 34);
+      const spawnY = clamp(opts.unclamped ? y : ownHalfSpawnY(team, y), 34, H - 34);
       G.units.push({
         type: "unit", team, x: spawnX, y: spawnY,
         r: opts.radius ?? def.radius,
@@ -4596,6 +4621,11 @@
         fireball: !!def.fireball, lightning: !!def.lightning, ice: !!def.ice, charm: !!def.charm,
         buildingsOnly: !!def.buildingsOnly,
         kind: opts.kind || def.kind || null,
+        fourSlash: !!def.fourSlash,
+        slashMarks: 0,
+        mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
+        flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
+        homeBuilding: null, oneShot: false,
         sprite: opts.sprite || def.sprite || def.icon, scale: opts.scale || 1, general: !!opts.general,
         cd: 0.45, target: null, dead: false,
         burnUntil: 0, burnDps: 0, hitFlash: 0,
@@ -4620,8 +4650,28 @@
         y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
         r: def.radius,
         hp: def.hp, maxHp: def.hp,
-        duration: def.duration, spawnCd: def.spawnInterval
+        duration: def.duration, spawnCd: def.spawnInterval, kind: "doghouse"
       });
+    }
+
+    function placeHospital(team, x, y) {
+      const def = CARD_DEFS.hospital;
+      G.buildings.push({
+        type: "building", team, kind: "hospital",
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
+        r: def.radius,
+        hp: def.hp, maxHp: def.hp,
+        duration: def.duration, spawnCd: def.spawnInterval,
+        blood: 0, bloodCap: 900, wavesSpawned: 0, healCd: 0
+      });
+    }
+
+    function spawnHospitalMosquito(team, building) {
+      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 260 });
+      const unit = G.units[G.units.length - 1];
+      unit.homeBuilding = building;
+      unit.oneShot = true;
     }
 
     function damage(target, amount) {
@@ -4640,6 +4690,27 @@
         spawnUnit(unit.team, CARD_DEFS.dog, unit.x + rand(-6, 6), unit.y + rand(-6, 6));
         addEffect("spawn", { x: unit.x, y: unit.y, r: 26, life: 0.4, maxLife: 0.4, team: unit.team });
       }
+    }
+
+    function heal(target, amount) {
+      if (!target || target.hp <= 0) return 0;
+      const missing = Math.max(0, target.maxHp - target.hp);
+      const healed = Math.min(missing, Math.max(0, amount));
+      target.hp += healed;
+      return healed;
+    }
+
+    function findWoundedAlly(unit) {
+      let best = null, bestDist = Infinity;
+      const consider = candidate => {
+        if (!candidate || candidate.hp <= 0 || candidate.hp >= candidate.maxHp) return;
+        const d = dist(unit, candidate) - (candidate.type === "tower" || candidate.type === "building" ? 25 : 0);
+        if (d < bestDist) { bestDist = d; best = candidate; }
+      };
+      G.units.forEach(other => { if (!other.dead && other.team === unit.team && other !== unit) consider(other); });
+      G.towers.forEach(tower => { if (tower.team === unit.team) consider(tower); });
+      G.buildings.forEach(building => { if (building.team === unit.team) consider(building); });
+      return best;
     }
 
     function applySlow(unit) {
@@ -4665,7 +4736,7 @@
         x: clamp(x, 34, W - 34),
         y: clamp(ownHalfSpawnY(team, y), 34, H - 34), r: 22,
         hp: 9999, maxHp: 9999, damage: 0, interval: 0, range: 0, speed: 0,
-        flying: true, kind: "flyingelephant", sprite: "elephant", scale: 1,
+        flying: true, kind: "flyingelephant", sprite: "elephant", scale: 1, drops: 0, dropCd: 0,
         cd: 0, target: null, dead: false, hitFlash: 0,
         slowUntil: 0, slowFactor: 1, charmedUntil: 0, originalTeam: -1
       });
@@ -4768,11 +4839,11 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital"];
     const AI_VALUE = {
       tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
       charm: 62, elephant: 56, lightning: 52, ice: 51, grenadecat: 48,
-      flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
+      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
@@ -4952,8 +5023,49 @@
           unit.originalTeam = -1;
           unit.charmedUntil = 0;
         }
+        if (unit.kind === "bomber") {
+          updateBomber(unit, dt);
+          continue;
+        }
         if (unit.flying) {
           updateFlyingElephant(unit, dt);
+          continue;
+        }
+        if (unit.mosquito && unit.mode === "deliver") {
+          if (unit.homeBuilding) {
+            const home = unit.homeBuilding;
+            if (home.hp <= 0) { killUnit(unit); continue; }
+            if (dist(unit, home) <= 34 + (home.r || 20)) {
+              home.blood = Math.min(home.bloodCap || 900, (home.blood || 0) + (unit.blood || 0));
+              addEffect("spawn", { x: home.x, y: home.y, r: (home.r || 20) + 10, life: 0.4, maxLife: 0.4, team: unit.team });
+              killUnit(unit);
+            } else {
+              const dx = home.x - unit.x, dy = home.y - unit.y;
+              const d = Math.hypot(dx, dy) || 1;
+              const step = unit.speed * 1.25 * dt;
+              unit.x += dx / d * Math.min(step, d);
+              unit.y += dy / d * Math.min(step, d);
+            }
+            continue;
+          }
+          const friend = unit.deliverTarget;
+          if (!friend || friend.hp <= 0 || friend.hp >= friend.maxHp) {
+            unit.mode = "hunt";
+            unit.deliverTarget = null;
+          } else if (dist(unit, friend) <= 34 + (friend.r || 20)) {
+            const healed = heal(friend, unit.blood || 0);
+            if (healed > 0) addEffect("spawn", { x: friend.x, y: friend.y, r: (friend.r || 20) + 10, life: 0.4, maxLife: 0.4, team: unit.team });
+            unit.blood = 0;
+            unit.mode = "hunt";
+            unit.deliverTarget = null;
+            unit.cd = 0.3;
+          } else {
+            const dx = friend.x - unit.x, dy = friend.y - unit.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const step = unit.speed * 1.25 * dt;
+            unit.x += dx / d * Math.min(step, d);
+            unit.y += dy / d * Math.min(step, d);
+          }
           continue;
         }
         if (unit.burnUntil > G.time) {
@@ -4986,6 +5098,46 @@
         }
       }
       separateUnits();
+    }
+
+    function updateBomber(unit, dt) {
+      const enemyTeam = 1 - unit.team;
+      let target = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.team !== enemyTeam || other.flying) continue;
+        const d = dist(unit, other);
+        if (d < best) { best = d; target = other; }
+      }
+      if (!target) {
+        for (const structure of G.towers.concat(G.buildings)) {
+          if (structure.team !== enemyTeam || structure.hp <= 0) continue;
+          const d = dist(unit, structure);
+          if (d < best) { best = d; target = structure; }
+        }
+      }
+      if (!target) return;
+      const dx = target.x - unit.x, dy = (target.y - 6) - unit.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > 40) {
+        const step = Math.min(unit.speed * dt, d - 40);
+        unit.x += dx / d * step;
+        unit.y += dy / d * step;
+        return;
+      }
+      unit.dropCd -= dt;
+      if (unit.dropCd > 0) return;
+      unit.dropCd += 0.5;
+      for (let i = 0; i < 3; i++) {
+        spawnUnit(unit.team, CARD_DEFS.cat, unit.x + rand(-26, 26), unit.y + rand(-18, 18), {
+          hp: 38, damage: 13, scale: 0.5, radius: 8, speed: 82, unclamped: true
+        });
+      }
+      unit.drops += 1;
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 30, life: 0.4, maxLife: 0.4, team: unit.team });
+      if (unit.drops >= 4) {
+        unit.hp = 0;
+        killUnit(unit);
+      }
     }
 
     function updateFlyingElephant(unit, dt) {
@@ -5092,6 +5244,31 @@
         });
         return;
       }
+      if (unit.mosquito && target.type === "unit") {
+        const drain = Math.min(unit.damage, Math.max(0, target.hp));
+        damage(target, drain);
+        unit.blood = Math.min(200, (unit.blood || 0) + drain);
+        addEffect("shot", { x1: target.x, y1: target.y, x2: unit.x, y2: unit.y, team: unit.team, life: 0.16, maxLife: 0.16 });
+        if (unit.blood >= 60) {
+          if (unit.homeBuilding) {
+            if (unit.homeBuilding.hp > 0) { unit.mode = "deliver"; unit.deliverTarget = unit.homeBuilding; }
+          } else {
+            const friend = findWoundedAlly(unit);
+            if (friend) { unit.mode = "deliver"; unit.deliverTarget = friend; }
+          }
+        }
+        return;
+      }
+      if (unit.fourSlash && target.type === "unit") {
+        target.slashMarks = (target.slashMarks || 0) + 1;
+        target.hitFlash = 0.12;
+        addEffect("burst", { x: target.x, y: target.y, r: target.r * 0.9, life: 0.18, maxLife: 0.18, team: unit.team });
+        if (target.slashMarks >= 4) {
+          target.slashMarks = 0;
+          damage(target, target.hp);
+        }
+        return;
+      }
       damage(target, unit.damage);
       if (unit.ranged) {
         addEffect("shot", { x1: unit.x, y1: unit.y, x2: target.x, y2: target.y, team: unit.team, life: 0.12, maxLife: 0.12 });
@@ -5152,6 +5329,43 @@
         if (building.hp <= 0) continue;
         building.hitFlash = Math.max(0, (building.hitFlash || 0) - dt);
         building.duration -= dt;
+        if (building.kind === "hospital") {
+          const hdef = CARD_DEFS.hospital;
+          if ((building.wavesSpawned || 0) < hdef.waves) {
+            building.spawnCd -= dt;
+            if (building.spawnCd <= 0) {
+              building.spawnCd += hdef.spawnInterval;
+              building.wavesSpawned = (building.wavesSpawned || 0) + 1;
+              for (let i = 0; i < hdef.spawnCount; i++) spawnHospitalMosquito(building.team, building);
+              addEffect("spawn", { x: building.x, y: building.y + 10, r: 30, life: 0.4, maxLife: 0.4, team: building.team });
+            }
+          }
+          building.healCd = (building.healCd || 0) - dt;
+          if ((building.blood || 0) > 0 && building.healCd <= 0) {
+            building.healCd += 0.25;
+            const radius = hdef.healRadius;
+            const wounded = [];
+            G.units.forEach(other => {
+              if (!other.dead && other.team === building.team && other.hp < other.maxHp && dist(building, other) <= radius) wounded.push(other);
+            });
+            G.towers.forEach(tower => {
+              if (tower.team === building.team && tower.hp < tower.maxHp && dist(building, tower) <= radius) wounded.push(tower);
+            });
+            if (wounded.length) {
+              const pool = Math.min(building.blood, 16);
+              const share = pool / wounded.length;
+              let used = 0;
+              wounded.forEach(other => {
+                const left = pool - used;
+                if (left <= 0) return;
+                used += heal(other, Math.min(share, left));
+              });
+              building.blood = Math.max(0, building.blood - used);
+              addEffect("spawn", { x: building.x, y: building.y, r: radius * 0.6, life: 0.35, maxLife: 0.35, team: building.team });
+            }
+          }
+          continue;
+        }
         building.spawnCd -= dt;
         if (building.spawnCd <= 0) {
           building.spawnCd += CARD_DEFS.doghouse.spawnInterval;
@@ -5301,6 +5515,30 @@
 
     function drawBuilding(building) {
       const size = building.r * 2.4;
+      if (building.kind === "hospital") {
+        ctx.save();
+        ctx.strokeStyle = TEAM_COLOR[building.team];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#f0fdfa";
+        roundRectPath(building.x - size / 2, building.y - size / 2, size, size, 7);
+        ctx.fill();
+        ctx.fillStyle = "#ef4444";
+        roundRectPath(building.x - size * 0.08, building.y - size * 0.34, size * 0.16, size * 0.68, 3);
+        ctx.fill();
+        roundRectPath(building.x - size * 0.34, building.y - size * 0.08, size * 0.68, size * 0.16, 3);
+        ctx.fill();
+        ctx.restore();
+        drawHpBar(building.x, building.y - building.r - 16, building.r * 2, building.hp / building.maxHp);
+        const bloodRatio = Math.max(0, Math.min(1, (building.blood || 0) / (building.bloodCap || 900)));
+        ctx.fillStyle = "rgba(56,189,248,.2)";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2, 4);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2 * bloodRatio, 4);
+        return;
+      }
       ctx.save();
       ctx.strokeStyle = TEAM_COLOR[building.team];
       ctx.lineWidth = 3;
@@ -5323,7 +5561,7 @@
       ctx.fill();
       ctx.restore();
       drawHpBar(building.x, building.y - building.r - 16, building.r * 2, building.hp / building.maxHp);
-      const ratio = Math.max(0, building.duration / CARD_DEFS.doghouse.duration);
+      const ratio = Math.max(0, building.duration / (CARD_DEFS[building.kind]?.duration || CARD_DEFS.doghouse.duration || 1));
       ctx.fillStyle = "rgba(91,140,255,.2)";
       ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2, 4);
       ctx.fillStyle = "#5b8cff";
@@ -5373,6 +5611,17 @@
         ctx.beginPath();
         ctx.ellipse(cx + size * 0.52, cy - 2, size * 0.22, size * 0.12, 0.5, 0, Math.PI * 2);
         ctx.fill();
+      }
+      if (unit.slashMarks > 0) {
+        const total = 4;
+        const gap = 8;
+        const startX = cx - ((total - 1) * gap) / 2;
+        for (let i = 0; i < total; i += 1) {
+          ctx.beginPath();
+          ctx.arc(startX + i * gap, cy - size / 2 - 12, 3, 0, Math.PI * 2);
+          ctx.fillStyle = i < unit.slashMarks ? "#ef4444" : "rgba(148,163,184,.55)";
+          ctx.fill();
+        }
       }
       if (unit.general) {
         ctx.fillStyle = "#f59e0b";
@@ -6134,7 +6383,8 @@
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
           Math.max(0, SPRITE_KEYS.indexOf(unit.sprite)),
-          round1(unit.scale || 1), flags
+          round1(unit.scale || 1), flags,
+          unit.slashMarks || 0
         ];
       };
       return {
@@ -6146,7 +6396,8 @@
         u: G.units.filter(unit => !unit.dead).map(packUnit),
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
-          Math.round(building.hp), building.maxHp, round1(building.duration || 0)
+          Math.round(building.hp), building.maxHp, round1(building.duration || 0),
+          building.kind === "hospital" ? 1 : 0, Math.round(building.blood || 0)
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
         p: G.projectiles
@@ -6175,10 +6426,12 @@
           type: "unit", team: row[0], x: row[1], y: row[2], r: row[3],
           hp: row[4], maxHp: row[5],
           sprite: SPRITE_KEYS[row[6]] || "cat", scale: row[7],
+          fourSlash: SPRITE_KEYS[row[6]] === "fourcat",
           general: !!(flags & 1), grenade: !!(flags & 2), cone: !!(flags & 4),
           fireball: !!(flags & 8), lightning: !!(flags & 16), ice: !!(flags & 32),
           charm: !!(flags & 64), flying: !!(flags & 128),
           kind: (flags & 256) ? "elephantrider" : null,
+          slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
           charmedUntil: (flags & 1024) ? G.time + 1 : 0,
           hitFlash: 0, dead: false
@@ -6204,7 +6457,9 @@
       }
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
-        hp: row[4], maxHp: row[5], duration: row[6]
+        hp: row[4], maxHp: row[5], duration: row[6],
+        kind: row[7] ? "hospital" : "doghouse", blood: row[8] || 0,
+        bloodCap: row[7] ? 900 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
       G.projectiles = (snapshot.p || []).map(row => ({
