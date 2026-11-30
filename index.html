@@ -3906,7 +3906,7 @@
             combo: 0
         };
 
-        const BB_POINTS = { easy: 6, medium: 8, hard: 12 };
+        const BB_POINTS = { easy: 6, medium: 10, hard: 16 };
         const BB_LABELS = { easy: '简单', medium: '中等', hard: '困难' };
 
         function boardProgressText() {
@@ -4191,6 +4191,7 @@
                 bbTools.style.display = '';
                 renderBuilder(q);
             }
+            requestAnimationFrame(settlePetBelowBoard);
         }
 
         function renderBuilder(q) {
@@ -4283,7 +4284,7 @@
             const base = BB_POINTS[q.difficulty] || 10;
             let gain = base;
             let bonus = 0;
-            if (quizState.combo > 0 && quizState.combo % 3 === 0) bonus = 12;
+            if (quizState.combo > 0 && quizState.combo % 5 === 0) bonus = 12;
             gain += bonus;
 
             const ok = changePoints(gain);
@@ -4385,6 +4386,7 @@
             bbProgress.textContent = boardProgressText();
 
             renderQuestion();
+            requestAnimationFrame(settlePetBelowBoard);
             say('来点数学题吧喵！简单6分，中等10分，困难16分！', 1600);
         }
 
@@ -4421,7 +4423,7 @@
             const rect = blackboard.getBoundingClientRect();
             const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
             const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
-            const gap = 46;
+            const gap = 130;
             let tx = rect.left + window.scrollX + 10;
             let ty = rect.bottom + window.scrollY + gap;
             if (ty > maxY) {
@@ -4431,6 +4433,21 @@
                 tx = clamp(rect.left + window.scrollX + 10, 8, maxX);
             }
             return { x: clamp(tx, 8, maxX), y: clamp(ty, 8, maxY) };
+        }
+
+        // 黑板展开 / 换题导致高度变化后，重新把猫球放到黑板下方的安全位置
+        function settlePetBelowBoard() {
+            if (!petState.atBoard && !petState.goingToBoard) return;
+            const spot = computeBoardSpot();
+            petState.boardTargetX = spot.x;
+            petState.boardTargetY = spot.y;
+            if (petState.atBoard) {
+                petState.x = spot.x;
+                petState.y = spot.y;
+                petState.vx = 0;
+                petState.vy = 0;
+                setPetPosition();
+            }
         }
 
         function attractPetToBoard() {

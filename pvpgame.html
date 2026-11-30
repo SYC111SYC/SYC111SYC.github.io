@@ -299,7 +299,7 @@
               <button class="mode-button" type="button" data-mode="ai"><strong>🤖 人机对战</strong><span>WASD 移动 · 鼠标瞄准 · 空格使用/攻击</span></button>
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
-              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 能量部署 · 摧毁敌方大本营</span></button>
+              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4196,6 +4196,7 @@
         renderProfessions();
       }
       window.addEventListener("catball:account-state", refreshAccountProfile);
+      window.addEventListener("catball:economy-changed", readProfile);
       if (window.CatballAccount) window.CatballAccount.ready.then(refreshAccountProfile);
       window.addEventListener("beforeunload", () => {
         if (opponentId && connected) publishDirect(opponentId, { type: "quit" });
@@ -4218,6 +4219,13 @@
     const W = 720;
     const H = 960;
     const MAX_ENERGY = 15;
+    const MATCH_SECONDS = 180;      // 常规时间 3 分钟
+    const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
+    // 积分奖励规则
+    const ROYALE_ECONOMY_KEY = "catball_economy_v1";
+    const ROYALE_WIN_POINTS = 30;       // 获胜基础奖励
+    const ROYALE_DRAW_POINTS = 10;      // 平局奖励
+    const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
     const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant"];
 
@@ -4225,7 +4233,7 @@
     const CARD_DEFS = {
       cat:        { name: "猫球", cost: 3, cooldown: 3, type: "unit", icon: "cat", hp: 300, damage: 65, interval: 1.5, range: 200, speed: 64, radius: 15, ranged: true },
       arrows:     { name: "万箭齐发", cost: 3, cooldown: 16, type: "spell", icon: "arrows", radius: 115, damage: 230 },
-      doghouse:   { name: "狗屋", cost: 5, cooldown: 18, type: "building", icon: "doghouse", hp: 600, radius: 26, duration: 20, spawnInterval: 5, spawnCount: 2 },
+      doghouse:   { name: "狗屋", cost: 7, cooldown: 20, type: "building", icon: "doghouse", hp: 600, radius: 26, duration: 20, spawnInterval: 5, spawnCount: 2 },
       dog:        { name: "狗球", cost: 4, cooldown: 5, type: "unit", icon: "dog", hp: 520, damage: 170, interval: 2.5, range: 30, speed: 58, radius: 17 },
       elephant:   { name: "象球", cost: 4, cooldown: 8, type: "unit", icon: "elephant", hp: 1700, damage: 160, interval: 2.6, range: 42, speed: 36, radius: 25, buildingsOnly: true },
       legion:     { name: "猫球军团", cost: 7, cooldown: 15, type: "group", icon: "cat" },
@@ -4284,6 +4292,15 @@
       .cb-btn{padding:8px 13px;border:0;border-radius:8px;background:#5b8cff;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
       .cb-btn:hover{filter:brightness(1.05)}
       .cb-btn.ghost{background:#fff;color:#334155;border:1px solid #cbd5e1}
+      .cb-clockbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;background:#fff}
+      .cb-clock-main{display:flex;align-items:baseline;gap:8px}
+      .cb-clock-label{font-size:12px;color:#64748b;font-weight:700}
+      #cbClockText{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#334155}
+      .cb-clock-note{font-size:12px;color:#64748b}
+      .cb-clockbar.warn #cbClockText{color:#d97706}
+      .cb-clockbar.overtime{border-color:#e0574f;background:#fff5f4}
+      .cb-clockbar.overtime #cbClockText{color:#e0574f}
+      .cb-clockbar.overtime .cb-clock-note{color:#b91c1c;font-weight:700}
       .cb-main{display:flex;gap:14px;align-items:flex-start;justify-content:center}
       .cb-stage{position:relative;flex:0 0 auto;height:min(68vh,700px);aspect-ratio:3/4;max-width:100%;border:2px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#e8f1e0;box-shadow:0 10px 30px #0f172a14}
       #cbCanvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
@@ -4344,7 +4361,7 @@
         <header class="cb-head">
           <div>
             <h2 class="cb-title">皇室战争 · 卡牌对战</h2>
-            <p class="cb-sub">摧毁敌方大本营获得胜利 · 能量上限 15 · 每 2 秒回复 1 点</p>
+            <p class="cb-sub">3 分钟限时 · 摧毁皇家塔更多者获胜 · 平局加时 1 分钟</p>
           </div>
           <div class="cb-head-actions">
             <button class="cb-btn" type="button" id="cbOnline">🌐 联机对战</button>
@@ -4352,6 +4369,10 @@
             <button class="cb-btn ghost" type="button" id="cbClose">退出</button>
           </div>
         </header>
+        <div class="cb-clockbar" id="cbClockBar">
+          <div class="cb-clock-main"><span class="cb-clock-label">剩余时间</span><strong id="cbClockText">03:00</strong></div>
+          <span class="cb-clock-note" id="cbClockNote">3 分钟内摧毁更多皇家塔者获胜；打平进入 1 分钟加时，再平判定平局。</span>
+        </div>
         <div class="cb-netbar" id="cbNetBar" hidden>
           <span class="cb-net-dot"></span>
           <span id="cbNetStatus">正在连接 Supabase…</span>
@@ -4395,6 +4416,9 @@
     const resultEl = el("#cbResult");
     const netBar = el("#cbNetBar");
     const netStatusEl = el("#cbNetStatus");
+    const clockBarEl = el("#cbClockBar");
+    const clockTextEl = el("#cbClockText");
+    const clockNoteEl = el("#cbClockNote");
 
     CARD_ORDER.forEach(id => {
       const def = CARD_DEFS[id];
@@ -4438,7 +4462,7 @@
 
     function newGame() {
       G = {
-        running: true, time: 0, energy: [5, 5], cd: [{}, {}],
+        running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false, energy: [5, 5], cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
         aiTimer: 2.5, aiGoal: null, hudClock: 0
@@ -4652,23 +4676,81 @@
       G.effects.push({ type, life: 0.3, maxLife: 0.3, ...props });
     }
 
-    function endGame(winningTeam) {
+    function endGame(winningTeam, reason = "king") {
       if (!G || !G.running) return;
       G.running = false;
       G.selected = null;
-      showResult(winningTeam === myTeam);
+      const outcome = winningTeam === null ? "draw" : winningTeam === myTeam;
+      showResult(outcome, reason);
       updateHud();
-      if (isNetHost()) sendNet({ type: "end", win: winningTeam }, net.opponent);
+      if (isNetHost()) sendNet({ type: "end", win: winningTeam, draw: winningTeam === null, reason }, net.opponent);
     }
 
-    function showResult(win) {
-      el("#cbResultTitle").textContent = win ? "胜利！" : "失败…";
-      el("#cbResultCopy").textContent = win ? "敌方大本营已被摧毁。" : "我方大本营被摧毁，再试一次吧。";
+    function awardRoyalePoints(delta) {
+      if (!Number.isSafeInteger(delta) || delta <= 0) return false;
+      try {
+        const data = JSON.parse(localStorage.getItem(ROYALE_ECONOMY_KEY) || "{}");
+        const current = Number.isSafeInteger(data.points) && data.points >= 0 ? data.points : 0;
+        data.points = current + delta;
+        localStorage.setItem(ROYALE_ECONOMY_KEY, JSON.stringify(data));
+        window.dispatchEvent(new Event("catball:economy-changed"));
+        return true;
+      } catch (error) {
+        console.error("皇室战争积分保存失败：", error);
+        return false;
+      }
+    }
+
+    // 每局只发一次，成败都按“摧毁皇家塔数”给塔奖励
+    function grantRoyaleReward(outcome, score) {
+      if (!G || G.rewarded) return "";
+      G.rewarded = true;
+      const base = outcome === "draw" ? ROYALE_DRAW_POINTS : (outcome ? ROYALE_WIN_POINTS : 0);
+      const towerBonus = score.mine * ROYALE_TOWER_POINTS;
+      const total = base + towerBonus;
+      if (total <= 0) return "本局没有积分奖励。";
+      const parts = [];
+      if (base) parts.push(outcome === "draw" ? `平局 +${base}` : `获胜 +${base}`);
+      if (towerBonus) parts.push(`皇家塔 ${score.mine} 座 +${towerBonus}`);
+      if (!awardRoyalePoints(total)) return "本局积分保存失败，请检查浏览器存储空间。";
+      return `本局奖励 +${total} 积分（${parts.join("，")}）。`;
+    }
+
+    function showResult(outcome, reason = "king") {
+      const score = G ? towerScore() : { mine: 0, theirs: 0 };
+      const title = el("#cbResultTitle");
+      const copy = el("#cbResultCopy");
+      const rewardText = grantRoyaleReward(outcome, score);
+      let body = "";
+      if (outcome === "draw") {
+        title.textContent = "平局";
+        body = `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），加时 1 分钟也没能分出胜负。`;
+      } else if (outcome) {
+        title.textContent = "胜利！";
+        body = reason === "time"
+          ? `时间到！你摧毁了 ${score.mine} 座皇家塔，对手 ${score.theirs} 座，判定你获胜。`
+          : "敌方大本营已被摧毁。";
+      } else {
+        title.textContent = "失败…";
+        body = reason === "time"
+          ? `时间到！你摧毁了 ${score.mine} 座皇家塔，对手 ${score.theirs} 座，对手获胜。`
+          : "我方大本营被摧毁，再试一次吧。";
+      }
+      copy.textContent = rewardText ? `${body} ${rewardText}` : body;
       resultEl.hidden = false;
     }
 
     function updateHud() {
       if (!G) return;
+      const remain = Math.max(0, Math.ceil(G.clock));
+      const mm = String(Math.floor(remain / 60)).padStart(2, "0");
+      const ss = String(remain % 60).padStart(2, "0");
+      clockTextEl.textContent = `${mm}:${ss}`;
+      clockBarEl.classList.toggle("overtime", Boolean(G.overtime));
+      clockBarEl.classList.toggle("warn", !G.overtime && G.clock <= 30);
+      clockNoteEl.textContent = G.overtime
+        ? `加时赛 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
+        : `3 分钟内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${MAX_ENERGY}`;
       energyFill.style.width = `${(G.energy[myTeam] / MAX_ENERGY) * 100}%`;
       CARD_ORDER.forEach(id => {
@@ -4810,6 +4892,7 @@
     function step(dt) {
       if (!G || !G.running) return;
       G.time += dt;
+      G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
         // AI（离线的红方）回复更快：每 1.8 秒 1 点；玩家与联机保持每 2 秒 1 点
         const regenSeconds = (!isOnline() && team === 1) ? 1.8 : 2;
@@ -4828,8 +4911,36 @@
       G.buildings = G.buildings.filter(building => building.hp > 0 && building.duration > 0);
       const king0 = G.towers.find(tower => tower.team === 0 && tower.kind === "king");
       const king1 = G.towers.find(tower => tower.team === 1 && tower.kind === "king");
-      if (king1.hp <= 0) endGame(0);
-      else if (king0.hp <= 0) endGame(1);
+      if (king1.hp <= 0) endGame(0, "king");
+      else if (king0.hp <= 0) endGame(1, "king");
+      else if (G.clock <= 0) resolveTimeUp();
+    }
+
+    // 摧毁的对手皇家塔数量（大本营不算）
+    function royalTowersDestroyed(team) {
+      if (!G) return 0;
+      return G.towers.filter(tower => tower.team !== team && tower.kind === "royal" && tower.hp <= 0).length;
+    }
+
+    function towerScore() {
+      return { mine: royalTowersDestroyed(myTeam), theirs: royalTowersDestroyed(1 - myTeam) };
+    }
+
+    function resolveTimeUp() {
+      if (!G || !G.running) return;
+      const score = towerScore();
+      if (score.mine !== score.theirs) {
+        endGame(score.mine > score.theirs ? myTeam : 1 - myTeam, "time");
+        return;
+      }
+      if (!G.overtime) {
+        G.overtime = true;
+        G.clock = OVERTIME_SECONDS;
+        hint(`常规时间到，双方各摧毁 ${score.mine} 座皇家塔，进入 60 秒加时！`);
+        updateHud();
+        return;
+      }
+      endGame(null, "draw");
     }
 
     function updateUnits(dt) {
@@ -5961,7 +6072,8 @@
       } else if (data.type === "end") {
         if (net.role !== "guest") return;
         if (G) { G.running = false; G.selected = null; }
-        showResult(data.win === myTeam);
+        if (data.draw) showResult("draw", data.reason || "draw");
+        else showResult(data.win === myTeam, data.reason || "king");
         updateHud();
       } else if (data.type === "bye") {
         if (G && G.running) {
@@ -6027,6 +6139,8 @@
       };
       return {
         t: round1(G.time),
+        cl: round1(G.clock),
+        ov: G.overtime ? 1 : 0,
         e: [round1(G.energy[0]), round1(G.energy[1])],
         c: [packCd(G.cd[0]), packCd(G.cd[1])],
         u: G.units.filter(unit => !unit.dead).map(packUnit),
@@ -6050,6 +6164,8 @@
         return out;
       };
       G.time = snapshot.t;
+      if (typeof snapshot.cl === "number") G.clock = snapshot.cl;
+      if (typeof snapshot.ov === "number") G.overtime = Boolean(snapshot.ov);
       G.energy = [snapshot.e[0], snapshot.e[1]];
       G.cd = [unpackCd(snapshot.c[0]), unpackCd(snapshot.c[1])];
       const previousUnits = G.units;
