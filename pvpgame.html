@@ -4273,7 +4273,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     const CARD_DEFS = {
@@ -4296,7 +4296,8 @@
       mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 40, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
       bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
       hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 280, kind: "hospital" },
-      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 }
+      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 },
+      collector:  { name: "能量收集器", cost: 6, cooldown: 15, type: "building", icon: "collector", hp: 700, radius: 26, duration: 35, detectRadius: 190, gain: 0.5, gainCd: 0.6, kind: "collector" }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4308,6 +4309,7 @@
     const SVG_CHARM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fdf2f8"/><path d="M32 52S12 38 12 24c0-7 6-12 12-12 4 0 7 2 8 5 1-3 4-5 8-5 6 0 12 5 12 12 0 14-20 28-20 28z" fill="#ec4899" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const SVG_RIDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdf4"/><ellipse cx="32" cy="42" rx="20" ry="13" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="20" cy="40" r="4" fill="#525252"/><path d="M48 38c4-3 6-8 4-12" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="9" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="29" cy="23" r="1.6" fill="#1f2937"/><circle cx="35" cy="23" r="1.6" fill="#1f2937"/></svg>`;
     const SVG_FLYER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><path d="M8 30c6-8 14-8 20-2M56 30c-6-8-14-8-20-2" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="18" ry="12" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="22" cy="34" r="3.5" fill="#525252"/><path d="M46 32c3-2 5-6 3-9" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+    const SVG_COLLECTOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fffbeb"/><rect x="12" y="18" width="40" height="34" rx="6" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><rect x="18" y="24" width="28" height="22" rx="3" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/><path d="M34 24 26 36h6l-3 10 10-13h-7z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><rect x="20" y="11" width="7" height="8" rx="2" fill="#b45309"/><rect x="37" y="11" width="7" height="8" rx="2" fill="#b45309"/><path d="M8 30 4 26M8 42H2M8 50l-4 4M56 30l4-4M56 42h6M56 50l4 4" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_ILLUSIONIST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><ellipse cx="20" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><ellipse cx="44" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><path d="M14 22 32 6l18 16" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/><ellipse cx="32" cy="34" rx="16" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="33" r="2.2" fill="#1f2937"/><circle cx="38" cy="33" r="2.2" fill="#1f2937"/><path d="M29 39q3 3 6 0" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M20 12l12 8 12-8" stroke="#c4b5fd" stroke-width="2" fill="none"/><text x="32" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">幻术师</text></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
@@ -4329,7 +4331,8 @@
       mosquito: SVG_MOSQUITO,
       bomber: SVG_BOMBER,
       hospital: SVG_HOSPITAL,
-      illusionist: SVG_ILLUSIONIST
+      illusionist: SVG_ILLUSIONIST,
+      collector: SVG_COLLECTOR
     };
 
     const unitImages = {};
@@ -4344,9 +4347,10 @@
     const mosquitoImage = new Image();
     mosquitoImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_MOSQUITO);
     unitImages.mosquito = mosquitoImage;
-    ["bomber", "hospital"].forEach(key => {
+    ["bomber", "hospital", "collector"].forEach(key => {
       const image = new Image();
-      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(key === "bomber" ? SVG_BOMBER : SVG_HOSPITAL);
+      const svg = key === "bomber" ? SVG_BOMBER : (key === "collector" ? SVG_COLLECTOR : SVG_HOSPITAL);
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       unitImages[key] = image;
     });
 
@@ -4760,6 +4764,8 @@
         placeDoghouse(team, x, y);
       } else if (id === "hospital") {
         placeHospital(team, x, y);
+      } else if (id === "collector") {
+        placeCollector(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
       rotateHand(team, id);
@@ -4837,6 +4843,18 @@
       });
     }
 
+    function placeCollector(team, x, y) {
+      const def = CARD_DEFS.collector;
+      G.buildings.push({
+        type: "building", team, kind: "collector",
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
+        r: def.radius,
+        hp: def.hp, maxHp: def.hp,
+        duration: def.duration, collectCd: 0
+      });
+    }
+
     function spawnHospitalMosquito(team, building) {
       spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 420 });
       const unit = G.units[G.units.length - 1];
@@ -4844,10 +4862,24 @@
       unit.oneShot = true;
     }
 
+    function triggerEnergyCollectors(x, y) {
+      if (!G || !G.running) return;
+      G.buildings.forEach(building => {
+        if (building.kind !== "collector" || building.hp <= 0) return;
+        const def = CARD_DEFS.collector;
+        if (Math.hypot(building.x - x, building.y - y) > def.detectRadius) return;
+        if (building.collectCd && building.collectCd > G.time) return;
+        building.collectCd = G.time + def.gainCd;
+        G.energy[building.team] = Math.min(MAX_ENERGY, G.energy[building.team] + def.gain);
+        addEffect("spawn", { x: building.x, y: building.y - building.r * 0.4, r: building.r + 12, life: 0.35, maxLife: 0.35, team: building.team });
+      });
+    }
+
     function damage(target, amount) {
       if (!target || target.hp <= 0) return;
       target.hp = Math.max(0, target.hp - amount);
       target.hitFlash = 0.12;
+      if (amount > 0) triggerEnergyCollectors(target.x, target.y);
       if (target.hp <= 0 && target.type === "unit") killUnit(target);
     }
 
@@ -5013,7 +5045,7 @@
     const AI_VALUE = {
       tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
       charm: 62, elephant: 56, lightning: 52, ice: 51, grenadecat: 48,
-      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
+      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, collector: 58, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
@@ -5595,6 +5627,7 @@
           }
           continue;
         }
+        if (building.kind !== "doghouse") continue;
         building.spawnCd -= dt;
         if (building.spawnCd <= 0) {
           building.spawnCd += CARD_DEFS.doghouse.spawnInterval;
@@ -5744,6 +5777,42 @@
 
     function drawBuilding(building) {
       const size = building.r * 2.4;
+      if (building.kind === "collector") {
+        ctx.save();
+        ctx.strokeStyle = TEAM_COLOR[building.team];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        roundRectPath(building.x - size / 2, building.y - size * 0.32, size, size * 0.64, 7);
+        ctx.fill();
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 2;
+        roundRectPath(building.x - size / 2, building.y - size * 0.32, size, size * 0.64, 7);
+        ctx.stroke();
+        ctx.fillStyle = "#fff7ed";
+        roundRectPath(building.x - size * 0.32, building.y - size * 0.2, size * 0.64, size * 0.4, 4);
+        ctx.fill();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.moveTo(building.x + size * 0.08, building.y - size * 0.2);
+        ctx.lineTo(building.x - size * 0.1, building.y + size * 0.01);
+        ctx.lineTo(building.x + size * 0.0, building.y + size * 0.01);
+        ctx.lineTo(building.x - size * 0.06, building.y + size * 0.22);
+        ctx.lineTo(building.x + size * 0.16, building.y - size * 0.03);
+        ctx.lineTo(building.x + size * 0.04, building.y - size * 0.03);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        drawHpBar(building.x, building.y - building.r - 16, building.r * 2, building.hp / building.maxHp);
+        const cdRatio = building.collectCd && building.collectCd > G.time ? 0 : 1;
+        ctx.fillStyle = "rgba(245,158,11,.25)";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2, 4);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2 * cdRatio, 4);
+        return;
+      }
       if (building.kind === "hospital") {
         ctx.save();
         ctx.strokeStyle = TEAM_COLOR[building.team];
@@ -6633,7 +6702,7 @@
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
           Math.round(building.hp), building.maxHp, round1(building.duration || 0),
-          building.kind === "hospital" ? 1 : 0, Math.round(building.blood || 0)
+          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : 0), Math.round(building.blood || 0)
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
         p: G.projectiles
@@ -6695,7 +6764,7 @@
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
-        kind: row[7] ? "hospital" : "doghouse", blood: row[8] || 0,
+        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : "doghouse"), blood: row[8] || 0,
         bloodCap: row[7] ? 900 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
