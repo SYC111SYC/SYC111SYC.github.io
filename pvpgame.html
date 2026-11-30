@@ -4296,7 +4296,7 @@
       mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 40, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
       bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
       hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 280, kind: "hospital" },
-      illusionist: { name: "幻术师猫球", cost: 8, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 }
+      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -5135,8 +5135,8 @@
       G.time += dt;
       G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // AI（离线的红方）回复更快：每 1.8 秒 1 点；玩家与联机保持每 2 秒 1 点
-        const regenSeconds = (!isOnline() && team === 1) ? 1.8 : 2;
+        // AI（离线的红方）回复更快：每 1.2 秒 1 点；玩家与联机保持每 2 秒 1 点
+        const regenSeconds = (!isOnline() && team === 1) ? 1.2 : 2;
         G.energy[team] = Math.min(MAX_ENERGY, G.energy[team] + dt / regenSeconds);
         CARD_ORDER.forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
