@@ -602,6 +602,56 @@
   <script>
     (() => {
       "use strict";
+
+      let pvpLoginResolve = null;
+      function askPvpLocalLogin() {
+        return new Promise(resolve => {
+          if (!document.getElementById("pvpLoginStyle")) {
+            const style = document.createElement("style");
+            style.id = "pvpLoginStyle";
+            style.textContent = `#pvpLocalLoginGate{position:fixed;inset:0;z-index:2147483002;background:rgba(15,18,28,.62);display:flex;align-items:center;justify-content:center;padding:18px}#pvpLocalLoginGate[hidden]{display:none}.plg-card{width:min(390px,100%);background:#fffdf6;border:2px solid #2f2b26;border-radius:14px;padding:20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);color:#2f2b26;font-family:inherit}.plg-card h3{margin:0 0 8px;font-size:18px}.plg-card p{margin:0 0 16px;font-size:13px;line-height:1.7;color:#5b554c}.plg-actions{display:flex;flex-direction:column;gap:8px}.plg-btn{padding:10px 12px;border-radius:9px;border:2px solid #2f2b26;background:#fff;font:inherit;font-weight:700;cursor:pointer}.plg-btn.primary{background:#2f2b26;color:#fffdf6}.plg-btn.ghost{border-color:#b9b1a5;color:#5b554c;font-weight:600}`;
+            document.head.appendChild(style);
+          }
+          let gate = document.getElementById("pvpLocalLoginGate");
+          if (!gate) {
+            gate = document.createElement("div");
+            gate.id = "pvpLocalLoginGate";
+            gate.innerHTML = `
+              <div class="plg-card" role="dialog" aria-modal="true">
+                <h3>继续操作需要登录</h3>
+                <p>登录账号可以把积分和道具同步到云端，换设备也能继续用。<br>如果没有邮箱、暂时不想登录，也可以用本地存档继续，数据只保存在这台设备上。</p>
+                <div class="plg-actions">
+                  <button type="button" class="plg-btn primary" id="pvpPlgLogin">登录账号</button>
+                  <button type="button" class="plg-btn ghost" id="pvpPlgLocal">暂不登录使用本地存档</button>
+                </div>
+              </div>`;
+            document.body.appendChild(gate);
+            const finish = choice => {
+              gate.hidden = true;
+              const fn = pvpLoginResolve;
+              pvpLoginResolve = null;
+              if (fn) fn(choice);
+            };
+            gate.querySelector("#pvpPlgLogin").addEventListener("click", () => finish("login"));
+            gate.querySelector("#pvpPlgLocal").addEventListener("click", () => finish("local"));
+            gate.addEventListener("click", event => { if (event.target === gate) finish(null); });
+          }
+          gate.hidden = false;
+          pvpLoginResolve = resolve;
+        });
+      }
+
+      async function requireLocalOrLogin(message) {
+        const acc = window.CatballAccount;
+        if (!acc || typeof acc.ensureLogin !== "function") return true;
+        let hasSession = false;
+        try { hasSession = typeof acc.hasSession === "function" ? Boolean(await acc.hasSession()) : false; } catch (error) { hasSession = false; }
+        if (hasSession) return true;
+        const choice = await askPvpLocalLogin();
+        if (choice === "local") return true;
+        if (choice === "login") return Boolean(await acc.ensureLogin(message));
+        return false;
+      }
       const VIEW_W = 960, VIEW_H = 540, ECONOMY_KEY = "catball_economy_v1";
       let W = VIEW_W, H = VIEW_H;
       const NAME_KEY = "catball_pet_name_v1", GOEASY_KEY = "BC-6c13f16b458f45548f069666edacbd91";
@@ -775,8 +825,7 @@
         unlockProfession.loginPending = true;
         let loggedIn = false;
         try {
-          loggedIn = Boolean(window.CatballAccount) &&
-            await window.CatballAccount.ensureLogin("登录后才能使用积分解锁职业。");
+          loggedIn = await requireLocalOrLogin("登录后才能使用积分解锁职业。");
         } finally {
           unlockProfession.loginPending = false;
         }
@@ -1058,8 +1107,7 @@
         buyItem.loginPending = true;
         let loggedIn = false;
         try {
-          loggedIn = Boolean(window.CatballAccount) &&
-            await window.CatballAccount.ensureLogin("登录后才能使用积分购买背包物品。");
+          loggedIn = await requireLocalOrLogin("登录后才能使用积分购买背包物品。");
         } finally {
           buyItem.loginPending = false;
         }
@@ -1091,8 +1139,7 @@
         healBagPet.loginPending = true;
         let loggedIn = false;
         try {
-          loggedIn = Boolean(window.CatballAccount) &&
-            await window.CatballAccount.ensureLogin("登录后才能使用积分修复宠物。");
+          loggedIn = await requireLocalOrLogin("登录后才能使用积分修复宠物。");
         } finally {
           healBagPet.loginPending = false;
         }
@@ -4127,8 +4174,7 @@
             setupStartPending = true;
             let loggedIn = false;
             try {
-              loggedIn = Boolean(window.CatballAccount) &&
-                await window.CatballAccount.ensureLogin("登录后才能使用积分设置联机战利品。");
+              loggedIn = await requireLocalOrLogin("登录后才能使用积分设置联机战利品。");
             } finally {
               setupStartPending = false;
             }
@@ -4247,10 +4293,10 @@
       elephantrider: { name: "象兵狗球", cost: 6, cooldown: 9, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 2100, damage: 145, interval: 2.2, range: 46, speed: 58, radius: 26, buildingsOnly: true, kind: "elephantrider" },
       flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" },
       fourcat:    { name: "4刀猫", cost: 6, cooldown: 14, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 170, interval: 1.2, range: 34, speed: 78, radius: 17, fourSlash: true },
-      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 26, interval: 0.45, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
+      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 40, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
       bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
-      hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 170, kind: "hospital" },
-      illusionist: { name: "幻术师猫球", cost: 8, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 8 }
+      hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 280, kind: "hospital" },
+      illusionist: { name: "幻术师猫球", cost: 8, cooldown: 18, type: "unit", icon: "illusionist", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -5168,6 +5214,22 @@
         }
         if (unit.mosquito && unit.mode === "retreat") {
           if (unit.hp > unit.maxHp * 0.55) { unit.mode = "hunt"; continue; }
+          if (unit.homeBuilding) {
+            const home = unit.homeBuilding;
+            if (home.hp <= 0) { killUnit(unit); continue; }
+            if (dist(unit, home) <= 34 + (home.r || 20)) {
+              home.blood = Math.min(home.bloodCap || 900, (home.blood || 0) + (unit.blood || 0));
+              addEffect("spawn", { x: home.x, y: home.y, r: (home.r || 20) + 10, life: 0.4, maxLife: 0.4, team: unit.team });
+              killUnit(unit);
+            } else {
+              const dx = home.x - unit.x, dy = home.y - unit.y;
+              const d = Math.hypot(dx, dy) || 1;
+              const step = Math.min(unit.speed * 1.3 * dt, d);
+              unit.x += dx / d * step;
+              unit.y += dy / d * step;
+            }
+            continue;
+          }
           const keep = G.towers.find(tower => tower.team === unit.team && tower.hp > 0 && tower.kind === "king")
             || G.towers.find(tower => tower.team === unit.team && tower.hp > 0);
           const sx = keep ? keep.x : W / 2;
@@ -5285,11 +5347,10 @@
       if (!target) return;
       const dx = target.x - unit.x, dy = (target.y - 6) - unit.y;
       const d = Math.hypot(dx, dy) || 1;
-      if (d > 40) {
-        const step = Math.min(unit.speed * dt, d - 40);
+      if (d > 70) {
+        const step = Math.min(unit.speed * dt, d - 70);
         unit.x += dx / d * step;
         unit.y += dy / d * step;
-        return;
       }
       unit.dropCd -= dt;
       if (unit.dropCd > 0) return;
@@ -5312,7 +5373,7 @@
       let target = null;
       let best = Infinity;
       for (const u of G.units) {
-        if (u.dead || u.team !== enemyTeam || u.flying) continue;
+        if (u.dead || u.team !== enemyTeam) continue;
         const d = dist(unit, u);
         if (d < best) { best = d; target = u; }
       }
@@ -5332,6 +5393,7 @@
         unit.x += Math.cos(a) * speed * dt;
         unit.y += Math.sin(a) * speed * dt;
       } else {
+        if (target.flying) damage(target, 9999);
         landFlyingElephant(unit);
       }
     }
@@ -5414,9 +5476,9 @@
       if (unit.mosquito && target.type === "unit") {
         const drain = Math.min(unit.damage, Math.max(0, target.hp));
         damage(target, drain);
-        unit.blood = Math.min(200, (unit.blood || 0) + drain);
+        unit.blood = Math.min(450, (unit.blood || 0) + drain);
         addEffect("shot", { x1: target.x, y1: target.y, x2: unit.x, y2: unit.y, team: unit.team, life: 0.16, maxLife: 0.16 });
-        if (unit.blood >= 60) {
+        if (unit.blood >= 100) {
           if (unit.homeBuilding) {
             if (unit.homeBuilding.hp > 0) { unit.mode = "deliver"; unit.deliverTarget = unit.homeBuilding; }
           } else {

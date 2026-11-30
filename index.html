@@ -1529,6 +1529,16 @@
         .win-code-copy:hover { background: #eef3ff; border-color: #8fb0ff; }
         .win-code-item.copied { border-color: #38a169; background: #f0faf4; }
         .win-code-item.copied .win-code-copy { background: #38a169; border-color: #38a169; color: #fff; }
+      #purchaseLoginGate{position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,28,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+      #purchaseLoginGate[hidden]{display:none}
+      .plg-card{width:min(380px,100%);background:#fffdf6;border:2px solid #2f2b26;border-radius:14px;padding:20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit;color:#2f2b26}
+      .plg-card h3{margin:0 0 8px;font-size:18px}
+      .plg-card p{margin:0 0 16px;font-size:13px;line-height:1.7;color:#5b554c}
+      .plg-actions{display:flex;flex-direction:column;gap:8px}
+      .plg-btn{padding:10px 12px;border-radius:9px;border:2px solid #2f2b26;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+      .plg-btn.primary{background:#2f2b26;color:#fffdf6}
+      .plg-btn.ghost{border-color:#b9b1a5;color:#5b554c;font-weight:600}
+      .plg-btn:hover{transform:translateY(-1px)}
     </style>
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
@@ -3714,13 +3724,62 @@
             return persistEconomy(pointsBalance + delta, storeInventory);
         }
 
+        let purchaseLoginResolve = null;
+
+        function askPurchaseLoginChoice() {
+            return new Promise(resolve => {
+                let gate = document.getElementById("purchaseLoginGate");
+                if (!gate) {
+                    gate = document.createElement("div");
+                    gate.id = "purchaseLoginGate";
+                    gate.hidden = true;
+                    gate.innerHTML = `
+                        <div class="plg-card" role="dialog" aria-modal="true" aria-labelledby="plgTitle">
+                            <h3 id="plgTitle">购买前需要登录</h3>
+                            <p>登录账号可以把积分和饰品同步到云端，换设备也能继续用。<br>如果没有邮箱、暂时不想登录，也可以直接用本地存档购买，数据只保存在这台设备上。</p>
+                            <div class="plg-actions">
+                                <button type="button" class="plg-btn primary" id="plgLogin">登录账号</button>
+                                <button type="button" class="plg-btn ghost" id="plgLocal">暂不登录使用本地存档</button>
+                            </div>
+                        </div>`;
+                    document.body.appendChild(gate);
+                    const finish = choice => {
+                        gate.hidden = true;
+                        const resolver = purchaseLoginResolve;
+                        purchaseLoginResolve = null;
+                        if (resolver) resolver(choice);
+                    };
+                    gate.querySelector("#plgLogin").addEventListener("click", () => finish("login"));
+                    gate.querySelector("#plgLocal").addEventListener("click", () => finish("local"));
+                    gate.addEventListener("click", event => { if (event.target === gate) finish(null); });
+                }
+                gate.hidden = false;
+                purchaseLoginResolve = resolve;
+            });
+        }
+
         async function buyProduct(product, cost) {
             if (buyProduct.loginPending) return;
             buyProduct.loginPending = true;
             let loggedIn = false;
             try {
-                loggedIn = Boolean(window.CatballAccount) &&
-                    await window.CatballAccount.ensureLogin('登录后才能使用积分购买商品。');
+                const acc = window.CatballAccount;
+                if (!acc || typeof acc.ensureLogin !== "function") {
+                    loggedIn = true;
+                } else {
+                    let hasSession = false;
+                    try { hasSession = typeof acc.hasSession === "function" ? Boolean(await acc.hasSession()) : false; } catch (e) { hasSession = false; }
+                    if (hasSession) {
+                        loggedIn = true;
+                    } else {
+                        const choice = await askPurchaseLoginChoice();
+                        if (choice === "local") {
+                            loggedIn = true;
+                        } else if (choice === "login") {
+                            loggedIn = Boolean(await acc.ensureLogin("登录后才能使用积分购买商品。"));
+                        }
+                    }
+                }
             } finally {
                 buyProduct.loginPending = false;
             }
