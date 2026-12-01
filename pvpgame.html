@@ -91,7 +91,7 @@
     .info { min-height: 66px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.028); }
     .info strong { display: block; margin-bottom: 5px; font-size: 11px; }
     .info span { color: var(--muted); font-size: 10px; line-height: 1.6; }
-    .touch-controls { display: none; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 10px; border-top: 1px solid var(--line); }
+    .touch-controls { position: sticky; bottom: 0; z-index: 30; background: #fff; box-shadow: 0 -6px 18px rgba(20,30,46,.08); display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 10px; border-top: 1px solid var(--line); }
     .touch-controls button { min-height: 46px; padding: 4px; font-size: 11px; font-weight: 800; touch-action: none; user-select: none; }
     .touch-controls button:active, .touch-controls button.active { border-color: rgba(122,243,209,.6); color: var(--mint); background: rgba(122,243,209,.12); }
     .footer { justify-content: space-between; gap: 12px; margin-top: 14px; color: #74809f; font-size: 10px; }
@@ -210,8 +210,15 @@
     @media (pointer: coarse), (any-pointer: coarse) {
       .touch-controls { display: grid; }
     }
-    .dpad { display: grid; width: 144px; grid-template: repeat(3, 42px) / repeat(3, 42px); justify-self: center; gap: 3px; }
-    .touch-actions { display: grid; min-width: 0; gap: 6px; }
+    .joystick { width: 148px; height: 148px; justify-self: center; display: grid; place-items: center; touch-action: none; }
+    .joystick-base { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 2px solid #b9c2d0; background: radial-gradient(circle at 50% 45%, #fbfcfe, #e4eaf3); box-shadow: inset 0 2px 8px rgba(48,53,69,.12); touch-action: none; }
+    .joystick-base::before, .joystick-base::after { content: ""; position: absolute; background: #cfd6e2; }
+    .joystick-base::before { left: 50%; top: 10px; bottom: 10px; width: 2px; transform: translateX(-50%); }
+    .joystick-base::after { top: 50%; left: 10px; right: 10px; height: 2px; transform: translateY(-50%); }
+    .joystick-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: 0; border-radius: 50%; background: #8fb0ff; border: 2px solid #3357a4; box-shadow: 0 4px 10px rgba(51,87,164,.35); transform: translate(-50%, -50%); pointer-events: none; }
+    .touch-actions { display: grid; min-width: 0; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .touch-actions [data-control="fire"] { grid-column: 1 / -1; min-height: 64px; border-radius: 40px; font-size: 15px; font-weight: 800; background: #cfdcff; }
+    .touch-actions [data-ability] { min-height: 46px; font-size: 10px; }
     .dpad button { min-height: 42px; padding: 0; font-size: 17px; }
     .dpad .up { grid-area: 1 / 2; }
     .dpad .left { grid-area: 2 / 1; }
@@ -387,12 +394,10 @@
         </div>
       </div>
       <div class="touch-controls" aria-label="触屏操作">
-        <div class="dpad" aria-label="移动">
-          <button class="up" type="button" data-control="up" aria-label="上移">▲</button>
-          <button class="left" type="button" data-control="left" aria-label="左移">◀</button>
-          <span class="center" aria-hidden="true">●</span>
-          <button class="right" type="button" data-control="right" aria-label="右移">▶</button>
-          <button class="down" type="button" data-control="down" aria-label="下移">▼</button>
+        <div class="joystick" aria-label="移动摇杆">
+          <div class="joystick-base" id="stickBase">
+            <div class="joystick-knob" id="stickKnob"></div>
+          </div>
         </div>
         <div class="touch-actions">
           <button type="button" data-control="fire">使用 / 攻击</button>
@@ -666,7 +671,8 @@
       const minimapCanvas = document.getElementById("minimapCanvas");
       const minimapContext = minimapCanvas.getContext("2d");
       const $ = id => document.getElementById(id);
-      const keys = new Set(), touchInput = { up: false, down: false, left: false, right: false, fire: false };
+      const keys = new Set(), touchInput = { x: 0, y: 0, fire: false };
+      let lockedTarget = null;
       const activeTouchPointers = new Map();
       let pointerTarget = null;
       const catImage = new Image();
@@ -1272,6 +1278,7 @@
 
       function makeGame(gameMode, remote = null, loadout = null) {
         mode = gameMode;
+        lockedTarget = null;
         pointerTarget = null;
         configureArena(largeConfig ? 8 : 2, Boolean(largeConfig));
         const onlineGuest = gameMode === "online" && remote && !remote.host;
@@ -2613,15 +2620,15 @@
             player.input.pulse = Boolean(player.remoteInput && player.remoteInput.pulse);
             if (player.remoteInput) player.remoteInput.pulse = false;
           } else if (mode === "online" && state.bigOnline && state.host && player.peerId === peerId) {
-            player.input.x = (keys.has("KeyD") || touchInput.right ? 1 : 0) - (keys.has("KeyA") || touchInput.left ? 1 : 0);
-            player.input.y = (keys.has("KeyS") || touchInput.down ? 1 : 0) - (keys.has("KeyW") || touchInput.up ? 1 : 0);
+            player.input.x = touchInput.x;
+            player.input.y = touchInput.y;
             player.input.aim = player.aim;
-            player.input.fire = keys.has("Space") || touchInput.fire;
+            player.input.fire = touchInput.fire;
           } else if (mode === "online" && state.bigOnline && !state.host && player.peerId === peerId) {
-            player.input.x = (keys.has("KeyD") || touchInput.right ? 1 : 0) - (keys.has("KeyA") || touchInput.left ? 1 : 0);
-            player.input.y = (keys.has("KeyS") || touchInput.down ? 1 : 0) - (keys.has("KeyW") || touchInput.up ? 1 : 0);
+            player.input.x = touchInput.x;
+            player.input.y = touchInput.y;
             player.input.aim = player.aim;
-            player.input.fire = keys.has("Space") || touchInput.fire;
+            player.input.fire = touchInput.fire;
           } else if (mode === "online" && state.host && player.id === "p2") {
             player.input.x = player.remoteInput ? player.remoteInput.x : 0;
             player.input.y = player.remoteInput ? player.remoteInput.y : 0;
@@ -2630,10 +2637,10 @@
             player.input.pulse = Boolean(player.remoteInput && player.remoteInput.pulse);
             if (player.remoteInput) player.remoteInput.pulse = false;
           } else if (mode === "online" && (state.host && player.id === "p1" || !state.host && player.id === "p2")) {
-            player.input.x = (keys.has("KeyD") || touchInput.right ? 1 : 0) - (keys.has("KeyA") || touchInput.left ? 1 : 0);
-            player.input.y = (keys.has("KeyS") || touchInput.down ? 1 : 0) - (keys.has("KeyW") || touchInput.up ? 1 : 0);
+            player.input.x = touchInput.x;
+            player.input.y = touchInput.y;
             player.input.aim = player.aim;
-            player.input.fire = keys.has("Space") || touchInput.fire;
+            player.input.fire = touchInput.fire;
           } else if (mode === "online" && !state.host && player.id === "p1") {
             player.input.x = player.remoteInput ? player.remoteInput.x : 0;
             player.input.y = player.remoteInput ? player.remoteInput.y : 0;
@@ -2649,10 +2656,10 @@
             player.input.aim = player.aim;
             player.input.fire = keys.has("KeyM");
           } else {
-            player.input.x = (controls.right || touchInput.right ? 1 : 0) - (controls.left || touchInput.left ? 1 : 0);
-            player.input.y = (controls.down || touchInput.down ? 1 : 0) - (controls.up || touchInput.up ? 1 : 0);
+            player.input.x = touchInput.x;
+            player.input.y = touchInput.y;
             player.input.aim = player.aim;
-            player.input.fire = keys.has(isP1 ? "Space" : "KeyM") || (isP1 && touchInput.fire);
+            player.input.fire = touchInput.fire;
           }
         }
         const lure = state.lures.filter(item => item.owner !== player.id && !item.drone && lureVictim(item) === player)
@@ -3335,6 +3342,27 @@
           });
           ctx.globalAlpha = 1;
           state.players.forEach(player => player.pets.forEach(drawPet));
+          if (lockedTarget && lockedTarget.hp > 0) {
+            ctx.save();
+            ctx.strokeStyle = "#ff5d73";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            ctx.arc(lockedTarget.x, lockedTarget.y, (lockedTarget.r || 22) + 9, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(lockedTarget.x - (lockedTarget.r || 22) - 14, lockedTarget.y);
+            ctx.lineTo(lockedTarget.x - (lockedTarget.r || 22) - 4, lockedTarget.y);
+            ctx.moveTo(lockedTarget.x + (lockedTarget.r || 22) + 4, lockedTarget.y);
+            ctx.lineTo(lockedTarget.x + (lockedTarget.r || 22) + 14, lockedTarget.y);
+            ctx.moveTo(lockedTarget.x, lockedTarget.y - (lockedTarget.r || 22) - 14);
+            ctx.lineTo(lockedTarget.x, lockedTarget.y - (lockedTarget.r || 22) - 4);
+            ctx.moveTo(lockedTarget.x, lockedTarget.y + (lockedTarget.r || 22) + 4);
+            ctx.lineTo(lockedTarget.x, lockedTarget.y + (lockedTarget.r || 22) + 14);
+            ctx.stroke();
+            ctx.restore();
+          }
           state.players.forEach(player => { if (player.hp > 0) drawPlayer(player); });
         } else {
           ctx.fillStyle = "#52616e"; ctx.font = "700 20px sans-serif"; ctx.textAlign = "center";
@@ -3478,7 +3506,14 @@
       function frame(now) {
         const dt = Math.min(.04, (now - (lastFrame || now)) / 1000);
         lastFrame = now;
-        if (state && state.running && pointerTarget) {
+        if (state && state.running && lockedTarget) {
+          if (lockedTarget.hp <= 0 || lockedTarget.alive === false) {
+            lockedTarget = null;
+          } else {
+            const localPlayer = controlledPlayer();
+            if (localPlayer) localPlayer.aim = Math.atan2(lockedTarget.y - localPlayer.y, lockedTarget.x - localPlayer.x);
+          }
+        } else if (state && state.running && pointerTarget) {
           const localPlayer = controlledPlayer();
           const targetX = camera.x - VIEW_W / 2 + pointerTarget.x;
           const targetY = camera.y - VIEW_H / 2 + pointerTarget.y;
@@ -3507,7 +3542,27 @@
         requestAnimationFrame(frame);
       }
 
-      function pointerAim(event) {
+      function targetAt(worldX, worldY, player) {
+        let best = null, bestDistance = Infinity;
+        state.players.forEach(other => {
+          if (other.hp <= 0 || !isEnemy(player, other)) return;
+          const d = Math.hypot(other.x - worldX, other.y - worldY);
+          if (d < 34 && d < bestDistance) { bestDistance = d; best = other; }
+        });
+        if (!best) {
+          state.players.forEach(owner => {
+            if (owner.hp <= 0 || !isEnemy(player, owner)) return;
+            owner.pets.forEach(pet => {
+              if (!pet.alive) return;
+              const d = Math.hypot(pet.x - worldX, pet.y - worldY);
+              if (d < 26 && d < bestDistance) { bestDistance = d; best = pet; }
+            });
+          });
+        }
+        return best;
+      }
+
+      function pointerAim(event, allowLock) {
         if (!state || !state.running) return;
         const rect = canvas.getBoundingClientRect();
         const x = (event.clientX - rect.left) * VIEW_W / rect.width;
@@ -3516,10 +3571,21 @@
         const player = controlledPlayer();
         const targetX = camera.x - VIEW_W / 2 + x;
         const targetY = camera.y - VIEW_H / 2 + y;
+        if (!player) return;
+        if (allowLock) {
+          const target = targetAt(targetX, targetY, player);
+          if (target) {
+            lockedTarget = target;
+            player.aim = Math.atan2(target.y - player.y, target.x - player.x);
+            return;
+          }
+          lockedTarget = null;
+        }
+        if (lockedTarget) return;
         player.aim = Math.atan2(targetY - player.y, targetX - player.x);
       }
-      canvas.addEventListener("pointerdown", event => { pointerAim(event); canvas.setPointerCapture(event.pointerId); });
-      canvas.addEventListener("pointermove", pointerAim);
+      canvas.addEventListener("pointerdown", event => { pointerAim(event, true); canvas.setPointerCapture(event.pointerId); });
+      canvas.addEventListener("pointermove", event => { if (!event.pressure && event.pointerType !== "touch") pointerAim(event, false); });
 
       function firePulse(playerId) {
         if (!state || !state.running) return;
@@ -3568,26 +3634,66 @@
         const control = activeTouchPointers.get(pointerId);
         if (!control) return;
         activeTouchPointers.delete(pointerId);
-        const stillPressed = [...activeTouchPointers.values()].includes(control);
-        if (!stillPressed) {
-          touchInput[control] = false;
+        if (control === "fire") {
+          touchInput.fire = false;
           const button = document.querySelector(`[data-control="${control}"]`);
           if (button) button.classList.remove("active");
         }
       }
-      document.querySelectorAll("[data-control]").forEach(button => {
-        const control = button.dataset.control;
+      document.querySelectorAll('[data-control="fire"]').forEach(button => {
         const down = event => {
           event.preventDefault();
-          activeTouchPointers.set(event.pointerId, control);
-          if (control === "fire") { touchInput.fire = true; firePulse("p1"); }
-          else touchInput[control] = true;
+          activeTouchPointers.set(event.pointerId, "fire");
+          touchInput.fire = true;
+          firePulse(controlledPlayer() ? controlledPlayer().id : "p1");
           button.classList.add("active");
           if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
         };
         button.addEventListener("pointerdown", down);
         button.addEventListener("lostpointercapture", event => releaseTouchPointer(event.pointerId));
       });
+
+      const stickBase = $("stickBase");
+      const stickKnob = $("stickKnob");
+      const STICK_RADIUS = 46;
+      let stickPointer = null;
+      function updateStick(clientX, clientY) {
+        const rect = stickBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx, dy = clientY - cy;
+        const len = Math.hypot(dx, dy);
+        const scale = len > STICK_RADIUS ? STICK_RADIUS / len : 1;
+        const kx = dx * scale, ky = dy * scale;
+        touchInput.x = kx / STICK_RADIUS;
+        touchInput.y = ky / STICK_RADIUS;
+        stickKnob.style.transform = `translate(calc(-50% + ${kx.toFixed(1)}px), calc(-50% + ${ky.toFixed(1)}px))`;
+      }
+      function resetStick() {
+        stickPointer = null;
+        touchInput.x = 0;
+        touchInput.y = 0;
+        if (stickKnob) stickKnob.style.transform = "translate(-50%, -50%)";
+      }
+      if (stickBase) {
+        stickBase.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          stickPointer = event.pointerId;
+          if (stickBase.setPointerCapture) stickBase.setPointerCapture(event.pointerId);
+          updateStick(event.clientX, event.clientY);
+        });
+        stickBase.addEventListener("pointermove", event => {
+          if (event.pointerId !== stickPointer) return;
+          event.preventDefault();
+          updateStick(event.clientX, event.clientY);
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+          stickBase.addEventListener(type, event => {
+            if (event.pointerId !== stickPointer) return;
+            resetStick();
+          });
+        });
+      }
       document.querySelectorAll("[data-ability]").forEach(button => {
         button.addEventListener("click", () => {
           const playerId = controlledPlayer() ? controlledPlayer().id : "p1";
@@ -3600,7 +3706,11 @@
       function clearInputs() {
         keys.clear();
         activeTouchPointers.clear();
-        Object.keys(touchInput).forEach(key => touchInput[key] = false);
+        touchInput.x = 0;
+        touchInput.y = 0;
+        touchInput.fire = false;
+        lockedTarget = null;
+        if (stickKnob) stickKnob.style.transform = "translate(-50%, -50%)";
         document.querySelectorAll("[data-control].active").forEach(button => button.classList.remove("active"));
         if (mode === "online" && state && !state.host) sendInput();
       }
@@ -4059,11 +4169,11 @@
         if (!pulse && now - lastInputSend < throttle) return;
         lastInputSend = now;
         const player = controlledPlayer();
-        const x = (keys.has("KeyD") || touchInput.right ? 1 : 0) - (keys.has("KeyA") || touchInput.left ? 1 : 0);
-        const y = (keys.has("KeyS") || touchInput.down ? 1 : 0) - (keys.has("KeyW") || touchInput.up ? 1 : 0);
+        const x = touchInput.x;
+        const y = touchInput.y;
         publishDirect(opponentId, {
           type: "input", seq: ++inputSeq, playerId: player.id,
-          input: { x, y, aim: player.aim, fire: keys.has("Space") || touchInput.fire, pulse }
+          input: { x, y, aim: player.aim, fire: touchInput.fire, pulse }
         });
       }
       function broadcast(data) {
@@ -4273,7 +4383,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     const CARD_DEFS = {
@@ -4281,23 +4391,24 @@
       arrows:     { name: "万箭齐发", cost: 3, cooldown: 16, type: "spell", icon: "arrows", radius: 115, damage: 230 },
       doghouse:   { name: "狗屋", cost: 7, cooldown: 20, type: "building", icon: "doghouse", hp: 600, radius: 26, duration: 20, spawnInterval: 5, spawnCount: 2 },
       dog:        { name: "狗球", cost: 4, cooldown: 5, type: "unit", icon: "dog", hp: 520, damage: 170, interval: 2.5, range: 30, speed: 58, radius: 17 },
-      elephant:   { name: "象球", cost: 4, cooldown: 8, type: "unit", icon: "elephant", hp: 1700, damage: 160, interval: 2.6, range: 42, speed: 36, radius: 25, buildingsOnly: true },
+      elephant:   { name: "象球", cost: 4, cooldown: 8, type: "unit", icon: "elephant", hp: 1550, damage: 160, interval: 2.6, range: 42, speed: 36, radius: 25, buildingsOnly: true },
       legion:     { name: "猫球军团", cost: 7, cooldown: 15, type: "group", icon: "cat" },
       grenadecat: { name: "手雷猫球", cost: 4, cooldown: 5, type: "unit", icon: "cat", hp: 280, damage: 95, interval: 2, range: 190, speed: 60, radius: 15, ranged: true, grenade: true },
       minis:      { name: "迷你小猫军团", cost: 2, cooldown: 7, type: "group", icon: "cat" },
-      flamedog:   { name: "喷火狗球", cost: 4, cooldown: 6, type: "unit", icon: "dog", hp: 480, damage: 70, interval: 2, range: 180, speed: 56, radius: 17, cone: true },
-      tank:          { name: "坦克", cost: 14, cooldown: 12, type: "unit", icon: "tank", hp: 1200, damage: 185, interval: 2.2, range: 240, speed: 36, radius: 23, ranged: true, fireball: true },
+      flamedog:   { name: "喷火狗球", cost: 4, cooldown: 6, type: "unit", icon: "dog", hp: 560, damage: 82, interval: 2, range: 180, speed: 56, radius: 17, cone: true },
+      tank:          { name: "坦克", cost: 12, cooldown: 12, type: "unit", icon: "tank", hp: 1450, damage: 185, interval: 2.2, range: 240, speed: 36, radius: 23, ranged: true, fireball: true },
       lightning:     { name: "闪电法师猫球", cost: 4, cooldown: 8, type: "unit", icon: "lightning", hp: 420, damage: 95, interval: 1.7, range: 205, speed: 60, radius: 15, ranged: true, lightning: true },
       ice:           { name: "寒冰法师猫球", cost: 4, cooldown: 8, type: "unit", icon: "ice", hp: 400, damage: 70, interval: 1.7, range: 205, speed: 60, radius: 15, ranged: true, ice: true },
       charm:         { name: "魅惑法师猫球", cost: 5, cooldown: 10, type: "unit", icon: "charm", hp: 440, damage: 60, interval: 1.6, range: 215, speed: 58, radius: 15, ranged: true, charm: true },
       elephantrider: { name: "象兵狗球", cost: 6, cooldown: 9, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 2100, damage: 145, interval: 2.2, range: 46, speed: 58, radius: 26, buildingsOnly: true, kind: "elephantrider" },
       flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" },
       fourcat:    { name: "4刀猫", cost: 6, cooldown: 14, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 170, interval: 1.2, range: 34, speed: 78, radius: 17, fourSlash: true },
-      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 520, damage: 40, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
+      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 410, damage: 36, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
       bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
       hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 280, kind: "hospital" },
-      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 1000, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 },
-      collector:  { name: "能量收集器", cost: 6, cooldown: 15, type: "building", icon: "collector", hp: 700, radius: 26, duration: 35, detectRadius: 190, gain: 0.5, gainCd: 0.6, kind: "collector" }
+      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 720, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 },
+      collector:  { name: "能量收集器", cost: 6, cooldown: 15, type: "building", icon: "collector", hp: 700, radius: 26, duration: 35, detectRadius: 190, gain: 0.4, gainCd: 0.65, kind: "collector" },
+      timemage:   { name: "时间法师猫球", cost: 7, cooldown: 16, type: "unit", icon: "timemage", sprite: "cat", hp: 760, damage: 0, interval: 5, range: 260, speed: 58, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4311,6 +4422,7 @@
     const SVG_FLYER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><path d="M8 30c6-8 14-8 20-2M56 30c-6-8-14-8-20-2" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="18" ry="12" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="22" cy="34" r="3.5" fill="#525252"/><path d="M46 32c3-2 5-6 3-9" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
     const SVG_COLLECTOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fffbeb"/><rect x="12" y="18" width="40" height="34" rx="6" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><rect x="18" y="24" width="28" height="22" rx="3" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/><path d="M34 24 26 36h6l-3 10 10-13h-7z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><rect x="20" y="11" width="7" height="8" rx="2" fill="#b45309"/><rect x="37" y="11" width="7" height="8" rx="2" fill="#b45309"/><path d="M8 30 4 26M8 42H2M8 50l-4 4M56 30l4-4M56 42h6M56 50l4 4" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_ILLUSIONIST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><ellipse cx="20" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><ellipse cx="44" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><path d="M14 22 32 6l18 16" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/><ellipse cx="32" cy="34" rx="16" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="33" r="2.2" fill="#1f2937"/><circle cx="38" cy="33" r="2.2" fill="#1f2937"/><path d="M29 39q3 3 6 0" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M20 12l12 8 12-8" stroke="#c4b5fd" stroke-width="2" fill="none"/><text x="32" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">幻术师</text></svg>`;
+    const SVG_TIMEMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M17 22 12 8l12 8M47 22l5-14-12 8" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#4c1d95" stroke-width="2" fill="none"/><circle cx="32" cy="26" r="10" fill="#fff" stroke="#6d28d9" stroke-width="2"/><path d="M32 20v6l5 3" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" fill="none"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">时间法师</text></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
     const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
@@ -4332,7 +4444,8 @@
       bomber: SVG_BOMBER,
       hospital: SVG_HOSPITAL,
       illusionist: SVG_ILLUSIONIST,
-      collector: SVG_COLLECTOR
+      collector: SVG_COLLECTOR,
+      timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`
     };
 
     const unitImages = {};
@@ -4347,6 +4460,9 @@
     const mosquitoImage = new Image();
     mosquitoImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_MOSQUITO);
     unitImages.mosquito = mosquitoImage;
+    const timeMageImage = new Image();
+    timeMageImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_TIMEMAGE);
+    unitImages.timemage = timeMageImage;
     ["bomber", "hospital", "collector"].forEach(key => {
       const image = new Image();
       const svg = key === "bomber" ? SVG_BOMBER : (key === "collector" ? SVG_COLLECTOR : SVG_HOSPITAL);
@@ -4607,7 +4723,7 @@
     const NET_LOBBY = "catball-royale-lobby-syc111syc-v1";
     const NET_INBOX = "cbroyal-in-";
     const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber"];
-    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm"];
+    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb"];
     let net = null;          // 当前联机会话
     let netSyncClock = 0;
     // ===== 本机直连（同一浏览器多窗口，绕过 GoEasy，解决客机看不到移动/血条） =====
@@ -4800,6 +4916,8 @@
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
         flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
         homeBuilding: null, oneShot: false,
+        timeMage: !!def.timeMage, timeBomb: !!def.timeBomb, reviveTime: def.reviveTime || 20,
+        reviveTarget: null, reviveTimer: 0, history: [], historyTimer: 0,
         illusions: !!def.illusions, illusionCd: def.illusionInterval || 8, illusionInterval: def.illusionInterval || 8,
         illusion: !!opts.illusion, illusionOwner: opts.illusionOwner || null, illusionsList: [],
         sprite: opts.sprite || def.sprite || def.icon, scale: opts.scale || 1, general: !!opts.general,
@@ -4856,7 +4974,7 @@
     }
 
     function spawnHospitalMosquito(team, building) {
-      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 420 });
+      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 350 });
       const unit = G.units[G.units.length - 1];
       unit.homeBuilding = building;
       unit.oneShot = true;
@@ -4886,6 +5004,7 @@
     function killUnit(unit) {
       if (unit.dead) return;
       unit.dead = true;
+      if (unit.reviveTarget) { unit.reviveTarget.reviveProgress = 0; unit.reviveTarget = null; }
       addEffect("burst", { x: unit.x, y: unit.y, r: unit.r * 1.7, life: 0.32, maxLife: 0.32, team: unit.team });
       if (unit.kind === "elephantrider" && !unit.riderSpawned) {
         unit.riderSpawned = true;
@@ -5041,11 +5160,11 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
     const AI_VALUE = {
       tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
       charm: 62, elephant: 26, lightning: 52, ice: 51, grenadecat: 48,
-      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, collector: 58, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
+      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, collector: 58, timemage: 74, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
@@ -5220,6 +5339,13 @@
       for (const unit of G.units) {
         if (unit.dead) continue;
         unit.hitFlash = Math.max(0, unit.hitFlash - dt);
+        unit.history = unit.history || [];
+        unit.historyTimer = (unit.historyTimer || 0) - dt;
+        if (unit.historyTimer <= 0) {
+          unit.historyTimer = 0.1;
+          unit.history.push({ t: G.time, x: unit.x, y: unit.y });
+          while (unit.history.length && unit.history[0].t < G.time - 3) unit.history.shift();
+        }
         if (unit.charmedUntil && unit.charmedUntil <= G.time && unit.originalTeam !== -1) {
           unit.team = unit.originalTeam;
           unit.originalTeam = -1;
@@ -5323,8 +5449,10 @@
             continue;
           }
         }
+        if (unit.timeMage && updateTimeMage(unit, dt)) continue;
         const target = acquireTarget(unit);
         if (!target) continue;
+        if (unit.timeBomb && target.type !== "unit") continue;
         const distance = dist(unit, target);
         const reach = unit.range + unit.r + (target.r || 0);
         const slowed = unit.slowUntil > G.time;
@@ -5342,6 +5470,51 @@
         }
       }
       separateUnits();
+    }
+
+    function updateTimeMage(unit, dt) {
+      let ruin = null, best = Infinity;
+      G.towers.forEach(tower => {
+        if (tower.team !== unit.team || tower.kind !== "royal" || tower.hp > 0) return;
+        const d = dist(unit, tower);
+        if (d < best) { best = d; ruin = tower; }
+      });
+      if (!ruin) {
+        if (unit.reviveTarget) {
+          unit.reviveTarget.reviveProgress = 0;
+          unit.reviveTarget = null;
+          unit.reviveTimer = 0;
+        }
+        return false;
+      }
+      if (unit.reviveTarget !== ruin) {
+        if (unit.reviveTarget) unit.reviveTarget.reviveProgress = 0;
+        unit.reviveTarget = ruin;
+        unit.reviveTimer = 0;
+      }
+      const reach = unit.r + ruin.r + 8;
+      if (best > reach) {
+        const a = Math.atan2(ruin.y - unit.y, ruin.x - unit.x);
+        unit.x += Math.cos(a) * unit.speed * dt;
+        unit.y += Math.sin(a) * unit.speed * dt;
+        ruin.reviveProgress = 0;
+        return true;
+      }
+      unit.reviveTimer += dt;
+      const total = unit.reviveTime || 20;
+      ruin.reviveProgress = Math.min(1, unit.reviveTimer / total);
+      if (Math.random() < dt * 4) {
+        addEffect("shot", { x1: unit.x, y1: unit.y, x2: ruin.x, y2: ruin.y, team: unit.team, life: 0.3, maxLife: 0.3 });
+      }
+      if (unit.reviveTimer >= total) {
+        ruin.hp = Math.round(ruin.maxHp * 0.25);
+        ruin.cd = 0.8;
+        ruin.reviveProgress = 0;
+        addEffect("spawn", { x: ruin.x, y: ruin.y, r: ruin.r + 18, life: 0.7, maxLife: 0.7, team: unit.team });
+        unit.reviveTarget = null;
+        unit.reviveTimer = 0;
+      }
+      return true;
     }
 
     function spawnIllusions(caster) {
@@ -5488,10 +5661,17 @@
           if (diff <= Math.PI / 3) {
             damage(other, unit.damage);
             other.burnUntil = G.time + 3;
-            other.burnDps = 18;
+            other.burnDps = 26;
           }
         });
         addEffect("flame", { x: unit.x, y: unit.y, angle: direction, r: unit.range, life: 0.3, maxLife: 0.3, team: unit.team });
+        return;
+      }
+      if (unit.timeBomb) {
+        G.projectiles.push({
+          type: "timebomb", team: unit.team, x: unit.x, y: unit.y,
+          target, lx: target.x, ly: target.y, damage: 0, speed: 320, dead: false
+        });
         return;
       }
       if (unit.fireball || unit.lightning || unit.ice || unit.charm) {
@@ -5508,7 +5688,7 @@
       if (unit.mosquito && target.type === "unit") {
         const drain = Math.min(unit.damage, Math.max(0, target.hp));
         damage(target, drain);
-        unit.blood = Math.min(450, (unit.blood || 0) + drain);
+        unit.blood = Math.min(400, (unit.blood || 0) + drain);
         addEffect("shot", { x1: target.x, y1: target.y, x2: unit.x, y2: unit.y, team: unit.team, life: 0.16, maxLife: 0.16 });
         if (unit.blood >= 100) {
           if (unit.homeBuilding) {
@@ -5674,6 +5854,23 @@
 
     function applyProjectileHit(p) {
       const enemyTeam = 1 - p.team;
+      if (p.type === "timebomb") {
+        const target = p.target;
+        if (target && target.type === "unit" && !target.dead && target.hp > 0) {
+          const history = target.history || [];
+          let snapshot = null;
+          for (let i = history.length - 1; i >= 0; i--) {
+            if (history[i].t <= G.time - 2) { snapshot = history[i]; break; }
+          }
+          if (!snapshot && history.length) snapshot = history[0];
+          if (snapshot) {
+            target.x = clamp(snapshot.x, 34, W - 34);
+            target.y = clamp(snapshot.y, 34, H - 34);
+          }
+          addEffect("timebomb", { x: target.x, y: target.y, r: 46, life: 0.5, maxLife: 0.5, team: p.team });
+        }
+        return;
+      }
       if (p.type === "fireball") {
         if (p.target && p.target.hp > 0) damage(p.target, p.damage);
         for (const unit of G.units) {
@@ -5742,6 +5939,16 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("已摧毁", tower.x, tower.y);
+        if (tower.reviveProgress > 0) {
+          ctx.strokeStyle = "#8b5cf6";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(tower.x, tower.y, tower.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * tower.reviveProgress);
+          ctx.stroke();
+          ctx.fillStyle = "#7c3aed";
+          ctx.font = "bold 11px system-ui";
+          ctx.fillText(`时光回溯 ${Math.round(tower.reviveProgress * 100)}%`, tower.x, tower.y - tower.r - 12);
+        }
         return;
       }
       ctx.save();
@@ -5951,6 +6158,17 @@
       if (unit.lightning) drawMageBadge(cx, cy, size, "#facc15", "bolt");
       if (unit.ice) drawMageBadge(cx, cy, size, "#38bdf8", "snow");
       if (unit.charm) drawMageBadge(cx, cy, size, "#ec4899", "heart");
+      if (unit.timeMage) {
+        const clockX = cx + size * 0.58, clockY = cy + size * 0.12, clockR = Math.max(5, size * 0.22);
+        ctx.fillStyle = "#8b5cf6";
+        ctx.beginPath(); ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(clockX, clockY); ctx.lineTo(clockX, clockY - clockR * 0.72);
+        ctx.moveTo(clockX, clockY); ctx.lineTo(clockX + clockR * 0.55, clockY + clockR * 0.3);
+        ctx.stroke();
+      }
       if (unit.kind === "elephantrider") {
         const r = size * 0.24;
         const dog = unitImages.dog;
@@ -6009,6 +6227,9 @@
         ctx.beginPath();
         ctx.moveTo(bx - 2, by - 3); ctx.lineTo(bx + 1, by - 1); ctx.lineTo(bx - 1, by + 3); ctx.lineTo(bx + 2, by + 1);
         ctx.stroke();
+      } else if (symbol === "clock") {
+        ctx.beginPath(); ctx.arc(bx, by, 3.4, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 2.4); ctx.moveTo(bx, by); ctx.lineTo(bx + 2, by + 1); ctx.stroke();
       } else if (symbol === "snow") {
         for (let i = 0; i < 3; i++) {
           const a = i * Math.PI / 3;
@@ -6055,6 +6276,13 @@
         ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+      } else if (p.type === "timebomb") {
+        ctx.fillStyle = "#a78bfa";
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#6d28d9"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 4); ctx.moveTo(x, y); ctx.lineTo(x + 3, y + 1); ctx.stroke();
       } else if (p.type === "charm") {
         ctx.fillStyle = "#f472b6";
         ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
@@ -6085,6 +6313,12 @@
         ctx.moveTo(effect.x1, effect.y1);
         ctx.lineTo(effect.x2, effect.y2);
         ctx.stroke();
+      } else if (effect.type === "timebomb") {
+        ctx.strokeStyle = "#8b5cf6";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.4 + progress), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.8 + progress), 0, Math.PI * 2); ctx.stroke();
       } else if (effect.type === "burst") {
         ctx.strokeStyle = TEAM_COLOR[effect.team];
         ctx.lineWidth = 2;
@@ -6684,6 +6918,7 @@
         if (unit.slowUntil > G.time) flags |= 512;
         if (unit.charmedUntil > G.time) flags |= 1024;
         if (unit.illusion) flags |= 2048;
+        if (unit.timeMage) flags |= 4096;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
@@ -6735,7 +6970,7 @@
           general: !!(flags & 1), grenade: !!(flags & 2), cone: !!(flags & 4),
           fireball: !!(flags & 8), lightning: !!(flags & 16), ice: !!(flags & 32),
           charm: !!(flags & 64), flying: !!(flags & 128),
-          illusion: !!(flags & 2048),
+          illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           kind: (flags & 256) ? "elephantrider" : null,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
