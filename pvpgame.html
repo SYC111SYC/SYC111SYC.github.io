@@ -4383,32 +4383,35 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
+    // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
     const CARD_DEFS = {
-      cat:        { name: "猫球", cost: 3, cooldown: 3, type: "unit", icon: "cat", hp: 300, damage: 65, interval: 1.5, range: 200, speed: 64, radius: 15, ranged: true },
-      arrows:     { name: "万箭齐发", cost: 3, cooldown: 16, type: "spell", icon: "arrows", radius: 115, damage: 230 },
-      doghouse:   { name: "狗屋", cost: 7, cooldown: 20, type: "building", icon: "doghouse", hp: 600, radius: 26, duration: 20, spawnInterval: 5, spawnCount: 2 },
-      dog:        { name: "狗球", cost: 4, cooldown: 5, type: "unit", icon: "dog", hp: 520, damage: 170, interval: 2.5, range: 30, speed: 58, radius: 17 },
-      elephant:   { name: "象球", cost: 4, cooldown: 8, type: "unit", icon: "elephant", hp: 1550, damage: 160, interval: 2.6, range: 42, speed: 36, radius: 25, buildingsOnly: true },
-      legion:     { name: "猫球军团", cost: 7, cooldown: 15, type: "group", icon: "cat" },
-      grenadecat: { name: "手雷猫球", cost: 4, cooldown: 5, type: "unit", icon: "cat", hp: 280, damage: 95, interval: 2, range: 190, speed: 60, radius: 15, ranged: true, grenade: true },
-      minis:      { name: "迷你小猫军团", cost: 2, cooldown: 7, type: "group", icon: "cat" },
-      flamedog:   { name: "喷火狗球", cost: 4, cooldown: 6, type: "unit", icon: "dog", hp: 560, damage: 82, interval: 2, range: 180, speed: 56, radius: 17, cone: true },
-      tank:          { name: "坦克", cost: 12, cooldown: 12, type: "unit", icon: "tank", hp: 1450, damage: 185, interval: 2.2, range: 240, speed: 36, radius: 23, ranged: true, fireball: true },
-      lightning:     { name: "闪电法师猫球", cost: 4, cooldown: 8, type: "unit", icon: "lightning", hp: 420, damage: 95, interval: 1.7, range: 205, speed: 60, radius: 15, ranged: true, lightning: true },
-      ice:           { name: "寒冰法师猫球", cost: 4, cooldown: 8, type: "unit", icon: "ice", hp: 400, damage: 70, interval: 1.7, range: 205, speed: 60, radius: 15, ranged: true, ice: true },
-      charm:         { name: "魅惑法师猫球", cost: 5, cooldown: 10, type: "unit", icon: "charm", hp: 440, damage: 60, interval: 1.6, range: 215, speed: 58, radius: 15, ranged: true, charm: true },
-      elephantrider: { name: "象兵狗球", cost: 6, cooldown: 9, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 2100, damage: 145, interval: 2.2, range: 46, speed: 58, radius: 26, buildingsOnly: true, kind: "elephantrider" },
-      flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 12, type: "unit", icon: "flyingelephant" },
-      fourcat:    { name: "4刀猫", cost: 6, cooldown: 14, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 170, interval: 1.2, range: 34, speed: 78, radius: 17, fourSlash: true },
-      mosquito:   { name: "雨蚊", cost: 4, cooldown: 9, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 410, damage: 36, interval: 0.28, range: 42, speed: 190, radius: 13, kind: "mosquito", mosquito: true },
-      bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 900, damage: 0, interval: 0, range: 0, speed: 210, radius: 22, kind: "bomber", flying: true },
-      hospital:   { name: "雨蚊医院", cost: 10, cooldown: 26, type: "building", icon: "hospital", hp: 1000, radius: 30, duration: 60, spawnInterval: 1.5, spawnCount: 2, waves: 6, healRadius: 280, kind: "hospital" },
-      illusionist: { name: "幻术师猫球", cost: 10, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 720, damage: 65, interval: 1.5, range: 200, speed: 56, radius: 16, ranged: true, illusions: true, illusionInterval: 5 },
-      collector:  { name: "能量收集器", cost: 6, cooldown: 15, type: "building", icon: "collector", hp: 700, radius: 26, duration: 35, detectRadius: 190, gain: 0.4, gainCd: 0.65, kind: "collector" },
-      timemage:   { name: "时间法师猫球", cost: 7, cooldown: 16, type: "unit", icon: "timemage", sprite: "cat", hp: 760, damage: 0, interval: 5, range: 260, speed: 58, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 }
+      cat:        { name: "猫球", cost: 3, cooldown: 4, type: "unit", icon: "cat", hp: 270, damage: 52, interval: 1.5, range: 190, speed: 62, radius: 15, ranged: true },
+      arrows:     { name: "万箭齐发", cost: 3, cooldown: 16, type: "spell", icon: "arrows", radius: 110, damage: 200 },
+      doghouse:   { name: "狗屋", cost: 6, cooldown: 18, type: "building", icon: "doghouse", hp: 550, radius: 26, duration: 16, spawnInterval: 5, spawnCount: 1 },
+      dog:        { name: "狗球", cost: 4, cooldown: 5, type: "unit", icon: "dog", hp: 470, damage: 150, interval: 2.4, range: 30, speed: 58, radius: 17 },
+      elephant:   { name: "象球", cost: 5, cooldown: 9, type: "unit", icon: "elephant", hp: 1450, damage: 145, interval: 2.8, range: 42, speed: 34, radius: 25, buildingsOnly: true },
+      legion:     { name: "猫球军团", cost: 7, cooldown: 16, type: "group", icon: "cat" },
+      grenadecat: { name: "手雷猫球", cost: 4, cooldown: 5, type: "unit", icon: "cat", hp: 260, damage: 85, interval: 1.9, range: 185, speed: 60, radius: 15, ranged: true, grenade: true },
+      minis:      { name: "迷你小猫军团", cost: 2, cooldown: 8, type: "group", icon: "cat" },
+      flamedog:   { name: "喷火狗球", cost: 4, cooldown: 6, type: "unit", icon: "dog", hp: 500, damage: 70, interval: 1.9, range: 175, speed: 56, radius: 17, cone: true },
+      tank:          { name: "坦克", cost: 12, cooldown: 14, type: "unit", icon: "tank", hp: 1550, damage: 185, interval: 2.2, range: 230, speed: 34, radius: 23, ranged: true, fireball: true },
+      lightning:     { name: "闪电法师猫球", cost: 4, cooldown: 9, type: "unit", icon: "lightning", hp: 380, damage: 85, interval: 1.7, range: 200, speed: 58, radius: 15, ranged: true, lightning: true },
+      ice:           { name: "寒冰法师猫球", cost: 4, cooldown: 9, type: "unit", icon: "ice", hp: 390, damage: 60, interval: 1.7, range: 200, speed: 58, radius: 15, ranged: true, ice: true },
+      charm:         { name: "魅惑法师猫球", cost: 5, cooldown: 10, type: "unit", icon: "charm", hp: 430, damage: 55, interval: 1.6, range: 210, speed: 56, radius: 15, ranged: true, charm: true },
+      elephantrider: { name: "象兵狗球", cost: 6, cooldown: 10, type: "unit", icon: "elephantrider", sprite: "elephant", hp: 1850, damage: 130, interval: 2.3, range: 44, speed: 56, radius: 26, buildingsOnly: true, kind: "elephantrider" },
+      flyingelephant:{ name: "小飞象球", cost: 8, cooldown: 13, type: "unit", icon: "flyingelephant" },
+      fourcat:    { name: "4刀猫", cost: 6, cooldown: 15, type: "unit", icon: "cat", sprite: "cat", hp: 820, damage: 135, interval: 1.3, range: 34, speed: 74, radius: 17, fourSlash: true },
+      mosquito:   { name: "雨蚊", cost: 4, cooldown: 10, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 310, damage: 24, interval: 0.3, range: 40, speed: 175, radius: 13, kind: "mosquito", mosquito: true },
+      bomber:     { name: "空军兵飞机", cost: 11, cooldown: 22, type: "unit", icon: "bomber", sprite: "bomber", hp: 780, damage: 0, interval: 0, range: 0, speed: 205, radius: 22, kind: "bomber", flying: true },
+      hospital:   { name: "雨蚊医院", cost: 10, cooldown: 28, type: "building", icon: "hospital", hp: 850, radius: 30, duration: 55, spawnInterval: 1.6, spawnCount: 2, waves: 5, healRadius: 250, kind: "hospital" },
+      illusionist: { name: "幻术师猫球", cost: 9, cooldown: 20, type: "unit", icon: "cat", sprite: "cat", hp: 560, damage: 45, interval: 1.7, range: 190, speed: 54, radius: 16, ranged: true, illusions: true, illusionInterval: 7 },
+      collector:  { name: "能量收集器", cost: 6, cooldown: 16, type: "building", icon: "collector", hp: 620, radius: 26, duration: 10, detectRadius: 180, gain: 0.3, gainCd: 0.7, kind: "collector" },
+      bombdog:    { name: "自爆炸弹狗", cost: 3, cooldown: 10, type: "unit", icon: "bombdog", sprite: "dog", hp: 220, damage: 270, interval: 0, range: 0, speed: 260, radius: 15, kind: "bombdog", bombDog: true, splashRadius: 38 },
+      slime:      { name: "史莱姆猫球", cost: 7, cooldown: 18, type: "unit", icon: "slime", sprite: "cat", hp: 620, damage: 72, interval: 1.6, range: 175, speed: 54, radius: 19, ranged: true, kind: "slime", slime: true, slimeTier: 3 },
+      timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4422,6 +4425,7 @@
     const SVG_FLYER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><path d="M8 30c6-8 14-8 20-2M56 30c-6-8-14-8-20-2" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="18" ry="12" fill="#a3a3a3" stroke="#525252" stroke-width="2"/><circle cx="22" cy="34" r="3.5" fill="#525252"/><path d="M46 32c3-2 5-6 3-9" stroke="#525252" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
     const SVG_COLLECTOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fffbeb"/><rect x="12" y="18" width="40" height="34" rx="6" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><rect x="18" y="24" width="28" height="22" rx="3" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/><path d="M34 24 26 36h6l-3 10 10-13h-7z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/><rect x="20" y="11" width="7" height="8" rx="2" fill="#b45309"/><rect x="37" y="11" width="7" height="8" rx="2" fill="#b45309"/><path d="M8 30 4 26M8 42H2M8 50l-4 4M56 30l4-4M56 42h6M56 50l4 4" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_ILLUSIONIST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><ellipse cx="20" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><ellipse cx="44" cy="46" rx="8" ry="7" fill="#ddd6fe" opacity=".8"/><path d="M14 22 32 6l18 16" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/><ellipse cx="32" cy="34" rx="16" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="33" r="2.2" fill="#1f2937"/><circle cx="38" cy="33" r="2.2" fill="#1f2937"/><path d="M29 39q3 3 6 0" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M20 12l12 8 12-8" stroke="#c4b5fd" stroke-width="2" fill="none"/><text x="32" y="58" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">幻术师</text></svg>`;
+    const SVG_SLIME = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfdf5"/><path d="M8 48c0-10 4-16 10-16 2-8 8-12 14-12s12 4 14 12c6 0 10 6 10 16 0 6-6 8-24 8S8 54 8 48z" fill="#6ee7b7" opacity=".8"/><path d="M17 22 13 9l11 7M47 22l4-13-11 7" fill="#a7f3d0" stroke="#047857" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="36" rx="16" ry="14" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M12 52c3 4 8 5 12 4M52 52c-3 4-8 5-12 4" stroke="#10b981" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#047857" font-family="sans-serif">史莱姆</text></svg>`;
     const SVG_TIMEMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M17 22 12 8l12 8M47 22l5-14-12 8" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#4c1d95" stroke-width="2" fill="none"/><circle cx="32" cy="26" r="10" fill="#fff" stroke="#6d28d9" stroke-width="2"/><path d="M32 20v6l5 3" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" fill="none"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">时间法师</text></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
@@ -4445,7 +4449,9 @@
       hospital: SVG_HOSPITAL,
       illusionist: SVG_ILLUSIONIST,
       collector: SVG_COLLECTOR,
-      timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`
+      slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
+      timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`,
+      bombdog: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/dogball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;border-radius:50%;background:#1f2937;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #0006">💣</span></span>`
     };
 
     const unitImages = {};
@@ -4503,7 +4509,7 @@
       .cb-energy-track{height:10px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:8px 0 6px}
       .cb-energy-fill{height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#5b8cff);transition:width .12s linear}
       .cb-energy-note{margin:0;font-size:11px;color:#64748b}
-      .cb-hand{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+      .cb-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
       .cb-card{position:relative;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:8px 6px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#243244;transition:.12s}
       .cb-card:hover{border-color:#5b8cff}
       .cb-card.selected{border-color:#5b8cff;box-shadow:0 0 0 2px #5b8cff55;transform:translateY(-2px)}
@@ -4607,10 +4613,10 @@
         <div class="cb-deck-pick" id="cbDeckPick" hidden>
           <div class="cb-deck-card">
             <h3>选择出战卡牌</h3>
-            <p class="cb-deck-sub" id="cbDeckCount">从下方卡池挑 8 张，开局手牌 4 张，用掉一张随机补一张。</p>
+            <p class="cb-deck-sub" id="cbDeckCount">从下方卡池挑 12 张，开局手牌 6 张，用掉一张随机补一张。</p>
             <div class="cb-deck-grid" id="cbDeckGrid"></div>
             <div class="cb-deck-actions">
-              <button class="cb-btn ghost" type="button" id="cbDeckRandom">随机 8 张</button>
+              <button class="cb-btn ghost" type="button" id="cbDeckRandom">随机 12 张</button>
               <button class="cb-btn" type="button" id="cbDeckConfirm">开始对战</button>
             </div>
           </div>
@@ -4641,15 +4647,36 @@
     let playerDeck = (() => {
       try {
         const arr = JSON.parse(localStorage.getItem(DECK_KEY) || "[]");
-        if (Array.isArray(arr) && arr.length === 8 && new Set(arr).size === 8 && arr.every(id => CARD_DEFS[id])) return arr.slice();
+        if (Array.isArray(arr) && arr.length === 12 && new Set(arr).size === 12 && arr.every(id => CARD_DEFS[id])) return arr.slice();
       } catch (error) {}
-      return CARD_ORDER.slice(0, 8);
+      return CARD_ORDER.slice(0, 12);
     })();
     let pendingDeck = playerDeck.slice();
     let deckStartCallback = null;
 
     function randomDeck() {
-      return CARD_ORDER.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+      return CARD_ORDER.slice().sort(() => Math.random() - 0.5).slice(0, 12);
+    }
+
+    // AI 卡组：保证有核心推进、低费防守、法术和功能牌，避免随机到全高费或全杂牌
+    function aiRandomDeck() {
+      const cores = ["tank", "flyingelephant", "elephantrider", "fourcat", "legion", "illusionist", "slime"];
+      const defenders = ["cat", "grenadecat", "flamedog", "dog", "lightning", "ice", "minis", "mosquito"];
+      const utilities = ["arrows", "hospital", "doghouse", "timemage", "collector", "charm"];
+      const deck = [];
+      const take = list => {
+        const available = list.filter(id => !deck.includes(id));
+        if (available.length) deck.push(available[Math.floor(Math.random() * available.length)]);
+      };
+      take(cores); take(cores); take(cores);
+      take(defenders); take(defenders); take(defenders); take(defenders);
+      take(utilities); take(utilities);
+      while (deck.length < 12) {
+        const rest = CARD_ORDER.filter(id => !deck.includes(id));
+        if (!rest.length) break;
+        deck.push(rest[Math.floor(Math.random() * rest.length)]);
+      }
+      return deck;
     }
 
     function makeCardButton(id) {
@@ -4678,13 +4705,13 @@
         button.addEventListener("click", () => {
           const index = pendingDeck.indexOf(id);
           if (index >= 0) pendingDeck.splice(index, 1);
-          else if (pendingDeck.length < 8) pendingDeck.push(id);
+          else if (pendingDeck.length < 12) pendingDeck.push(id);
           renderDeckPicker();
         });
         deckGridEl.appendChild(button);
       });
-      deckCountEl.textContent = `已选 ${pendingDeck.length} / 8 张 · 开局手牌 4 张，用掉一张随机补一张`;
-      deckConfirmEl.disabled = pendingDeck.length !== 8;
+      deckCountEl.textContent = `已选 ${pendingDeck.length} / 12 张 · 开局手牌 6 张，用掉一张随机补一张`;
+      deckConfirmEl.disabled = pendingDeck.length !== 12;
     }
 
     function showDeckPicker(callback) {
@@ -4695,7 +4722,7 @@
     }
 
     function confirmDeck() {
-      if (pendingDeck.length !== 8) return;
+      if (pendingDeck.length !== 12) return;
       playerDeck = pendingDeck.slice();
       try { localStorage.setItem(DECK_KEY, JSON.stringify(playerDeck)); } catch (error) {}
       deckPickEl.hidden = true;
@@ -4740,10 +4767,10 @@
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
     function setupDeck(team, ids) {
-      const deck = ids.filter((id, index) => CARD_DEFS[id] && ids.indexOf(id) === index).slice(0, 8);
+      const deck = ids.filter((id, index) => CARD_DEFS[id] && ids.indexOf(id) === index).slice(0, 12);
       G.decks[team] = deck;
-      G.hands[team] = deck.slice(0, 4);
-      G.queues[team] = deck.slice(4, 8);
+      G.hands[team] = deck.slice(0, 6);
+      G.queues[team] = deck.slice(6, 12);
     }
 
     function rotateHand(team, id) {
@@ -4765,7 +4792,7 @@
       };
       CARD_ORDER.forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
       const fallback = opts.oppDeck || (net && net.matched ? (net.role === "host" ? net.guestDeck : net.hostDeck) : null);
-      const enemyDeck = (fallback && fallback.length === 8) ? fallback.slice() : randomDeck();
+      const enemyDeck = (fallback && fallback.length === 12) ? fallback.slice() : aiRandomDeck();
       const localDeck = playerDeck.slice();
       if (myTeam === 0) {
         setupDeck(0, localDeck);
@@ -4777,8 +4804,8 @@
       const tower = (team, kind, x, y, hp) => ({
         type: "tower", team, kind, x, y,
         r: kind === "king" ? 44 : 30, hp, maxHp: hp,
-        damage: kind === "king" ? 65 : 55, range: 250,
-        interval: kind === "king" ? 1.15 : 1.05, cd: 0.8
+        damage: kind === "king" ? 70 : 60, range: 250,
+        interval: kind === "king" ? 1.1 : 1.0, cd: 0.8
       });
       G.towers = [
         tower(0, "king", 360, 880, 3200),
@@ -4831,6 +4858,10 @@
       const id = G.selected;
       if (!id) { hint("先点击右侧卡牌选择要部署的卡牌。"); return; }
       const def = CARD_DEFS[id];
+      if (id === "hospital" && G.buildings.some(building => building.team === myTeam && building.kind === "hospital" && building.hp > 0 && building.duration > 0)) {
+        hint("同一时间只能有一座雨蚊医院，等它结束或被摧毁后再部署。");
+        return;
+      }
       if (G.energy[myTeam] < def.cost) { hint("能量不足。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
       if (!inDeployZone(def, y)) { hint(myTeam === 0 ? "单位与建筑只能部署在我方（蓝色）半场。" : "单位与建筑只能部署在我方（红色）半场。"); return; }
@@ -4856,6 +4887,7 @@
     function castCard(team, id, x, y) {
       const def = CARD_DEFS[id];
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
+      if (id === "hospital" && G.buildings.some(building => building.team === team && building.kind === "hospital" && building.hp > 0 && building.duration > 0)) return false;
       G.energy[team] -= def.cost;
       G.cd[team][id] = def.cooldown;
       if (id === "flyingelephant") {
@@ -4864,14 +4896,14 @@
         spawnUnit(team, def, x, y);
       } else if (id === "legion") {
         [[0, -32], [32, 0], [0, 32], [-32, 0]].forEach(([dx, dy]) => {
-          spawnUnit(team, CARD_DEFS.cat, x + dx, y + dy, { hp: 200, scale: 0.8 });
+          spawnUnit(team, CARD_DEFS.cat, x + dx, y + dy, { hp: 210, scale: 0.8 });
         });
-        spawnUnit(team, CARD_DEFS.cat, x, y, { hp: 600, damage: 71.5, scale: 1.25, general: true });
+        spawnUnit(team, CARD_DEFS.cat, x, y, { hp: 650, damage: 62, scale: 1.25, general: true });
       } else if (id === "minis") {
         for (let i = 0; i < 8; i++) {
           const angle = i / 8 * Math.PI * 2;
           spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * 36, y + Math.sin(angle) * 36, {
-            hp: 38, damage: 13, scale: 0.5, radius: 8, speed: 82
+            hp: 30, damage: 10, scale: 0.5, radius: 8, speed: 82
           });
         }
       } else if (id === "arrows") {
@@ -4917,6 +4949,8 @@
         flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
         homeBuilding: null, oneShot: false,
         timeMage: !!def.timeMage, timeBomb: !!def.timeBomb, reviveTime: def.reviveTime || 20,
+        bombDog: !!def.bombDog, suicide: !!def.bombDog,
+        slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         reviveTarget: null, reviveTimer: 0, history: [], historyTimer: 0,
         illusions: !!def.illusions, illusionCd: def.illusionInterval || 8, illusionInterval: def.illusionInterval || 8,
         illusion: !!opts.illusion, illusionOwner: opts.illusionOwner || null, illusionsList: [],
@@ -4957,7 +4991,7 @@
         r: def.radius,
         hp: def.hp, maxHp: def.hp,
         duration: def.duration, spawnCd: def.spawnInterval,
-        blood: 0, bloodCap: 900, wavesSpawned: 0, healCd: 0
+        blood: 0, bloodCap: 800, wavesSpawned: 0, healCd: 0
       });
     }
 
@@ -4974,7 +5008,7 @@
     }
 
     function spawnHospitalMosquito(team, building) {
-      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 350 });
+      spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 300 });
       const unit = G.units[G.units.length - 1];
       unit.homeBuilding = building;
       unit.oneShot = true;
@@ -5006,6 +5040,20 @@
       unit.dead = true;
       if (unit.reviveTarget) { unit.reviveTarget.reviveProgress = 0; unit.reviveTarget = null; }
       addEffect("burst", { x: unit.x, y: unit.y, r: unit.r * 1.7, life: 0.32, maxLife: 0.32, team: unit.team });
+      if (unit.slime && unit.slimeTier > 1) {
+        const tier = unit.slimeTier - 1;
+        const childHp = tier === 2 ? 310 : 155;
+        const childDamage = tier === 2 ? 52 : 30;
+        const childScale = tier === 2 ? 0.85 : 0.6;
+        const childRadius = tier === 2 ? 15 : 10;
+        for (let i = 0; i < 2; i++) {
+          spawnUnit(unit.team, CARD_DEFS.slime, unit.x + (i ? 20 : -20), unit.y + rand(-12, 12), {
+            hp: childHp, damage: childDamage, scale: childScale, radius: childRadius,
+            speed: 58, slimeTier: tier, unclamped: true
+          });
+        }
+        addEffect("spawn", { x: unit.x, y: unit.y, r: 34, life: 0.45, maxLife: 0.45, team: unit.team });
+      }
       if (unit.kind === "elephantrider" && !unit.riderSpawned) {
         unit.riderSpawned = true;
         spawnUnit(unit.team, CARD_DEFS.dog, unit.x + rand(-6, 6), unit.y + rand(-6, 6));
@@ -5162,14 +5210,16 @@
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
     const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
     const AI_VALUE = {
-      tank: 100, flyingelephant: 92, legion: 85, elephantrider: 78,
-      charm: 62, elephant: 26, lightning: 52, ice: 51, grenadecat: 48,
-      fourcat: 72, mosquito: 55, bomber: 90, hospital: 68, illusionist: 80, collector: 58, timemage: 74, flamedog: 47, doghouse: 46, dog: 44, cat: 40, minis: 20, arrows: 10
+      tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
+      charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
+      fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
     function aiAffordable(id) {
-      return G.hands[1].includes(id) && G.energy[1] >= CARD_DEFS[id].cost && (G.cd[1][id] || 0) <= 0;
+      if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
+      if (id === "hospital" && G.buildings.some(building => building.team === 1 && building.kind === "hospital" && building.hp > 0 && building.duration > 0)) return false;
+      return true;
     }
 
     // 统计已经压进 AI 半场的敌方单位
@@ -5362,6 +5412,10 @@
           updateBomber(unit, dt);
           continue;
         }
+        if (unit.bombDog) {
+          updateBombDog(unit, dt);
+          continue;
+        }
         if (unit.flying) {
           updateFlyingElephant(unit, dt);
           continue;
@@ -5376,7 +5430,7 @@
             const home = unit.homeBuilding;
             if (home.hp <= 0) { killUnit(unit); continue; }
             if (dist(unit, home) <= 34 + (home.r || 20)) {
-              home.blood = Math.min(home.bloodCap || 900, (home.blood || 0) + (unit.blood || 0));
+              home.blood = Math.min(home.bloodCap || 800, (home.blood || 0) + (unit.blood || 0));
               addEffect("spawn", { x: home.x, y: home.y, r: (home.r || 20) + 10, life: 0.4, maxLife: 0.4, team: unit.team });
               killUnit(unit);
             } else {
@@ -5406,7 +5460,7 @@
             const home = unit.homeBuilding;
             if (home.hp <= 0) { killUnit(unit); continue; }
             if (dist(unit, home) <= 34 + (home.r || 20)) {
-              home.blood = Math.min(home.bloodCap || 900, (home.blood || 0) + (unit.blood || 0));
+              home.blood = Math.min(home.bloodCap || 800, (home.blood || 0) + (unit.blood || 0));
               addEffect("spawn", { x: home.x, y: home.y, r: (home.r || 20) + 10, life: 0.4, maxLife: 0.4, team: unit.team });
               killUnit(unit);
             } else {
@@ -5519,10 +5573,10 @@
 
     function spawnIllusions(caster) {
       caster.illusionsList = (caster.illusionsList || []).filter(shadow => !shadow.dead && shadow.hp > 0);
-      const room = 5 - caster.illusionsList.length;
+      const room = 4 - caster.illusionsList.length;
       if (room <= 0) return;
       const count = Math.min(4, room);
-      const hp = Math.max(1, Math.round(caster.maxHp * 0.25));
+      const hp = Math.max(1, Math.round(caster.maxHp * 0.18));
       for (let i = 0; i < count; i++) {
         spawnUnit(caster.team, CARD_DEFS.cat, caster.x + rand(-26, 26), caster.y + rand(18, 52), {
           hp, illusion: true
@@ -5532,6 +5586,39 @@
         caster.illusionsList.push(shadow);
       }
       addEffect("spawn", { x: caster.x, y: caster.y, r: 34, life: 0.45, maxLife: 0.45, team: caster.team });
+    }
+
+    function updateBombDog(unit, dt) {
+      const enemyTeam = 1 - unit.team;
+      let target = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.flying || other.team !== enemyTeam) continue;
+        const d = dist(unit, other);
+        if (d < best) { best = d; target = other; }
+      }
+      for (const tower of G.towers) {
+        if (tower.team !== enemyTeam || tower.hp <= 0) continue;
+        const d = dist(unit, tower);
+        if (d < best) { best = d; target = tower; }
+      }
+      if (!target) return;
+      const reach = unit.r + (target.r || 14) + 6;
+      if (best > reach) {
+        const a = Math.atan2(target.y - unit.y, target.x - unit.x);
+        unit.x += Math.cos(a) * unit.speed * dt;
+        unit.y += Math.sin(a) * unit.speed * dt;
+        return;
+      }
+      const splash = CARD_DEFS.bombdog.splashRadius || 38;
+      damage(target, unit.damage);
+      for (const other of G.units) {
+        if (other === target || other.dead || other.team === unit.team) continue;
+        if (dist(unit, other) <= splash + other.r) damage(other, unit.damage);
+      }
+      addEffect("burst", { x: unit.x, y: unit.y, r: splash + 6, life: 0.45, maxLife: 0.45, team: unit.team });
+      addEffect("burst", { x: unit.x, y: unit.y, r: 24, life: 0.3, maxLife: 0.3, team: unit.team });
+      unit.hp = 0;
+      killUnit(unit);
     }
 
     function updateBomber(unit, dt) {
@@ -5562,7 +5649,7 @@
       unit.dropCd += 0.5;
       for (let i = 0; i < 3; i++) {
         spawnUnit(unit.team, CARD_DEFS.cat, unit.x + rand(-26, 26), unit.y + rand(-18, 18), {
-          hp: 38, damage: 13, scale: 0.5, radius: 8, speed: 82, unclamped: true
+          hp: 34, damage: 12, scale: 0.5, radius: 8, speed: 82, unclamped: true
         });
       }
       unit.drops += 1;
@@ -5688,7 +5775,7 @@
       if (unit.mosquito && target.type === "unit") {
         const drain = Math.min(unit.damage, Math.max(0, target.hp));
         damage(target, drain);
-        unit.blood = Math.min(400, (unit.blood || 0) + drain);
+        unit.blood = Math.min(300, (unit.blood || 0) + drain);
         addEffect("shot", { x1: target.x, y1: target.y, x2: unit.x, y2: unit.y, team: unit.team, life: 0.16, maxLife: 0.16 });
         if (unit.blood >= 100) {
           if (unit.homeBuilding) {
@@ -5887,7 +5974,7 @@
         let count = 0;
         for (const u of chain) {
           if (dist(u, { x: p.x, y: p.y }) > p.radius) break;
-          damage(u, p.damage * 0.6);
+          damage(u, p.damage * 0.5);
           hit.add(u);
           if (++count >= 3) break;
         }
@@ -5898,7 +5985,7 @@
       } else if (p.type === "charm") {
         if (p.target && p.target.hp > 0) {
           damage(p.target, p.damage);
-          if (Math.random() < 0.1) applyCharm(p.target);
+          if (Math.random() < 0.12) applyCharm(p.target);
         }
         addEffect("charm", { x: p.x, y: p.y, life: 0.4, maxLife: 0.4, team: p.team });
       }
@@ -6037,7 +6124,7 @@
         ctx.fill();
         ctx.restore();
         drawHpBar(building.x, building.y - building.r - 16, building.r * 2, building.hp / building.maxHp);
-        const bloodRatio = Math.max(0, Math.min(1, (building.blood || 0) / (building.bloodCap || 900)));
+        const bloodRatio = Math.max(0, Math.min(1, (building.blood || 0) / (building.bloodCap || 800)));
         ctx.fillStyle = "rgba(56,189,248,.2)";
         ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2, 4);
         ctx.fillStyle = "#38bdf8";
@@ -6082,6 +6169,12 @@
       const cy = unit.y - lift;
       ctx.save();
       if (unit.illusion) ctx.globalAlpha = 0.55;
+      if (unit.slime) {
+        ctx.fillStyle = "rgba(16,185,129,.28)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + size * 0.28, size * 0.58, size * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (flying) {
         ctx.fillStyle = "rgba(15,23,42,.22)";
         ctx.beginPath();
@@ -6158,6 +6251,15 @@
       if (unit.lightning) drawMageBadge(cx, cy, size, "#facc15", "bolt");
       if (unit.ice) drawMageBadge(cx, cy, size, "#38bdf8", "snow");
       if (unit.charm) drawMageBadge(cx, cy, size, "#ec4899", "heart");
+      if (unit.bombDog) {
+        const bombX = cx + size * 0.62, bombY = cy + size * 0.18, bombR = Math.max(5, size * 0.2);
+        ctx.fillStyle = "#1f2937";
+        ctx.beginPath(); ctx.arc(bombX, bombY, bombR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bombX + bombR * 0.4, bombY - bombR * 0.9); ctx.lineTo(bombX + bombR * 0.9, bombY - bombR * 1.5); ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(bombX + bombR * 0.95, bombY - bombR * 1.55, 2, 0, Math.PI * 2); ctx.fill();
+      }
       if (unit.timeMage) {
         const clockX = cx + size * 0.58, clockY = cy + size * 0.12, clockR = Math.max(5, size * 0.22);
         ctx.fillStyle = "#8b5cf6";
@@ -6830,7 +6932,7 @@
       if (data.type === "ack") {
         if (net.matched || net.role !== "host" || data.from !== net.opponent) return;
         net.matched = true;
-        net.guestDeck = Array.isArray(data.deck) && data.deck.length === 8 ? data.deck.slice() : null;
+        net.guestDeck = Array.isArray(data.deck) && data.deck.length === 12 ? data.deck.slice() : null;
         myTeam = 0;
         if (net.timer) { clearInterval(net.timer); net.timer = 0; }
         netStatus("对局开始 · 你是蓝方（下方）", "playing");
@@ -6919,12 +7021,15 @@
         if (unit.charmedUntil > G.time) flags |= 1024;
         if (unit.illusion) flags |= 2048;
         if (unit.timeMage) flags |= 4096;
+        if (unit.bombDog) flags |= 8192;
+        if (unit.slime) flags |= 16384;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
           Math.max(0, SPRITE_KEYS.indexOf(unit.sprite)),
           round1(unit.scale || 1), flags,
-          unit.slashMarks || 0
+          unit.slashMarks || 0,
+          unit.slimeTier || 0
         ];
       };
       return {
@@ -6971,6 +7076,7 @@
           fireball: !!(flags & 8), lightning: !!(flags & 16), ice: !!(flags & 32),
           charm: !!(flags & 64), flying: !!(flags & 128),
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
+          bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0,
           kind: (flags & 256) ? "elephantrider" : null,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
@@ -7000,7 +7106,7 @@
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
         kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : "doghouse"), blood: row[8] || 0,
-        bloodCap: row[7] ? 900 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0
+        bloodCap: row[7] ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
       G.projectiles = (snapshot.p || []).map(row => ({
