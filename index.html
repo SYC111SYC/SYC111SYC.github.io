@@ -5557,14 +5557,11 @@
   'use strict';
   const STATE_KEY = 'catball_chat_state_v1';
   const AUTO_KEY = 'catball_chat_auto_sync_v1';
-  const SB_URL = 'https://rnrppmyrvauogudyjekq.supabase.co';
-  const SB_KEY = 'sb_publishable_E3lIVbflOH-XoaAlEYtjjA_IYRRmGYT';
-  const MAIL_PREFIX = 'catball-chat-inbox-v2-syc111syc-';
+  const CHAT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/chat-api';
   const MAX_MESSAGES = 160;
   const MAX_OUTBOX = 300;
   const SYNC_INTERVAL = 60000;
-  const SYNC_JOIN_WAIT = 1100;
-  const SYNC_RECEIVE_WAIT = 2600;
+  const SYNC_PAGE_SIZE = 100;
   const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const $ = id => document.getElementById(id);
@@ -5576,13 +5573,11 @@
   let state = loadState();
   let activeFriend = null;
   let unread = {};
-  let client = null;
-  let clientPromise = null;
-  let channels = {};
   let syncBusy = false;
   let autoTimer = null;
   let syncDebounce = null;
   let toastTimer = 0;
+  let profileReady = false;
 
   function makeId(len) {
     let out = '';
@@ -5593,7 +5588,7 @@
   function defaultState() {
     return {
       id: 'CB-' + makeId(6), name: '猫球玩家',
-      friends: [], messages: {}, requests: [], outbox: [], lastSync: 0
+      friends: [], messages: {}, requests: [], outbox: [], cursor: 0, lastSync: 0
     };
   }
 
@@ -5602,9 +5597,14 @@
       const raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
       if (raw && typeof raw.id === 'string' && /^CB-[A-Z0-9]{4,10}$/.test(raw.id)) {
         raw.friends = Array.isArray(raw.friends) ? raw.friends : [];
+        raw.friends.forEach(friend => {
+          if (!friend.name || /^猫球用户/.test(friend.name)) friend.name = '新朋友';
+        });
         raw.messages = raw.messages && typeof raw.messages === 'object' ? raw.messages : {};
         raw.requests = Array.isArray(raw.requests) ? raw.requests : [];
         raw.outbox = Array.isArray(raw.outbox) ? raw.outbox : [];
+        raw.outbox = raw.outbox.filter(item => item && item.kind !== 'red-claim');
+        raw.cursor = Number.isSafeInteger(raw.cursor) && raw.cursor >= 0 ? raw.cursor : 0;
         raw.lastSync = Number.isFinite(raw.lastSync) ? raw.lastSync : 0;
         return raw;
       }
@@ -5627,7 +5627,7 @@
     toastEl.textContent = text;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
   }
 
   function normalizeCode(value) {
@@ -5665,6 +5665,39 @@
     }
   }
 
+  function getCatballToken() {
+    const acc = window.CatballAccount;
+    if (acc) {
+      if (typeof acc.getToken === 'function') {
+        try {
+          const token = acc.getToken();
+          if (typeof token === 'string' && token) return token;
+        } catch (error) { /* 忽略 */ }
+      }
+      if (typeof acc.token === 'string' && acc.token) return acc.token;
+      const session = acc.session;
+      if (session && typeof session === 'object') {
+        if (typeof session.token === 'string') return session.token;
+        if (typeof session.access_token === 'string') return session.access_token;
+      }
+    }
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key || !/token|session|account/i.test(key)) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw.trim())) return raw.trim();
+        try {
+          const obj = JSON.parse(raw);
+          const token = obj && (obj.token || obj.access_token || (obj.session && (obj.session.token || obj.session.access_token)));
+          if (typeof token === 'string' && token) return token;
+        } catch (error) { /* 忽略 */ }
+      }
+    } catch (error) { /* 忽略 */ }
+    return '';
+  }
+
   function getEconomy() {
     try {
       if (typeof readEconomy === 'function') return readEconomy();
@@ -5693,6 +5726,10 @@
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
   }
 
+  function friendName(friend) {
+    return (friend && friend.name) || '新朋友';
+  }
+
   function lastPreview(friend) {
     const list = state.messages[friend.id] || [];
     const last = list[list.length - 1];
@@ -5717,7 +5754,7 @@
 
   function renderSyncLabel() {
     $('ccLastSync').textContent = state.lastSync ? ('上次 ' + timeText(state.lastSync)) : '尚未同步';
-    $('ccOnlineCount').textContent = pendingCount() ? (pendingCount() + ' 条待确认') : '全部已确认';
+    $('ccOnlineCount').textContent = pendingCount() ? (pendingCount() + ' 条待发送') : '数据库已同步';
   }
 
   function renderHome() {
@@ -5729,7 +5766,7 @@
       const row = document.createElement('div');
       row.className = 'cc-request';
       const span = document.createElement('span');
-      span.textContent = (req.name || '猫球用户') + ' 想加你为好友';
+      span.textContent = (req.name || '新朋友') + ' 想加你为好友';
       const btn = document.createElement('button');
       btn.type = 'button'; btn.textContent = '同意';
       btn.addEventListener('click', () => acceptRequest(req));
@@ -5747,9 +5784,9 @@
       const row = document.createElement('div');
       row.className = 'cc-friend';
       const avatar = document.createElement('div');
-      avatar.className = 'cc-avatar'; avatar.textContent = (friend.name || '猫').slice(0, 1);
+      avatar.className = 'cc-avatar'; avatar.textContent = friendName(friend).slice(0, 1);
       const main = document.createElement('div'); main.className = 'cc-friend-main';
-      const name = document.createElement('div'); name.className = 'cc-friend-name'; name.textContent = friend.name || friend.id;
+      const name = document.createElement('div'); name.className = 'cc-friend-name'; name.textContent = friendName(friend);
       const sub = document.createElement('div'); sub.className = 'cc-friend-sub'; sub.textContent = lastPreview(friend);
       main.appendChild(name); main.appendChild(sub);
       const recent = friend.lastSeen && Date.now() - friend.lastSeen < 5 * 60 * 1000;
@@ -5772,9 +5809,9 @@
     activeFriend = id;
     unread[id] = 0;
     home.hidden = true; chatView.hidden = false;
-    $('ccChatName').textContent = friend.name || friend.id;
-    $('ccChatSub').textContent = '手动同步聊天 · 点“立即同步”收发';
-    $('ccRedTo').textContent = friend.name || friend.id;
+    $('ccChatName').textContent = friendName(friend);
+    $('ccChatSub').textContent = '消息存在 Supabase · 点同步拉取最新';
+    $('ccRedTo').textContent = friendName(friend);
     renderChat();
     renderHome();
     setTimeout(() => inputEl.focus(), 60);
@@ -5793,7 +5830,7 @@
     if (!list.length) {
       const empty = document.createElement('div');
       empty.className = 'cc-empty';
-      empty.textContent = '还没有消息，先发一句“喵”吧。发完记得让对方也点一下“立即同步”。';
+      empty.textContent = '还没有消息，先发一句“喵”吧。';
       msgsEl.appendChild(empty);
       return;
     }
@@ -5824,7 +5861,7 @@
           wrap.appendChild(stateLine); return wrap;
         }
         if (msg.claimed) stateLine.textContent = '已被领取';
-        else if (msg.from === state.id && !msg.delivered) stateLine.textContent = '等待同步送达，对方同步后领取';
+        else if (msg.from === state.id && !msg.delivered) stateLine.textContent = '正在存入数据库';
         else stateLine.textContent = '等待对方领取';
       }
       wrap.appendChild(title); wrap.appendChild(greet); wrap.appendChild(amount); wrap.appendChild(stateLine);
@@ -5832,14 +5869,19 @@
     }
     const text = document.createElement('div'); text.textContent = msg.text || '';
     const meta = document.createElement('div'); meta.className = 'cc-msg-meta';
-    meta.textContent = timeText(msg.at) + (msg.from === state.id && !msg.delivered ? ' · 待同步送达' : '');
+    meta.textContent = timeText(msg.at) + (msg.from === state.id && !msg.delivered ? ' · 正在存入数据库' : '');
     wrap.appendChild(text); wrap.appendChild(meta);
     return wrap;
   }
 
   function appendMessage(friendId, msg) {
     const list = state.messages[friendId] || (state.messages[friendId] = []);
-    if (list.some(item => item.id === msg.id)) return false;
+    const existing = list.find(item => item.id === msg.id);
+    if (existing) {
+      Object.assign(existing, msg);
+      save();
+      return false;
+    }
     list.push(msg);
     while (list.length > MAX_MESSAGES) list.shift();
     save();
@@ -5854,18 +5896,9 @@
     save();
   }
 
-  function ackMail(item) {
-    const ch = channels[item.from];
-    if (!ch) return;
-    ch.send({
-      type: 'broadcast', event: 'ack',
-      payload: { from: state.id, to: item.from, ids: [item.id] }
-    }).catch(() => {});
-  }
-
   function scheduleSync(delay) {
     clearTimeout(syncDebounce);
-    syncDebounce = setTimeout(() => { syncNow('自动'); }, delay == null ? 400 : delay);
+    syncDebounce = setTimeout(() => { syncNow('自动'); }, delay == null ? 600 : delay);
   }
 
   function sendText() {
@@ -5882,7 +5915,7 @@
     appendMessage(friend.id, msg);
     queueMail('chat', friend.id, msg, msg.id);
     renderChat(); renderHome();
-    scheduleSync(300);
+    scheduleSync(1200);
   }
 
   function openRedForm() {
@@ -5912,20 +5945,36 @@
     queueMail('chat', friend.id, msg, msg.id);
     $('ccRedForm').hidden = true;
     renderChat(); renderHome();
-    toast('红包已放进发件箱，等对方同步后领取');
-    scheduleSync(300);
+    toast('红包已加入发件箱，正在存入数据库');
+    scheduleSync(1200);
   }
 
-  function claimRedPacket(msg) {
-    if (!msg || msg.to !== state.id || msg.claimed || msg.failed || !msg.amount) return;
-    const econ = getEconomy();
-    if (!Number.isSafeInteger(econ.points + msg.amount)) { toast('积分已达上限，无法领取'); return; }
-    if (!setEconomy(econ.points + msg.amount, econ.inventory)) { toast('领取失败，请稍后重试'); return; }
-    msg.claimed = true; msg.claimedBy = state.id; msg.claimedAt = Date.now();
-    save(); renderChat();
-    queueMail('red-claim', msg.from, { id: msg.id, by: state.id, at: Date.now(), to: msg.from });
-    toast('领取成功，+' + msg.amount + ' 积分');
-    scheduleSync(300);
+  async function claimRedPacket(msg) {
+    if (!msg || msg.to !== state.id || msg.claimed || msg.claiming) return;
+    if (!msg.serverId) { toast('这条红包还没同步到服务器，请先点同步'); return; }
+    const token = getCatballToken();
+    if (!token) { toast('登录凭证读取失败，请重新登录'); return; }
+    msg.claiming = true;
+    renderChat();
+    try {
+      const data = await callApi({
+        action: 'claim', token: token, ownerId: state.id,
+        nickname: state.name, messageId: msg.serverId
+      });
+      const econ = getEconomy();
+      if (!setEconomy(econ.points + Number(data.amount || msg.amount), econ.inventory)) {
+        toast('积分写入失败，请联系管理员');
+        return;
+      }
+      msg.claimed = true; msg.claimedBy = state.id; msg.claimedAt = Date.now(); msg.claiming = false;
+      save(); renderChat(); renderHome();
+      toast('领取成功，+' + (data.amount || msg.amount) + ' 积分');
+      syncNow('自动');
+    } catch (error) {
+      msg.claiming = false;
+      renderChat();
+      toast(error.message || '领取失败');
+    }
   }
 
   function addFriend() {
@@ -5934,43 +5983,52 @@
     if (!code) { toast('猫球号格式不对，例：CB-ABCDEF'); return; }
     if (code === state.id) { toast('不能加自己为好友'); return; }
     if (friendById(code)) { toast('你们已经是好友了'); return; }
-    const friend = { id: code, name: '猫球用户 ' + code.slice(3), at: Date.now() };
-    state.friends.push(friend);
+    state.friends.push({ id: code, name: '新朋友', at: Date.now() });
     save();
     $('ccFriendCode').value = '';
     renderHome();
-    queueMail('friend-request', code, { from: state.id, to: code, name: state.name });
-    toast('已添加好友，点同步后会把申请发过去');
-    scheduleSync(300);
+    queueMail('friend-request', code, { from: state.id, to: code, name: state.name, at: Date.now() });
+    toast('好友申请已加入发件箱，正在存入数据库');
+    scheduleSync(900);
   }
 
   function onFriendRequest(payload) {
     if (!payload || payload.to !== state.id || payload.from === state.id) return;
-    if (friendById(payload.from) || state.requests.some(r => r.from === payload.from)) return;
-    state.requests.push({ from: payload.from, name: payload.name || '猫球用户', at: Date.now() });
     const friend = friendById(payload.from);
-    if (friend) friend.lastSeen = Date.now();
+    if (friend) {
+      if (payload.name && (!friend.name || friend.name === '新朋友')) {
+        friend.name = payload.name; save(); renderHome();
+      }
+      return;
+    }
+    if (state.requests.some(r => r.from === payload.from)) return;
+    state.requests.push({ from: payload.from, name: payload.name || '新朋友', at: payload.at || Date.now() });
     save(); renderHome();
     toast('收到新的好友申请');
   }
 
   function acceptRequest(req) {
     if (!friendById(req.from)) {
-      state.friends.push({ id: req.from, name: req.name || ('猫球用户 ' + req.from.slice(3)), at: Date.now() });
+      state.friends.push({ id: req.from, name: req.name || '新朋友', at: Date.now() });
+    } else {
+      const friend = friendById(req.from);
+      if (req.name && (!friend.name || friend.name === '新朋友')) friend.name = req.name;
     }
     state.requests = state.requests.filter(item => item.from !== req.from);
     save(); renderHome();
-    queueMail('friend-accept', req.from, { from: state.id, to: req.from, name: state.name });
+    queueMail('friend-accept', req.from, { from: state.id, to: req.from, name: state.name, at: Date.now() });
     toast('已同意好友申请');
-    scheduleSync(300);
+    scheduleSync(900);
   }
 
   function onFriendAccept(payload) {
     if (!payload || payload.to !== state.id) return;
     const friend = friendById(payload.from);
-    if (friend && payload.name) { friend.name = payload.name; friend.lastSeen = Date.now(); save(); renderHome(); }
-    if (activeFriend === payload.from) $('ccChatName').textContent = friend ? friend.name : payload.name;
-    toast('对方已同意你的好友申请');
+    if (friend && payload.name) {
+      friend.name = payload.name; friend.lastSeen = Date.now(); save(); renderHome();
+    }
+    if (activeFriend === payload.from) $('ccChatName').textContent = payload.name || (friend ? friendName(friend) : '新朋友');
+    toast('好友昵称已更新');
   }
 
   function onIncoming(payload) {
@@ -5978,27 +6036,37 @@
     if (payload.to !== state.id) return;
     let friend = friendById(payload.from);
     if (!friend) {
-      friend = { id: payload.from, name: payload.name || ('猫球用户 ' + payload.from.slice(3)), at: Date.now() };
+      friend = { id: payload.from, name: payload.name || '新朋友', at: Date.now() };
       state.friends.push(friend);
+    } else if (payload.name && (!friend.name || friend.name === '新朋友')) {
+      friend.name = payload.name;
     }
     friend.lastSeen = Date.now();
     const isNew = appendMessage(payload.from, payload);
-    if (!isNew) return;
+    if (!isNew) { save(); return; }
     if (activeFriend === payload.from) { renderChat(); renderHome(); }
     else { unread[payload.from] = (unread[payload.from] || 0) + 1; renderHome(); }
   }
 
-  function onClaim(payload) {
-    if (!payload || !payload.id || payload.to !== state.id) return;
-    const senderList = state.messages[payload.from] || [];
-    let msg = senderList.find(item => item.id === payload.id);
-    if (!msg) {
+  function onClaimEvent(payload) {
+    if (!payload) return;
+    const friendId = payload.senderId || payload.from;
+    let msg = null;
+    if (payload.text) {
       Object.keys(state.messages).some(id => {
-        msg = (state.messages[id] || []).find(item => item.id === payload.id && item.from === state.id);
+        msg = (state.messages[id] || []).find(item => item.id === payload.text && item.from === state.id);
         return Boolean(msg);
       });
     }
-    if (msg && msg.from === state.id) {
+    if (!msg) {
+      const list = state.messages[friendId] || [];
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const item = list[i];
+        if (item.from === state.id && item.kind === 'red' && !item.claimed &&
+            (!payload.amount || item.amount === payload.amount)) { msg = item; break; }
+      }
+    }
+    if (msg) {
       msg.claimed = true; msg.claimedBy = payload.by; msg.claimedAt = payload.at || Date.now();
       msg.delivered = true;
       save();
@@ -6007,132 +6075,207 @@
     }
   }
 
-  function onAck(payload) {
-    if (!payload || payload.to !== state.id || !Array.isArray(payload.ids)) return;
-    const ids = new Set(payload.ids);
-    state.outbox = state.outbox.filter(item => !ids.has(item.id));
-    Object.keys(state.messages).forEach(friendId => {
-      (state.messages[friendId] || []).forEach(msg => {
-        if (ids.has(msg.id)) msg.delivered = true;
+  function applyServerMessage(row) {
+    if (!row || !row.clientId || !row.senderId || !row.recipientId) return 0;
+    const at = Date.parse(row.createdAt) || Date.now();
+    const base = {
+      id: row.clientId, serverId: row.id, from: row.senderId, to: row.recipientId,
+      name: row.senderName || '新朋友', at: at, delivered: true
+    };
+    if (row.kind === 'text') {
+      onIncoming(Object.assign(base, { kind: 'text', text: row.body || '' }));
+      return 1;
+    }
+    if (row.kind === 'red') {
+      onIncoming(Object.assign(base, {
+        kind: 'red', text: row.body || '恭喜发财，大吉大利',
+        amount: Number(row.amount) || 0, claimed: Boolean(row.claimed)
+      }));
+      return 1;
+    }
+    if (row.kind === 'friend_request') {
+      onFriendRequest(base); return 1;
+    }
+    if (row.kind === 'friend_accept') {
+      onFriendAccept(base); return 1;
+    }
+    if (row.kind === 'red_claim') {
+      onClaimEvent(Object.assign(base, { amount: Number(row.amount) || 0, text: row.body || '' }));
+      return 1;
+    }
+    return 0;
+  }
+
+  async function callApi(payload) {
+    const response = await fetch(CHAT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    let data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    if (!response.ok || !data || data.ok !== true) {
+      const error = new Error((data && data.msg) || ('聊天服务 HTTP ' + response.status));
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function requireToken() {
+    const token = getCatballToken();
+    if (!token) throw new Error('登录凭证读取失败，请重新登录');
+    return token;
+  }
+
+  async function ensureProfile() {
+    if (profileReady) return;
+    const token = requireToken();
+    const data = await callApi({
+      action: 'profile', token: token, chatId: state.id, nickname: state.name
+    });
+    if (data.profile && data.profile.chatId && data.profile.chatId !== state.id) {
+      state.id = data.profile.chatId;
+      state.cursor = 0;
+      save();
+    }
+    if (data.profile && data.profile.nickname) state.name = data.profile.nickname;
+    profileReady = true;
+  }
+
+  async function lookupFriends() {
+    if (!state.friends.length) return;
+    const token = getCatballToken();
+    if (!token) return;
+    try {
+      const data = await callApi({
+        action: 'lookup', token: token,
+        chatIds: state.friends.map(friend => friend.id).slice(0, 50)
       });
-    });
-    save();
-    if (panel.hidden === false) { renderHome(); if (activeFriend) renderChat(); }
+      let changed = false;
+      (data.profiles || []).forEach(profile => {
+        const friend = friendById(profile.chatId);
+        if (friend && profile.nickname && friend.name !== profile.nickname) {
+          friend.name = profile.nickname;
+          changed = true;
+        }
+      });
+      if (changed) { save(); renderHome(); }
+    } catch (error) { console.warn('昵称查询失败：', error); }
   }
 
-  function onMail(item) {
-    if (!item || item.to !== state.id || !item.from) return;
-    if (item.kind === 'chat') onIncoming(item.payload);
-    else if (item.kind === 'friend-request') onFriendRequest(item.payload);
-    else if (item.kind === 'friend-accept') onFriendAccept(item.payload);
-    else if (item.kind === 'red-claim') onClaim(item.payload);
-    ackMail(item);
-  }
-
-  function channelFor(inboxId) {
-    if (!client || !inboxId) return null;
-    if (channels[inboxId]) return channels[inboxId];
-    const ch = client.channel(MAIL_PREFIX + inboxId, { config: { broadcast: { self: false } } });
-    ch.on('broadcast', { event: 'mail' }, ctx => onMail(ctx && ctx.payload));
-    ch.on('broadcast', { event: 'ack' }, ctx => onAck(ctx && ctx.payload));
-    ch.subscribe(() => {});
-    channels[inboxId] = ch;
-    return ch;
-  }
-
-  function delay(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  async function ensureClientReady() {
-    if (client) return client;
-    if (!clientPromise) {
-      clientPromise = (async () => {
-        if (!window.supabase) await loadSdk();
-        client = window.supabase.createClient(SB_URL, SB_KEY, {
-          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-        });
-        return client;
-      })().catch(error => { clientPromise = null; throw error; });
+  function toApiItem(item) {
+    if (!item || !item.to) return null;
+    if (item.kind === 'chat') {
+      const msg = item.payload || {};
+      if (msg.kind !== 'text' && msg.kind !== 'red') return null;
+      return {
+        clientId: msg.id || item.id,
+        kind: msg.kind,
+        text: (msg.text || '').slice(0, 500),
+        amount: msg.kind === 'red' ? Number(msg.amount) : undefined
+      };
     }
-    return clientPromise;
+    if (item.kind === 'friend-request' || item.kind === 'friend-accept') {
+      return { clientId: item.id, kind: item.kind };
+    }
+    return null;
   }
 
-  function loadSdk() {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-catball-chat-sdk]');
-      if (existing) {
-        if (window.supabase) { resolve(); return; }
-        existing.addEventListener('load', () => resolve());
-        existing.addEventListener('error', reject);
-        return;
+  async function pushOutbox() {
+    if (!state.outbox.length) return { sent: 0, failed: 0, error: '' };
+    const token = requireToken();
+    const groups = new Map();
+    state.outbox.slice().forEach(item => {
+      const apiItem = toApiItem(item);
+      if (!apiItem) return;
+      if (!groups.has(item.to)) groups.set(item.to, []);
+      groups.get(item.to).push({ mail: item, api: apiItem });
+    });
+    let sent = 0, failed = 0, lastError = '';
+    for (const [to, entries] of groups) {
+      for (let start = 0; start < entries.length; start += 50) {
+        const chunk = entries.slice(start, start + 50);
+        try {
+          await callApi({
+            action: 'send', token: token, senderId: state.id, senderName: state.name,
+            to: to, items: chunk.map(entry => entry.api)
+          });
+          const ids = new Set(chunk.map(entry => entry.mail.id));
+          state.outbox = state.outbox.filter(mail => !ids.has(mail.id));
+          chunk.forEach(entry => {
+            if (entry.mail.kind === 'chat') {
+              const list = state.messages[entry.mail.to] || [];
+              const msg = list.find(row => row.id === entry.api.clientId);
+              if (msg) msg.delivered = true;
+            }
+          });
+          sent += chunk.length;
+          save();
+        } catch (error) {
+          failed += chunk.length;
+          lastError = error.message || '未知错误';
+          console.warn('聊天写入 chat-api 失败：', error);
+        }
       }
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-      script.async = true;
-      script.dataset.catballChatSdk = '1';
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Supabase SDK 加载失败'));
-      document.head.appendChild(script);
-    });
+    }
+    return { sent: sent, failed: failed, error: lastError };
   }
 
-  async function flushOutbox() {
-    let sent = 0;
-    for (const item of state.outbox.slice()) {
-      const ch = channels[item.to];
-      if (!ch) continue;
-      try {
-        await ch.send({ type: 'broadcast', event: 'mail', payload: item });
-        sent++;
-      } catch (error) { /* 留在发件箱，下次同步再发 */ }
+  async function pullAll() {
+    let changed = 0;
+    let pages = 0;
+    while (pages < 10) {
+      const data = await callApi({
+        action: 'sync', token: requireToken(), ownerId: state.id,
+        nickname: state.name, afterId: state.cursor, limit: SYNC_PAGE_SIZE
+      });
+      let count = 0;
+      (data.messages || []).forEach(row => { count += applyServerMessage(row); });
+      changed += count;
+      const next = Number(data.nextCursor) || state.cursor;
+      if (next === state.cursor) break;
+      state.cursor = next;
+      state.lastSync = Date.now();
+      save();
+      pages += 1;
+      if ((data.messages || []).length < SYNC_PAGE_SIZE) break;
     }
-    return sent;
-  }
-
-  async function cleanupChannels() {
-    const list = Object.values(channels);
-    channels = {};
-    for (const ch of list) {
-      try { await client.removeChannel(ch); } catch (error) {}
-    }
+    return changed;
   }
 
   async function syncNow(source) {
     if (syncBusy || !hasLogin()) return;
-    if (!state.friends.length && !state.outbox.length) {
-      toast('还没有好友可以同步');
-      return;
-    }
     syncBusy = true;
     $('ccSyncNow').disabled = true;
     $('ccChatSync').disabled = true;
-    statusEl.textContent = '正在同步收发件箱…';
+    statusEl.textContent = '正在与 chat-api 同步…';
     try {
-      await ensureClientReady();
-      const targets = new Set([state.id]);
-      state.friends.forEach(friend => targets.add(friend.id));
-      state.outbox.forEach(item => targets.add(item.to));
-      targets.forEach(id => channelFor(id));
-      await delay(SYNC_JOIN_WAIT);
-      await flushOutbox();
-      await delay(SYNC_RECEIVE_WAIT);
+      await ensureProfile();
+      await lookupFriends();
+      const pushed = await pushOutbox();
+      const pulled = await pullAll();
       state.lastSync = Date.now();
       save();
-      const pending = pendingCount();
-      statusEl.textContent = pending
-        ? ('同步完成，还有 ' + pending + ' 条等对方确认；双方在相近时间同步才会送达。')
-        : '同步完成，所有消息都已确认。';
-      if (source !== '自动') toast(pending ? '同步完成，部分消息仍在发件箱' : '同步完成');
+      if (pushed.failed) {
+        statusEl.textContent = '部分消息没写进数据库：' + pushed.error + '；已保存在本机发件箱。';
+        toast('发送失败：' + pushed.error);
+      } else {
+        const pending = pendingCount();
+        statusEl.textContent = pending
+          ? ('已同步，仍有 ' + pending + ' 条在发件箱等重试。')
+          : ('同步完成，收到 ' + pulled + ' 条更新。');
+        if (source !== '自动') toast('同步完成');
+      }
     } catch (error) {
-      statusEl.textContent = '同步失败，消息仍留在本机发件箱，稍后再试。';
-      console.warn('猫球聊天同步失败：', error);
+      if (error.message && /登录状态|登录凭证/i.test(error.message)) profileReady = false;
+      statusEl.textContent = '同步失败：' + (error.message || '聊天服务不可用');
+      console.warn('聊天同步失败：', error);
     } finally {
-      await cleanupChannels();
       syncBusy = false;
       $('ccSyncNow').disabled = false;
       $('ccChatSync').disabled = false;
-      if (!panel.hidden) renderHome();
+      if (!panel.hidden) { renderHome(); if (activeFriend) renderChat(); }
     }
   }
 
@@ -6140,10 +6283,11 @@
     const ok = await requireLogin();
     if (!ok) return;
     state.name = petName();
+    profileReady = false;
     save();
     panel.hidden = false;
     renderHome();
-    statusEl.textContent = '手动同步模式：点“立即同步”收发消息。';
+    statusEl.textContent = '正在连接 chat-api…';
     applyAutoSync();
     syncNow('打开');
   }
@@ -6200,6 +6344,7 @@
   });
 
   window.addEventListener('catball:account-state', () => {
+    profileReady = false;
     if (hasLogin()) {
       if (!panel.hidden) applyAutoSync();
     } else if (!panel.hidden) {
