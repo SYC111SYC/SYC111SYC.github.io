@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-canvas-width="1280" data-canvas-height="1000">
 <head>
     <meta charset="UTF-8">
     <meta name="msvalidate.01" content="5D445ED382E153436F8C1621E9F15BC9" />
@@ -1539,6 +1539,85 @@
       .plg-btn.primary{background:#2f2b26;color:#fffdf6}
       .plg-btn.ghost{border-color:#b9b1a5;color:#5b554c;font-weight:600}
       .plg-btn:hover{transform:translateY(-1px)}
+      /* 猫球聊天 */
+      #ccFab{position:fixed;right:18px;bottom:20px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:11px 15px;border:2px solid #2f2b26;border-radius:999px;background:#fffdf6;color:#2f2b26;font:700 14px/1 "Segoe UI","PingFang SC",system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+      #ccFab:hover{transform:translateY(-2px)}
+      #ccFab .cc-fab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e0574f;color:#fff;font-size:11px;line-height:18px;text-align:center}
+      #ccFab .cc-fab-badge[hidden]{display:none}
+      #ccPanel{position:fixed;right:18px;bottom:76px;z-index:2147482001;width:min(380px,calc(100vw - 24px));height:min(590px,calc(100vh - 100px));background:#f7f5ef;border:2px solid #2f2b26;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.32);display:flex;flex-direction:column;overflow:hidden;font-family:"Segoe UI","PingFang SC",system-ui,sans-serif;color:#2f2b26}
+      #ccPanel[hidden]{display:none}
+      .cc-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#2f2b26;color:#fffdf6}
+      .cc-head h3{margin:0;font-size:16px;flex:1}
+      .cc-head button{border:0;background:transparent;color:#fffdf6;font-size:18px;cursor:pointer;padding:2px 4px}
+      .cc-home,.cc-chat{padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+      .cc-home[hidden],.cc-chat[hidden],#ccRedForm[hidden],#ccRequests[hidden]{display:none}
+      .cc-code-card{background:#fff;border:1px solid #d8d2c6;border-radius:12px;padding:11px 12px}
+      .cc-code-line{display:flex;align-items:center;gap:8px}
+      .cc-code-line span{font-size:12px;color:#726a5d;flex:0 0 auto}
+      .cc-code{font-weight:800;font-size:16px;letter-spacing:.08em;flex:1;word-break:break-all}
+      .cc-mini{border:1px solid #c9c1b3;background:#fff;border-radius:8px;padding:6px 10px;font:600 12px inherit;cursor:pointer;color:#3f3a32}
+      .cc-add{display:flex;gap:7px;margin-top:9px}
+      .cc-add input{flex:1;min-width:0;border:1px solid #c9c1b3;border-radius:8px;padding:8px 9px;font:inherit;background:#fffdf9;color:#2f2b26}
+      .cc-add button{border:0;border-radius:8px;background:#2f2b26;color:#fffdf6;padding:8px 11px;font:700 12px inherit;cursor:pointer;white-space:nowrap}
+      .cc-sync-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px dashed #ddd4c5;flex-wrap:wrap}
+      .cc-sync-row button{border:1px solid #2f2b26;border-radius:8px;background:#fff;color:#2f2b26;padding:6px 9px;font:700 11px inherit;cursor:pointer}
+      .cc-sync-row button:disabled{opacity:.55;cursor:default}
+      .cc-sync-row label{display:flex;align-items:center;gap:4px;font-size:10px;color:#6e6659;cursor:pointer}
+      .cc-sync-row span{margin-left:auto;font-size:10px;color:#8a8274}
+      .cc-section-title{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:#6b6458;margin:2px 2px -2px}
+      .cc-friends{display:flex;flex-direction:column;gap:7px;overflow:auto;min-height:0;flex:1;padding-right:2px}
+      .cc-friend{display:flex;align-items:center;gap:9px;padding:9px 10px;background:#fff;border:1px solid #ddd7cb;border-radius:11px;cursor:pointer}
+      .cc-friend:hover{border-color:#8b8172;background:#fffdf7}
+      .cc-avatar{width:34px;height:34px;border-radius:50%;background:#dfe8ff;display:grid;place-items:center;font-weight:800;color:#39518f;flex:0 0 auto}
+      .cc-friend-main{min-width:0;flex:1}
+      .cc-friend-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .cc-friend-sub{font-size:11px;color:#8a8274;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .cc-online-dot{width:8px;height:8px;border-radius:50%;background:#c4bfb4;flex:0 0 auto}
+      .cc-online-dot.on{background:#22c55e}
+      .cc-unread{min-width:18px;height:18px;border-radius:9px;background:#e0574f;color:#fff;font-size:10px;line-height:18px;text-align:center;padding:0 5px}
+      .cc-unread[hidden]{display:none}
+      .cc-requests{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+      .cc-request{display:flex;align-items:center;gap:8px;background:#fff9e8;border:1px solid #e8d49b;border-radius:9px;padding:7px 9px;font-size:12px}
+      .cc-request span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .cc-request button{border:0;background:#2f2b26;color:#fff;border-radius:6px;padding:5px 8px;font:700 11px inherit;cursor:pointer}
+      .cc-chat-head{display:flex;align-items:center;gap:8px;padding-bottom:2px}
+      .cc-chat-head button{border:0;background:transparent;font-size:18px;cursor:pointer;color:#2f2b26;padding:2px 4px}
+      .cc-chat-head .cc-chat-sync{font-size:11px;font-weight:700;border:1px solid #2f2b26;border-radius:7px;padding:6px 9px;margin-left:auto}
+      .cc-chat-head .cc-chat-sync:disabled{opacity:.55;cursor:default}
+      .cc-chat-title{flex:1;min-width:0}
+      .cc-chat-title strong{display:block;font-size:14px}
+      .cc-chat-title small{font-size:10px;color:#857d70}
+      .cc-msgs{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 0}
+      .cc-msg{max-width:82%;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #ded8cd;font-size:12px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+      .cc-msg.mine{align-self:flex-end;background:#dce7ff;border-color:#b9cbf2}
+      .cc-msg-meta{font-size:9px;color:#9a9284;margin-top:4px}
+      .cc-red{min-width:190px;background:linear-gradient(135deg,#fff1dc,#ffd9b8);border-color:#e7b27d;cursor:pointer}
+      .cc-red.mine{background:linear-gradient(135deg,#ffe1d6,#ffc5b8);border-color:#efa596}
+      .cc-red-title{font-size:14px;font-weight:800;color:#9a3d20;margin-bottom:3px}
+      .cc-red-greet{font-size:12px;color:#7c4b35}
+      .cc-red-amount{font-size:17px;font-weight:800;color:#b3341d;margin-top:5px}
+      .cc-red-state{font-size:10px;color:#8c6a58;margin-top:4px}
+      .cc-red button{margin-top:7px;border:0;border-radius:7px;background:#b3341d;color:#fff;padding:6px 10px;font:700 12px inherit;cursor:pointer}
+      .cc-red button[disabled]{opacity:.55;cursor:default}
+      .cc-red-form{background:#fff4e9;border:1px solid #e7c39b;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
+      .cc-red-form h4{margin:0;font-size:12px;color:#8f4a2c}
+      .cc-red-form input{border:1px solid #d7b28b;border-radius:7px;padding:7px 8px;font:inherit;background:#fff;color:#2f2b26}
+      .cc-red-form-row{display:flex;gap:7px}
+      .cc-red-form-row button{flex:1;border:0;border-radius:7px;padding:8px;font:700 12px inherit;cursor:pointer}
+      .cc-red-send{background:#b3341d;color:#fff}
+      .cc-red-cancel{background:#eee6da;color:#5f5649}
+      .cc-compose{display:flex;gap:7px;align-items:flex-end;border-top:1px solid #ddd7cb;padding-top:9px}
+      .cc-compose textarea{flex:1;min-height:38px;max-height:90px;resize:none;border:1px solid #c9c1b3;border-radius:9px;padding:9px 10px;font:inherit;background:#fff;color:#2f2b26}
+      .cc-compose button{border:0;border-radius:9px;padding:9px 12px;font:700 12px inherit;cursor:pointer;background:#2f2b26;color:#fffdf6}
+      .cc-compose .cc-red-open{background:#fff;border:1px solid #c9c1b3;color:#8f4a2c;font-size:16px;padding:8px 10px}
+      .cc-empty{text-align:center;color:#8a8274;font-size:12px;line-height:1.7;padding:26px 12px}
+      .cc-status{font-size:10px;color:#8a8274;padding:2px 2px 0}
+      .cc-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:2147483001;background:#2f2b26;color:#fffdf6;padding:9px 14px;border-radius:9px;font:600 12px/1.5 "Segoe UI","PingFang SC",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:80vw;text-align:center}
+      .cc-toast[hidden]{display:none}
+      @media (max-width:560px){
+        #ccFab{right:12px;bottom:14px;padding:10px 13px}
+        #ccPanel{right:8px;bottom:64px;width:calc(100vw - 16px);height:calc(100vh - 84px);border-radius:13px}
+      }
     </style>
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
@@ -5417,5 +5496,731 @@
             window.addEventListener('focus', refresh);
         })();
     </script>
+<!-- 猫球聊天 -->
+<div id="ccToast" class="cc-toast" hidden></div>
+<button id="ccFab" type="button" aria-label="打开猫球聊天">💬 聊天<span class="cc-fab-badge" id="ccFabBadge" hidden>0</span></button>
+<section id="ccPanel" hidden aria-label="猫球聊天面板">
+  <div class="cc-head">
+    <h3>🐾 猫球聊天</h3>
+    <button type="button" id="ccClose" aria-label="关闭">×</button>
+  </div>
+
+  <div class="cc-home" id="ccHome">
+    <div class="cc-code-card">
+      <div class="cc-code-line">
+        <span>我的猫球号</span>
+        <b class="cc-code" id="ccMyCode">----</b>
+        <button class="cc-mini" type="button" id="ccCopyCode">复制</button>
+      </div>
+      <div class="cc-add">
+        <input id="ccFriendCode" maxlength="24" autocomplete="off" placeholder="输入对方猫球号，如 CB-ABCDEF">
+        <button type="button" id="ccAddFriend">加好友</button>
+      </div>
+      <div class="cc-sync-row">
+        <button type="button" id="ccSyncNow">立即同步</button>
+        <label><input type="checkbox" id="ccAutoSync" checked> 每 60 秒自动同步</label>
+        <span id="ccLastSync">尚未同步</span>
+      </div>
+    </div>
+    <div class="cc-requests" id="ccRequests" hidden></div>
+    <div class="cc-section-title"><span>好友</span><span id="ccOnlineCount">0 人在线</span></div>
+    <div class="cc-friends" id="ccFriends"></div>
+    <div class="cc-status" id="ccStatus">正在连接聊天服务…</div>
+  </div>
+
+  <div class="cc-chat" id="ccChatView" hidden>
+    <div class="cc-chat-head">
+      <button type="button" id="ccBack" aria-label="返回">‹</button>
+      <div class="cc-chat-title"><strong id="ccChatName">好友</strong><small id="ccChatSub">离线</small></div>
+      <button type="button" id="ccChatSync" class="cc-chat-sync">同步</button>
+    </div>
+    <div class="cc-msgs" id="ccMsgs"></div>
+    <div id="ccRedForm" class="cc-red-form" hidden>
+      <h4>🧧 发积分红包给 <span id="ccRedTo">好友</span></h4>
+      <input id="ccRedAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="积分数量，例如 20">
+      <input id="ccRedGreet" maxlength="40" autocomplete="off" placeholder="红包留言（选填）">
+      <div class="cc-red-form-row">
+        <button class="cc-red-cancel" type="button" id="ccRedCancel">取消</button>
+        <button class="cc-red-send" type="button" id="ccRedSend">塞进红包</button>
+      </div>
+    </div>
+    <div class="cc-compose">
+      <textarea id="ccInput" rows="1" maxlength="500" placeholder="发条消息…"></textarea>
+      <button type="button" class="cc-red-open" id="ccRedOpen" title="发积分红包">🧧</button>
+      <button type="button" id="ccSend">发送</button>
+    </div>
+  </div>
+</section>
+<script>
+/* CHAT_SCRIPT_START */
+(function () {
+  'use strict';
+  const STATE_KEY = 'catball_chat_state_v1';
+  const AUTO_KEY = 'catball_chat_auto_sync_v1';
+  const SB_URL = 'https://rnrppmyrvauogudyjekq.supabase.co';
+  const SB_KEY = 'sb_publishable_E3lIVbflOH-XoaAlEYtjjA_IYRRmGYT';
+  const MAIL_PREFIX = 'catball-chat-inbox-v2-syc111syc-';
+  const MAX_MESSAGES = 160;
+  const MAX_OUTBOX = 300;
+  const SYNC_INTERVAL = 60000;
+  const SYNC_JOIN_WAIT = 1100;
+  const SYNC_RECEIVE_WAIT = 2600;
+  const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  const $ = id => document.getElementById(id);
+  const fab = $('ccFab'), panel = $('ccPanel'), home = $('ccHome'), chatView = $('ccChatView');
+  const friendsEl = $('ccFriends'), requestsEl = $('ccRequests'), msgsEl = $('ccMsgs');
+  const inputEl = $('ccInput'), sendBtn = $('ccSend'), statusEl = $('ccStatus');
+  const badgeEl = $('ccFabBadge'), toastEl = $('ccToast');
+
+  let state = loadState();
+  let activeFriend = null;
+  let unread = {};
+  let client = null;
+  let clientPromise = null;
+  let channels = {};
+  let syncBusy = false;
+  let autoTimer = null;
+  let syncDebounce = null;
+  let toastTimer = 0;
+
+  function makeId(len) {
+    let out = '';
+    for (let i = 0; i < len; i++) out += ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)];
+    return out;
+  }
+
+  function defaultState() {
+    return {
+      id: 'CB-' + makeId(6), name: '猫球玩家',
+      friends: [], messages: {}, requests: [], outbox: [], lastSync: 0
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+      if (raw && typeof raw.id === 'string' && /^CB-[A-Z0-9]{4,10}$/.test(raw.id)) {
+        raw.friends = Array.isArray(raw.friends) ? raw.friends : [];
+        raw.messages = raw.messages && typeof raw.messages === 'object' ? raw.messages : {};
+        raw.requests = Array.isArray(raw.requests) ? raw.requests : [];
+        raw.outbox = Array.isArray(raw.outbox) ? raw.outbox : [];
+        raw.lastSync = Number.isFinite(raw.lastSync) ? raw.lastSync : 0;
+        return raw;
+      }
+    } catch (error) { /* ignore */ }
+    const next = defaultState();
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(next)); } catch (error) {}
+    return next;
+  }
+
+  function save() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (error) {}
+  }
+
+  function petName() {
+    try { return (localStorage.getItem('catball_pet_name_v1') || '猫球玩家').slice(0, 20); }
+    catch (error) { return '猫球玩家'; }
+  }
+
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+  }
+
+  function normalizeCode(value) {
+    return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^CB/, '');
+  }
+
+  function fullCode(raw) {
+    const code = normalizeCode(raw);
+    return code.length >= 4 ? 'CB-' + code.slice(0, 6) : '';
+  }
+
+  function hasLogin() {
+    try {
+      const acc = window.CatballAccount;
+      if (!acc) return false;
+      if (typeof acc.hasSession === 'function') return Boolean(acc.hasSession());
+      if (typeof acc.isLoggedIn === 'function') return Boolean(acc.isLoggedIn());
+    } catch (error) { return false; }
+    return false;
+  }
+
+  async function requireLogin() {
+    if (hasLogin()) return true;
+    const acc = window.CatballAccount;
+    if (!acc || typeof acc.ensureLogin !== 'function') {
+      toast('账号系统尚未加载，请稍后再试');
+      return false;
+    }
+    try {
+      const ok = await acc.ensureLogin('登录猫球账户后，才能加好友、聊天和发积分红包喵~');
+      return Boolean(ok) || hasLogin();
+    } catch (error) {
+      toast('登录失败或已取消');
+      return false;
+    }
+  }
+
+  function getEconomy() {
+    try {
+      if (typeof readEconomy === 'function') return readEconomy();
+      const raw = JSON.parse(localStorage.getItem('catball_economy_v1') || '{}');
+      return {
+        points: Number.isSafeInteger(raw.points) && raw.points >= 0 ? raw.points : 0,
+        inventory: raw.inventory || {}
+      };
+    } catch (error) { return { points: 0, inventory: {} }; }
+  }
+
+  function setEconomy(points, inventory) {
+    if (typeof persistEconomy === 'function') return Boolean(persistEconomy(points, inventory));
+    if (!Number.isSafeInteger(points) || points < 0) return false;
+    localStorage.setItem('catball_economy_v1', JSON.stringify({ points, inventory }));
+    window.dispatchEvent(new Event('catball:account-state'));
+    return true;
+  }
+
+  function timeText(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const now = new Date();
+    const hm = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (d.toDateString() === now.toDateString()) return hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+
+  function lastPreview(friend) {
+    const list = state.messages[friend.id] || [];
+    const last = list[list.length - 1];
+    if (!last) return '还没有聊过，打个招呼吧';
+    if (last.kind === 'red') return '[积分红包] ' + (last.text || '恭喜发财');
+    return (last.from === state.id ? '我：' : '') + (last.text || '');
+  }
+
+  function totalUnread() {
+    return Object.values(unread).reduce((sum, n) => sum + n, 0);
+  }
+
+  function updateBadge() {
+    const n = totalUnread();
+    badgeEl.hidden = n <= 0;
+    badgeEl.textContent = n > 99 ? '99+' : String(n);
+  }
+
+  function pendingCount() {
+    return state.outbox.length;
+  }
+
+  function renderSyncLabel() {
+    $('ccLastSync').textContent = state.lastSync ? ('上次 ' + timeText(state.lastSync)) : '尚未同步';
+    $('ccOnlineCount').textContent = pendingCount() ? (pendingCount() + ' 条待确认') : '全部已确认';
+  }
+
+  function renderHome() {
+    $('ccMyCode').textContent = state.id;
+    renderSyncLabel();
+    requestsEl.hidden = state.requests.length === 0;
+    requestsEl.textContent = '';
+    state.requests.forEach(req => {
+      const row = document.createElement('div');
+      row.className = 'cc-request';
+      const span = document.createElement('span');
+      span.textContent = (req.name || '猫球用户') + ' 想加你为好友';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = '同意';
+      btn.addEventListener('click', () => acceptRequest(req));
+      row.appendChild(span); row.appendChild(btn); requestsEl.appendChild(row);
+    });
+
+    friendsEl.textContent = '';
+    if (!state.friends.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cc-empty';
+      empty.textContent = '还没有好友。把上面的猫球号发给朋友，或输入对方的猫球号添加。';
+      friendsEl.appendChild(empty);
+    }
+    state.friends.forEach(friend => {
+      const row = document.createElement('div');
+      row.className = 'cc-friend';
+      const avatar = document.createElement('div');
+      avatar.className = 'cc-avatar'; avatar.textContent = (friend.name || '猫').slice(0, 1);
+      const main = document.createElement('div'); main.className = 'cc-friend-main';
+      const name = document.createElement('div'); name.className = 'cc-friend-name'; name.textContent = friend.name || friend.id;
+      const sub = document.createElement('div'); sub.className = 'cc-friend-sub'; sub.textContent = lastPreview(friend);
+      main.appendChild(name); main.appendChild(sub);
+      const recent = friend.lastSeen && Date.now() - friend.lastSeen < 5 * 60 * 1000;
+      const dot = document.createElement('span'); dot.className = 'cc-online-dot' + (recent ? ' on' : '');
+      const un = document.createElement('span'); un.className = 'cc-unread'; un.hidden = !unread[friend.id]; un.textContent = unread[friend.id] || 0;
+      row.appendChild(avatar); row.appendChild(main); row.appendChild(dot); row.appendChild(un);
+      row.addEventListener('click', () => openChat(friend.id));
+      friendsEl.appendChild(row);
+    });
+    updateBadge();
+  }
+
+  function friendById(id) {
+    return state.friends.find(item => item.id === id) || null;
+  }
+
+  function openChat(id) {
+    const friend = friendById(id);
+    if (!friend) return;
+    activeFriend = id;
+    unread[id] = 0;
+    home.hidden = true; chatView.hidden = false;
+    $('ccChatName').textContent = friend.name || friend.id;
+    $('ccChatSub').textContent = '手动同步聊天 · 点“立即同步”收发';
+    $('ccRedTo').textContent = friend.name || friend.id;
+    renderChat();
+    renderHome();
+    setTimeout(() => inputEl.focus(), 60);
+  }
+
+  function closeChat() {
+    activeFriend = null;
+    chatView.hidden = true; home.hidden = false;
+    renderHome();
+  }
+
+  function renderChat() {
+    if (!activeFriend) return;
+    msgsEl.textContent = '';
+    const list = state.messages[activeFriend] || [];
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cc-empty';
+      empty.textContent = '还没有消息，先发一句“喵”吧。发完记得让对方也点一下“立即同步”。';
+      msgsEl.appendChild(empty);
+      return;
+    }
+    list.forEach(msg => msgsEl.appendChild(renderMessage(msg)));
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  function renderMessage(msg) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cc-msg' + (msg.from === state.id ? ' mine' : '');
+    if (msg.kind === 'red') {
+      wrap.classList.add('cc-red');
+      const title = document.createElement('div'); title.className = 'cc-red-title'; title.textContent = '🧧 积分红包';
+      const greet = document.createElement('div'); greet.className = 'cc-red-greet'; greet.textContent = msg.text || '恭喜发财，大吉大利';
+      const amount = document.createElement('div'); amount.className = 'cc-red-amount';
+      const stateLine = document.createElement('div'); stateLine.className = 'cc-red-state';
+      if (msg.failed) {
+        amount.textContent = '发送失败';
+        stateLine.textContent = '积分已退回';
+      } else {
+        amount.textContent = (msg.amount || 0) + ' 积分';
+        if (msg.to === state.id && !msg.claimed) {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.textContent = '领取红包';
+          btn.addEventListener('click', () => claimRedPacket(msg));
+          stateLine.textContent = '领取后积分直接进账户';
+          wrap.appendChild(title); wrap.appendChild(greet); wrap.appendChild(amount); wrap.appendChild(btn);
+          wrap.appendChild(stateLine); return wrap;
+        }
+        if (msg.claimed) stateLine.textContent = '已被领取';
+        else if (msg.from === state.id && !msg.delivered) stateLine.textContent = '等待同步送达，对方同步后领取';
+        else stateLine.textContent = '等待对方领取';
+      }
+      wrap.appendChild(title); wrap.appendChild(greet); wrap.appendChild(amount); wrap.appendChild(stateLine);
+      return wrap;
+    }
+    const text = document.createElement('div'); text.textContent = msg.text || '';
+    const meta = document.createElement('div'); meta.className = 'cc-msg-meta';
+    meta.textContent = timeText(msg.at) + (msg.from === state.id && !msg.delivered ? ' · 待同步送达' : '');
+    wrap.appendChild(text); wrap.appendChild(meta);
+    return wrap;
+  }
+
+  function appendMessage(friendId, msg) {
+    const list = state.messages[friendId] || (state.messages[friendId] = []);
+    if (list.some(item => item.id === msg.id)) return false;
+    list.push(msg);
+    while (list.length > MAX_MESSAGES) list.shift();
+    save();
+    return true;
+  }
+
+  function queueMail(kind, to, payload, id) {
+    const mailId = id || makeId(14);
+    if (state.outbox.some(item => item.id === mailId)) return;
+    state.outbox.push({ id: mailId, from: state.id, to: to, kind: kind, payload: payload, at: Date.now() });
+    while (state.outbox.length > MAX_OUTBOX) state.outbox.shift();
+    save();
+  }
+
+  function ackMail(item) {
+    const ch = channels[item.from];
+    if (!ch) return;
+    ch.send({
+      type: 'broadcast', event: 'ack',
+      payload: { from: state.id, to: item.from, ids: [item.id] }
+    }).catch(() => {});
+  }
+
+  function scheduleSync(delay) {
+    clearTimeout(syncDebounce);
+    syncDebounce = setTimeout(() => { syncNow('自动'); }, delay == null ? 400 : delay);
+  }
+
+  function sendText() {
+    if (!activeFriend) return;
+    const text = inputEl.value.trim();
+    if (!text) return;
+    const friend = friendById(activeFriend);
+    if (!friend) return;
+    const msg = {
+      id: makeId(14), from: state.id, to: friend.id, name: state.name,
+      kind: 'text', text: text.slice(0, 500), at: Date.now(), delivered: false
+    };
+    inputEl.value = '';
+    appendMessage(friend.id, msg);
+    queueMail('chat', friend.id, msg, msg.id);
+    renderChat(); renderHome();
+    scheduleSync(300);
+  }
+
+  function openRedForm() {
+    if (!activeFriend) return;
+    $('ccRedAmount').value = '';
+    $('ccRedGreet').value = '';
+    $('ccRedForm').hidden = false;
+    $('ccRedAmount').focus();
+  }
+
+  function sendRedPacket() {
+    if (!activeFriend) return;
+    const friend = friendById(activeFriend);
+    if (!friend) return;
+    const amount = Number($('ccRedAmount').value);
+    if (!Number.isSafeInteger(amount) || amount <= 0) { toast('红包积分必须是正整数'); return; }
+    if (amount > 9999) { toast('单个红包最多 9999 积分'); return; }
+    const econ = getEconomy();
+    if (!Number.isSafeInteger(econ.points) || econ.points < amount) { toast('积分不足'); return; }
+    if (!setEconomy(econ.points - amount, econ.inventory)) { toast('扣除积分失败，请刷新后重试'); return; }
+    const greeting = $('ccRedGreet').value.trim().slice(0, 40) || '恭喜发财，大吉大利';
+    const msg = {
+      id: makeId(14), from: state.id, to: friend.id, name: state.name,
+      kind: 'red', text: greeting, amount, at: Date.now(), claimed: false, delivered: false
+    };
+    appendMessage(friend.id, msg);
+    queueMail('chat', friend.id, msg, msg.id);
+    $('ccRedForm').hidden = true;
+    renderChat(); renderHome();
+    toast('红包已放进发件箱，等对方同步后领取');
+    scheduleSync(300);
+  }
+
+  function claimRedPacket(msg) {
+    if (!msg || msg.to !== state.id || msg.claimed || msg.failed || !msg.amount) return;
+    const econ = getEconomy();
+    if (!Number.isSafeInteger(econ.points + msg.amount)) { toast('积分已达上限，无法领取'); return; }
+    if (!setEconomy(econ.points + msg.amount, econ.inventory)) { toast('领取失败，请稍后重试'); return; }
+    msg.claimed = true; msg.claimedBy = state.id; msg.claimedAt = Date.now();
+    save(); renderChat();
+    queueMail('red-claim', msg.from, { id: msg.id, by: state.id, at: Date.now(), to: msg.from });
+    toast('领取成功，+' + msg.amount + ' 积分');
+    scheduleSync(300);
+  }
+
+  function addFriend() {
+    if (!hasLogin()) { requireLogin(); return; }
+    const code = fullCode($('ccFriendCode').value);
+    if (!code) { toast('猫球号格式不对，例：CB-ABCDEF'); return; }
+    if (code === state.id) { toast('不能加自己为好友'); return; }
+    if (friendById(code)) { toast('你们已经是好友了'); return; }
+    const friend = { id: code, name: '猫球用户 ' + code.slice(3), at: Date.now() };
+    state.friends.push(friend);
+    save();
+    $('ccFriendCode').value = '';
+    renderHome();
+    queueMail('friend-request', code, { from: state.id, to: code, name: state.name });
+    toast('已添加好友，点同步后会把申请发过去');
+    scheduleSync(300);
+  }
+
+  function onFriendRequest(payload) {
+    if (!payload || payload.to !== state.id || payload.from === state.id) return;
+    if (friendById(payload.from) || state.requests.some(r => r.from === payload.from)) return;
+    state.requests.push({ from: payload.from, name: payload.name || '猫球用户', at: Date.now() });
+    const friend = friendById(payload.from);
+    if (friend) friend.lastSeen = Date.now();
+    save(); renderHome();
+    toast('收到新的好友申请');
+  }
+
+  function acceptRequest(req) {
+    if (!friendById(req.from)) {
+      state.friends.push({ id: req.from, name: req.name || ('猫球用户 ' + req.from.slice(3)), at: Date.now() });
+    }
+    state.requests = state.requests.filter(item => item.from !== req.from);
+    save(); renderHome();
+    queueMail('friend-accept', req.from, { from: state.id, to: req.from, name: state.name });
+    toast('已同意好友申请');
+    scheduleSync(300);
+  }
+
+  function onFriendAccept(payload) {
+    if (!payload || payload.to !== state.id) return;
+    const friend = friendById(payload.from);
+    if (friend && payload.name) { friend.name = payload.name; friend.lastSeen = Date.now(); save(); renderHome(); }
+    if (activeFriend === payload.from) $('ccChatName').textContent = friend ? friend.name : payload.name;
+    toast('对方已同意你的好友申请');
+  }
+
+  function onIncoming(payload) {
+    if (!payload || !payload.id || !payload.from || !payload.to) return;
+    if (payload.to !== state.id) return;
+    let friend = friendById(payload.from);
+    if (!friend) {
+      friend = { id: payload.from, name: payload.name || ('猫球用户 ' + payload.from.slice(3)), at: Date.now() };
+      state.friends.push(friend);
+    }
+    friend.lastSeen = Date.now();
+    const isNew = appendMessage(payload.from, payload);
+    if (!isNew) return;
+    if (activeFriend === payload.from) { renderChat(); renderHome(); }
+    else { unread[payload.from] = (unread[payload.from] || 0) + 1; renderHome(); }
+  }
+
+  function onClaim(payload) {
+    if (!payload || !payload.id || payload.to !== state.id) return;
+    const senderList = state.messages[payload.from] || [];
+    let msg = senderList.find(item => item.id === payload.id);
+    if (!msg) {
+      Object.keys(state.messages).some(id => {
+        msg = (state.messages[id] || []).find(item => item.id === payload.id && item.from === state.id);
+        return Boolean(msg);
+      });
+    }
+    if (msg && msg.from === state.id) {
+      msg.claimed = true; msg.claimedBy = payload.by; msg.claimedAt = payload.at || Date.now();
+      msg.delivered = true;
+      save();
+      if (activeFriend) renderChat();
+      renderHome();
+    }
+  }
+
+  function onAck(payload) {
+    if (!payload || payload.to !== state.id || !Array.isArray(payload.ids)) return;
+    const ids = new Set(payload.ids);
+    state.outbox = state.outbox.filter(item => !ids.has(item.id));
+    Object.keys(state.messages).forEach(friendId => {
+      (state.messages[friendId] || []).forEach(msg => {
+        if (ids.has(msg.id)) msg.delivered = true;
+      });
+    });
+    save();
+    if (panel.hidden === false) { renderHome(); if (activeFriend) renderChat(); }
+  }
+
+  function onMail(item) {
+    if (!item || item.to !== state.id || !item.from) return;
+    if (item.kind === 'chat') onIncoming(item.payload);
+    else if (item.kind === 'friend-request') onFriendRequest(item.payload);
+    else if (item.kind === 'friend-accept') onFriendAccept(item.payload);
+    else if (item.kind === 'red-claim') onClaim(item.payload);
+    ackMail(item);
+  }
+
+  function channelFor(inboxId) {
+    if (!client || !inboxId) return null;
+    if (channels[inboxId]) return channels[inboxId];
+    const ch = client.channel(MAIL_PREFIX + inboxId, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'mail' }, ctx => onMail(ctx && ctx.payload));
+    ch.on('broadcast', { event: 'ack' }, ctx => onAck(ctx && ctx.payload));
+    ch.subscribe(() => {});
+    channels[inboxId] = ch;
+    return ch;
+  }
+
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function ensureClientReady() {
+    if (client) return client;
+    if (!clientPromise) {
+      clientPromise = (async () => {
+        if (!window.supabase) await loadSdk();
+        client = window.supabase.createClient(SB_URL, SB_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+        return client;
+      })().catch(error => { clientPromise = null; throw error; });
+    }
+    return clientPromise;
+  }
+
+  function loadSdk() {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-catball-chat-sdk]');
+      if (existing) {
+        if (window.supabase) { resolve(); return; }
+        existing.addEventListener('load', () => resolve());
+        existing.addEventListener('error', reject);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+      script.async = true;
+      script.dataset.catballChatSdk = '1';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Supabase SDK 加载失败'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function flushOutbox() {
+    let sent = 0;
+    for (const item of state.outbox.slice()) {
+      const ch = channels[item.to];
+      if (!ch) continue;
+      try {
+        await ch.send({ type: 'broadcast', event: 'mail', payload: item });
+        sent++;
+      } catch (error) { /* 留在发件箱，下次同步再发 */ }
+    }
+    return sent;
+  }
+
+  async function cleanupChannels() {
+    const list = Object.values(channels);
+    channels = {};
+    for (const ch of list) {
+      try { await client.removeChannel(ch); } catch (error) {}
+    }
+  }
+
+  async function syncNow(source) {
+    if (syncBusy || !hasLogin()) return;
+    if (!state.friends.length && !state.outbox.length) {
+      toast('还没有好友可以同步');
+      return;
+    }
+    syncBusy = true;
+    $('ccSyncNow').disabled = true;
+    $('ccChatSync').disabled = true;
+    statusEl.textContent = '正在同步收发件箱…';
+    try {
+      await ensureClientReady();
+      const targets = new Set([state.id]);
+      state.friends.forEach(friend => targets.add(friend.id));
+      state.outbox.forEach(item => targets.add(item.to));
+      targets.forEach(id => channelFor(id));
+      await delay(SYNC_JOIN_WAIT);
+      await flushOutbox();
+      await delay(SYNC_RECEIVE_WAIT);
+      state.lastSync = Date.now();
+      save();
+      const pending = pendingCount();
+      statusEl.textContent = pending
+        ? ('同步完成，还有 ' + pending + ' 条等对方确认；双方在相近时间同步才会送达。')
+        : '同步完成，所有消息都已确认。';
+      if (source !== '自动') toast(pending ? '同步完成，部分消息仍在发件箱' : '同步完成');
+    } catch (error) {
+      statusEl.textContent = '同步失败，消息仍留在本机发件箱，稍后再试。';
+      console.warn('猫球聊天同步失败：', error);
+    } finally {
+      await cleanupChannels();
+      syncBusy = false;
+      $('ccSyncNow').disabled = false;
+      $('ccChatSync').disabled = false;
+      if (!panel.hidden) renderHome();
+    }
+  }
+
+  async function openPanel() {
+    const ok = await requireLogin();
+    if (!ok) return;
+    state.name = petName();
+    save();
+    panel.hidden = false;
+    renderHome();
+    statusEl.textContent = '手动同步模式：点“立即同步”收发消息。';
+    applyAutoSync();
+    syncNow('打开');
+  }
+
+  function closePanel() {
+    panel.hidden = true;
+    closeChat();
+    $('ccRedForm').hidden = true;
+    stopAutoSync();
+  }
+
+  function autoEnabled() {
+    try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch (error) { return true; }
+  }
+
+  function stopAutoSync() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  }
+
+  function applyAutoSync() {
+    stopAutoSync();
+    if (panel.hidden) return;
+    if (!autoEnabled()) return;
+    autoTimer = setInterval(() => {
+      if (!panel.hidden && !syncBusy) syncNow('自动');
+    }, SYNC_INTERVAL);
+  }
+
+  fab.addEventListener('click', openPanel);
+  $('ccClose').addEventListener('click', closePanel);
+  $('ccBack').addEventListener('click', closeChat);
+  $('ccCopyCode').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(state.id);
+      toast('猫球号已复制');
+    } catch (error) { toast('复制失败，请手动长按选择'); }
+  });
+  $('ccAddFriend').addEventListener('click', addFriend);
+  $('ccFriendCode').addEventListener('keydown', event => { if (event.key === 'Enter') addFriend(); });
+  sendBtn.addEventListener('click', sendText);
+  inputEl.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendText(); }
+  });
+  $('ccRedOpen').addEventListener('click', openRedForm);
+  $('ccRedCancel').addEventListener('click', () => { $('ccRedForm').hidden = true; });
+  $('ccRedSend').addEventListener('click', sendRedPacket);
+  $('ccSyncNow').addEventListener('click', () => syncNow('手动'));
+  $('ccChatSync').addEventListener('click', () => syncNow('手动'));
+  $('ccAutoSync').checked = autoEnabled();
+  $('ccAutoSync').addEventListener('change', () => {
+    try { localStorage.setItem(AUTO_KEY, $('ccAutoSync').checked ? '1' : '0'); } catch (error) {}
+    applyAutoSync();
+    toast($('ccAutoSync').checked ? '已开启每 60 秒自动同步' : '已关闭自动同步');
+  });
+
+  window.addEventListener('catball:account-state', () => {
+    if (hasLogin()) {
+      if (!panel.hidden) applyAutoSync();
+    } else if (!panel.hidden) {
+      closePanel();
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === STATE_KEY) {
+      state = loadState();
+      if (!panel.hidden) { renderHome(); if (activeFriend) renderChat(); }
+    }
+  });
+
+  state.name = petName();
+  save();
+  renderHome();
+  $('ccAutoSync').checked = autoEnabled();
+})();
+
+/* CHAT_SCRIPT_END */
+</script>
+
 </body>
 </html>
