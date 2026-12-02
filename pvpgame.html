@@ -5397,8 +5397,8 @@
       G.time += dt;
       G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // AI（离线的红方）每 1.2 秒 1 点；玩家与联机对战双方每 1.5 秒 1 点
-        const regenSeconds = (!isOnline() && team === 1) ? 1.2 : 1.5;
+        // AI 与玩家统一每 1.5 秒恢复 1 点能量
+        const regenSeconds = 1.5;
         G.energy[team] = Math.min(MAX_ENERGY, G.energy[team] + dt / regenSeconds);
         CARD_ORDER.forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
