@@ -4383,7 +4383,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
@@ -4413,7 +4413,8 @@
       tornado:    { name: "龙卷风扇", cost: 5, cooldown: 16, type: "building", icon: "tornado", hp: 480, radius: 28, duration: 18, tornadoRadius: 115, boostRadius: 145, bulletSpeed: 1.45, bulletDamage: 1.25, knockDistance: 120, kind: "tornado" },
       jetcat:     { name: "喷气背包猫球", cost: 3, cooldown: 6, type: "unit", icon: "jetcat", sprite: "cat", hp: 230, damage: 52, interval: 1.5, range: 190, speed: 70, radius: 15, ranged: true, kind: "jetcat", flying: true, jetcat: true },
       slime:      { name: "史莱姆猫球", cost: 7, cooldown: 18, type: "unit", icon: "slime", sprite: "cat", hp: 620, damage: 72, interval: 1.6, range: 175, speed: 54, radius: 19, ranged: true, kind: "slime", slime: true, slimeTier: 3 },
-      timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 }
+      timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 },
+      spike:      { name: "地刺", cost: 5, cooldown: 14, type: "building", icon: "spike", hp: 620, radius: 34, duration: 15, damage: 32, tickInterval: 0.55, spikeRadius: 62, kind: "spike", untargetable: true, invulnerable: true }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4430,6 +4431,7 @@
     const SVG_TORNADO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><rect x="10" y="16" width="44" height="34" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="2"/><circle cx="32" cy="33" r="13" fill="#fff" stroke="#475569" stroke-width="2"/><path d="M32 22c7 0 12 5 12 11s-5 11-12 11-12-5-12-11 5-11 12-11z" fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-dasharray="6 4"/><path d="M32 33l9-6M32 33l-8 7M32 33v10" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/><path d="M40 11c6 3 9 8 9 14 0 8-7 13-14 13" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 8c8 4 12 11 12 18 0 10-9 17-19 17" stroke="#7dd3fc" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M6 30c3-3 7-4 10-3M4 40c4-2 8-2 11 0" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round"/><text x="32" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#0369a1" font-family="sans-serif">龙卷风扇</text></svg>`;
     const SVG_SLIME = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfdf5"/><path d="M8 48c0-10 4-16 10-16 2-8 8-12 14-12s12 4 14 12c6 0 10 6 10 16 0 6-6 8-24 8S8 54 8 48z" fill="#6ee7b7" opacity=".8"/><path d="M17 22 13 9l11 7M47 22l4-13-11 7" fill="#a7f3d0" stroke="#047857" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="36" rx="16" ry="14" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M12 52c3 4 8 5 12 4M52 52c-3 4-8 5-12 4" stroke="#10b981" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#047857" font-family="sans-serif">史莱姆</text></svg>`;
     const SVG_TIMEMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M17 22 12 8l12 8M47 22l5-14-12 8" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#4c1d95" stroke-width="2" fill="none"/><circle cx="32" cy="26" r="10" fill="#fff" stroke="#6d28d9" stroke-width="2"/><path d="M32 20v6l5 3" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" fill="none"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">时间法师</text></svg>`;
+    const SVG_SPIKE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f8fafc"/><circle cx="32" cy="33" r="23" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><g fill="#94a3b8" stroke="#475569" stroke-width="1.6" stroke-linejoin="round"><path d="M32 4l5 9-10 0z"/><path d="M53 11l-1 10-8-5z"/><path d="M60 32l-9 5 0-10z"/><path d="M53 53l-9-1 5-8z"/><path d="M32 60l-5-9 10 0z"/><path d="M11 53l1-10 8 5z"/><path d="M4 32l9-5 0 10z"/><path d="M11 11l9 1-5 8z"/></g><circle cx="32" cy="33" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><circle cx="32" cy="33" r="5" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M32 19v6M32 47v-6M18 33h6M46 33h-6" stroke="#475569" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
     const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
@@ -4453,6 +4455,7 @@
       illusionist: SVG_ILLUSIONIST,
       collector: SVG_COLLECTOR,
       tornado: SVG_TORNADO,
+      spike: SVG_SPIKE,
       slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
       timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`,
       jetcat: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;top:0;width:36px;height:36px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:16px;height:20px;border-radius:5px;background:#64748b;box-shadow:inset -3px 0 0 #475569"></span><span style="position:absolute;right:3px;bottom:-4px;width:10px;height:8px;background:linear-gradient(#fbbf24,#ef4444);clip-path:polygon(50% 100%,0 0,100% 0)"></span></span>`,
@@ -4683,7 +4686,7 @@
     function aiRandomDeck() {
       const cores = ["tank", "flyingelephant", "elephantrider", "fourcat", "legion", "illusionist", "slime"];
       const defenders = ["cat", "grenadecat", "flamedog", "dog", "lightning", "ice", "minis", "mosquito"];
-      const utilities = ["arrows", "hospital", "doghouse", "timemage", "collector", "charm", "tornado"];
+      const utilities = ["arrows", "hospital", "doghouse", "timemage", "collector", "charm", "tornado", "spike"];
       const deck = [];
       const take = list => {
         const available = list.filter(id => !deck.includes(id));
@@ -4962,6 +4965,8 @@
         placeCollector(team, x, y);
       } else if (id === "tornado") {
         placeTornado(team, x, y);
+      } else if (id === "spike") {
+        placeSpike(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
       rotateHand(team, id);
@@ -5068,6 +5073,19 @@
       });
     }
 
+    function placeSpike(team, x, y) {
+      const def = CARD_DEFS.spike;
+      G.buildings.push({
+        type: "building", team, kind: "spike",
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
+        r: def.radius,
+        hp: def.hp, maxHp: def.hp,
+        duration: def.duration, tickCd: 0, spin: 0,
+        untargetable: true, invulnerable: true
+      });
+    }
+
     function spawnHospitalMosquito(team, building) {
       spawnUnit(team, CARD_DEFS.mosquito, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: 300 });
       const unit = G.units[G.units.length - 1];
@@ -5089,7 +5107,7 @@
     }
 
     function damage(target, amount) {
-      if (!target || target.hp <= 0) return;
+      if (!target || target.hp <= 0 || target.invulnerable) return;
       target.hp = Math.max(0, target.hp - amount);
       target.hitFlash = 0.12;
       if (amount > 0) triggerEnergyCollectors(target.x, target.y);
@@ -5273,7 +5291,7 @@
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
-      fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12
+      fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
@@ -5692,7 +5710,7 @@
       }
       if (!target) {
         for (const structure of G.towers.concat(G.buildings)) {
-          if (structure.team !== enemyTeam || structure.hp <= 0) continue;
+          if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
           const d = dist(unit, structure);
           if (d < best) { best = d; target = structure; }
         }
@@ -5732,7 +5750,7 @@
       }
       if (!target) {
         for (const s of G.towers.concat(G.buildings)) {
-          if (s.team !== enemyTeam || s.hp <= 0) continue;
+          if (s.team !== enemyTeam || s.hp <= 0 || s.untargetable) continue;
           const d = dist(unit, s);
           if (d < best) { best = d; target = s; }
         }
@@ -5783,7 +5801,7 @@
       let nearestStructure = null;
       let structureDist = Infinity;
       for (const structure of G.towers.concat(G.buildings)) {
-        if (structure.team !== enemyTeam || structure.hp <= 0) continue;
+        if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
         const distance = dist(unit, structure);
         if (distance < structureDist) { structureDist = distance; nearestStructure = structure; }
       }
@@ -5932,6 +5950,25 @@
         if (building.hp <= 0) continue;
         building.hitFlash = Math.max(0, (building.hitFlash || 0) - dt);
         building.duration -= dt;
+        if (building.kind === "spike") {
+          const def = CARD_DEFS.spike;
+          building.spin = (building.spin || 0) + dt * 1.2;
+          building.tickCd = (building.tickCd || 0) - dt;
+          if (building.tickCd <= 0) {
+            building.tickCd += def.tickInterval;
+            let hit = 0;
+            for (const unit of G.units) {
+              if (unit.dead || unit.team === building.team || unit.flying) continue;
+              if (dist(unit, building) > def.spikeRadius + unit.r * 0.7) continue;
+              damage(unit, def.damage);
+              hit++;
+            }
+            if (hit) {
+              addEffect("burst", { x: building.x, y: building.y, r: def.spikeRadius, life: 0.26, maxLife: 0.26, team: building.team });
+            }
+          }
+          continue;
+        }
         if (building.kind === "tornado") {
           building.spin = (building.spin || 0) + dt * 5;
           const def = CARD_DEFS.tornado;
@@ -6172,6 +6209,74 @@
 
     function drawBuilding(building) {
       const size = building.r * 2.4;
+      if (building.kind === "spike") {
+        const def = CARD_DEFS.spike;
+        const r = def.spikeRadius;
+        const spin = building.spin || 0;
+        ctx.save();
+        // 伤害范围
+        ctx.fillStyle = "rgba(148,163,184,.15)";
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(71,85,105,.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, r, spin, spin + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 外圈尖刺
+        const spikes = 14;
+        for (let i = 0; i < spikes; i++) {
+          const a = spin + i * Math.PI * 2 / spikes;
+          const base = r * 0.52;
+          const tip = r * 0.93;
+          const half = 0.09;
+          ctx.fillStyle = i % 2 ? "#94a3b8" : "#cbd5e1";
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(building.x + Math.cos(a - half) * base, building.y + Math.sin(a - half) * base);
+          ctx.lineTo(building.x + Math.cos(a) * tip, building.y + Math.sin(a) * tip);
+          ctx.lineTo(building.x + Math.cos(a + half) * base, building.y + Math.sin(a + half) * base);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        // 中央圆盘
+        ctx.fillStyle = "#64748b";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = TEAM_COLOR[building.team];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#334155";
+        ctx.font = "700 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("地刺", building.x, building.y + building.r + 20);
+        const ratio = Math.max(0, Math.min(1, building.duration / def.duration));
+        ctx.fillStyle = "rgba(100,116,139,.22)";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 25, building.r * 2, 4);
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 25, building.r * 2 * ratio, 4);
+        return;
+      }
       if (building.kind === "tornado") {
         const def = CARD_DEFS.tornado;
         const spin = building.spin || 0;
@@ -7207,7 +7312,7 @@
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
           Math.round(building.hp), building.maxHp, round1(building.duration || 0),
-          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : 0)), Math.round(building.blood || 0)
+          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : 0))), Math.round(building.blood || 0)
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
         p: G.projectiles
@@ -7270,8 +7375,9 @@
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
-        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : "doghouse")), blood: row[8] || 0,
-        bloodCap: row[7] ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0
+        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : "doghouse"))), blood: row[8] || 0,
+        bloodCap: row[7] === 1 ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0,
+        untargetable: row[7] === 4, invulnerable: row[7] === 4
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
       G.projectiles = (snapshot.p || []).map(row => ({
