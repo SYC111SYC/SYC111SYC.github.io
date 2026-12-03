@@ -1559,6 +1559,26 @@
       .cc-add{display:flex;gap:7px;margin-top:9px}
       .cc-add input{flex:1;min-width:0;border:1px solid #c9c1b3;border-radius:8px;padding:8px 9px;font:inherit;background:#fffdf9;color:#2f2b26}
       .cc-add button{border:0;border-radius:8px;background:#2f2b26;color:#fffdf6;padding:8px 11px;font:700 12px inherit;cursor:pointer;white-space:nowrap}
+      .cc-browse{width:100%;margin-top:7px;border:1px dashed #938b7d;border-radius:8px;background:#fffdf9;color:#4d473e;padding:8px 10px;font:700 12px inherit;cursor:pointer}
+      .cc-browse:hover{background:#f4efe4;border-color:#2f2b26}
+      .cc-user-layer{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:9px;background:rgba(47,43,38,.45)}
+      .cc-user-layer[hidden]{display:none}
+      .cc-user-card{width:100%;height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;border:2px solid #2f2b26;border-radius:12px;background:#f8f6f0}
+      .cc-user-head{display:flex;align-items:center;gap:8px;padding:10px 11px;background:#2f2b26;color:#fffdf6}
+      .cc-user-head strong{font-size:13px;flex:1}
+      .cc-user-head button{border:0;background:transparent;color:#fffdf6;font-size:18px;cursor:pointer;padding:0 2px}
+      .cc-user-tools{padding:9px 10px;display:flex;gap:7px;border-bottom:1px solid #ddd4c5}
+      .cc-user-tools input{flex:1;min-width:0;border:1px solid #c9c1b3;border-radius:8px;padding:8px 9px;font:inherit;background:#fff;color:#2f2b26}
+      .cc-user-tools button{border:1px solid #2f2b26;border-radius:8px;background:#fff;color:#2f2b26;padding:7px 9px;font:700 11px inherit;cursor:pointer}
+      .cc-user-list{flex:1;min-height:0;overflow:auto;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+      .cc-user-row{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid #ddd7cb;border-radius:10px;background:#fff}
+      .cc-user-row .cc-avatar{width:30px;height:30px;font-size:12px}
+      .cc-user-main{flex:1;min-width:0}
+      .cc-user-name{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .cc-user-sub{font-size:10px;color:#8a8274;margin-top:2px}
+      .cc-user-add{border:0;border-radius:7px;background:#2f2b26;color:#fff;padding:6px 9px;font:700 11px inherit;cursor:pointer;white-space:nowrap}
+      .cc-user-add:disabled{opacity:.55;cursor:default;background:#8e887d}
+      .cc-user-status{padding:7px 11px;border-top:1px solid #ddd4c5;color:#7a7265;font-size:10px;min-height:28px}
       .cc-sync-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px dashed #ddd4c5;flex-wrap:wrap}
       .cc-sync-row button{border:1px solid #2f2b26;border-radius:8px;background:#fff;color:#2f2b26;padding:6px 9px;font:700 11px inherit;cursor:pointer}
       .cc-sync-row button:disabled{opacity:.55;cursor:default}
@@ -5516,6 +5536,7 @@
         <input id="ccFriendCode" maxlength="24" autocomplete="off" placeholder="输入对方猫球号，如 CB-ABCDEF">
         <button type="button" id="ccAddFriend">加好友</button>
       </div>
+      <button type="button" class="cc-browse" id="ccBrowseUsers">🌐 浏览全服用户</button>
       <div class="cc-sync-row">
         <button type="button" id="ccSyncNow">立即同步</button>
         <label><input type="checkbox" id="ccAutoSync" checked> 每 60 秒自动同步</label>
@@ -5550,6 +5571,17 @@
       <button type="button" id="ccSend">发送</button>
     </div>
   </div>
+  <div class="cc-user-layer" id="ccUserLayer" hidden>
+    <div class="cc-user-card">
+      <div class="cc-user-head"><strong>全服用户</strong><button type="button" id="ccUserClose" aria-label="关闭">×</button></div>
+      <div class="cc-user-tools">
+        <input id="ccUserSearch" maxlength="20" autocomplete="off" placeholder="搜索昵称">
+        <button type="button" id="ccUserRefresh">刷新</button>
+      </div>
+      <div class="cc-user-list" id="ccUserList"></div>
+      <div class="cc-user-status" id="ccUserStatus">正在读取用户列表…</div>
+    </div>
+  </div>
 </section>
 <script>
 /* CHAT_SCRIPT_START */
@@ -5578,6 +5610,10 @@
   let syncDebounce = null;
   let toastTimer = 0;
   let profileReady = false;
+  let directoryUsers = [];
+  let directoryBusy = false;
+  let directorySeq = 0;
+  let directoryTimer = 0;
 
   function makeId(len) {
     let out = '';
@@ -5588,7 +5624,7 @@
   function defaultState() {
     return {
       id: 'CB-' + makeId(6), name: '猫球玩家',
-      friends: [], messages: {}, requests: [], outbox: [], cursor: 0, lastSync: 0
+      friends: [], messages: {}, requests: [], outgoing: [], outbox: [], cursor: 0, lastSync: 0, accountEmail: ''
     };
   }
 
@@ -5602,6 +5638,8 @@
         });
         raw.messages = raw.messages && typeof raw.messages === 'object' ? raw.messages : {};
         raw.requests = Array.isArray(raw.requests) ? raw.requests : [];
+        raw.outgoing = Array.isArray(raw.outgoing) ? raw.outgoing : [];
+        raw.accountEmail = typeof raw.accountEmail === 'string' ? raw.accountEmail : '';
         raw.outbox = Array.isArray(raw.outbox) ? raw.outbox : [];
         raw.outbox = raw.outbox.filter(item => item && item.kind !== 'red-claim');
         raw.cursor = Number.isSafeInteger(raw.cursor) && raw.cursor >= 0 ? raw.cursor : 0;
@@ -5636,7 +5674,7 @@
 
   function fullCode(raw) {
     const code = normalizeCode(raw);
-    return code.length >= 4 ? 'CB-' + code.slice(0, 6) : '';
+    return code.length >= 4 && code.length <= 10 ? 'CB-' + code : '';
   }
 
   function hasLogin() {
@@ -5777,7 +5815,7 @@
     if (!state.friends.length) {
       const empty = document.createElement('div');
       empty.className = 'cc-empty';
-      empty.textContent = '还没有好友。把上面的猫球号发给朋友，或输入对方的猫球号添加。';
+      empty.textContent = '还没有好友。点「浏览全服用户」选择对方提交申请，或输入猫球号加好友。';
       friendsEl.appendChild(empty);
     }
     state.friends.forEach(friend => {
@@ -5801,6 +5839,182 @@
 
   function friendById(id) {
     return state.friends.find(item => item.id === id) || null;
+  }
+
+  function outgoingTo(id) {
+    return state.outgoing.some(item => item && item.to === id);
+  }
+
+  function mergeFriend(profile, at) {
+    if (!profile || !profile.chatId || profile.chatId === state.id) return null;
+    let friend = friendById(profile.chatId);
+    let changed = false;
+    if (!friend) {
+      friend = { id: profile.chatId, name: profile.nickname || '新朋友', at: at || Date.now() };
+      state.friends.push(friend);
+      changed = true;
+    } else if (profile.nickname && friend.name !== profile.nickname) {
+      friend.name = profile.nickname;
+      changed = true;
+    }
+    if (changed) save();
+    return changed ? friend : null;
+  }
+
+  async function syncServerFriends() {
+    const token = requireToken();
+    const data = await callApi({
+      action: 'friends', token: token, chatId: state.id, nickname: state.name,
+      importIds: state.friends.map(friend => friend.id).slice(0, 100)
+    });
+    let changed = 0;
+    (data.friends || []).forEach(profile => {
+      if (!profile || !profile.chatId || profile.chatId === state.id) return;
+      if (mergeFriend(profile, profile.createdAt)) changed += 1;
+    });
+    const incoming = (data.requests || []).map(req => ({
+      from: req.from, name: req.name || '新朋友', at: req.at || Date.now()
+    })).filter(req => req.from && req.from !== state.id && !friendById(req.from));
+    const previousRequests = state.requests.slice();
+    state.requests = incoming;
+    if (incoming.length !== previousRequests.length) changed += 1;
+    state.outgoing = (data.outgoing || []).map(item => ({ to: item.to, at: item.at || Date.now() }))
+      .filter(item => item.to && item.to !== state.id && !friendById(item.to));
+    state.friendSyncAt = Date.now();
+    save();
+    if (changed) { renderHome(); if (activeFriend) renderChat(); }
+    return changed;
+  }
+
+  function setDirectoryStatus(text) {
+    $('ccUserStatus').textContent = text || '';
+  }
+
+  function renderUserDirectory() {
+    const listEl = $('ccUserList');
+    listEl.textContent = '';
+    if (directoryBusy) {
+      setDirectoryStatus('正在读取全服用户…');
+      return;
+    }
+    if (!directoryUsers.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cc-empty';
+      empty.style.padding = '12px 2px';
+      empty.textContent = '没有找到用户，换个昵称关键词试试。';
+      listEl.appendChild(empty);
+      setDirectoryStatus('共 0 位用户');
+      return;
+    }
+    directoryUsers.forEach(user => {
+      const row = document.createElement('div'); row.className = 'cc-user-row';
+      const avatar = document.createElement('div'); avatar.className = 'cc-avatar';
+      avatar.textContent = (user.nickname || '猫').slice(0, 1);
+      const main = document.createElement('div'); main.className = 'cc-user-main';
+      const name = document.createElement('div'); name.className = 'cc-user-name'; name.textContent = user.nickname || '猫球玩家';
+      const sub = document.createElement('div'); sub.className = 'cc-user-sub';
+      const isFriend = Boolean(friendById(user.chatId));
+      const isPending = outgoingTo(user.chatId);
+      sub.textContent = isFriend ? '已经是好友' : isPending ? '好友申请已提交' : '全服猫球用户';
+      main.appendChild(name); main.appendChild(sub);
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cc-user-add';
+      btn.textContent = isFriend ? '已添加' : isPending ? '已申请' : '加好友';
+      btn.disabled = isFriend || isPending;
+      btn.addEventListener('click', async () => {
+        btn.disabled = true; btn.textContent = '提交中…';
+        const ok = await requestFriend({ id: user.chatId, name: user.nickname });
+        if (!ok) { btn.disabled = false; btn.textContent = '加好友'; }
+        renderUserDirectory();
+      });
+      row.appendChild(avatar); row.appendChild(main); row.appendChild(btn);
+      listEl.appendChild(row);
+    });
+    setDirectoryStatus('共 ' + directoryUsers.length + ' 位用户');
+  }
+
+  async function loadUserDirectory(query) {
+    const seq = ++directorySeq;
+    directoryBusy = true;
+    renderUserDirectory();
+    try {
+      const data = await callApi({
+        action: 'users', token: requireToken(), chatId: state.id, nickname: state.name,
+        q: String(query || '').trim().slice(0, 20), limit: 200
+      });
+      if (seq !== directorySeq) return;
+      directoryUsers = (data.users || []).filter(user => user && user.chatId && user.chatId !== state.id);
+      directoryBusy = false;
+      renderUserDirectory();
+    } catch (error) {
+      if (seq !== directorySeq) return;
+      directoryBusy = false;
+      directoryUsers = [];
+      renderUserDirectory();
+      setDirectoryStatus('读取失败：' + (error.message || '全服用户接口不可用') + '（请确认新版 chat-api 已部署）');
+    }
+  }
+
+  async function openUserDirectory() {
+    if (!hasLogin()) {
+      const ok = await requireLogin();
+      if (!ok) return;
+    }
+    $('ccUserLayer').hidden = false;
+    $('ccUserSearch').value = '';
+    directoryUsers = [];
+    directoryBusy = true;
+    renderUserDirectory();
+    setTimeout(() => $('ccUserSearch').focus(), 50);
+    loadUserDirectory('');
+  }
+
+  function closeUserDirectory() {
+    $('ccUserLayer').hidden = true;
+    directorySeq += 1;
+    directoryBusy = false;
+  }
+
+  async function requestFriend(target) {
+    const code = fullCode(target && target.id);
+    const name = (target && target.name) || '新朋友';
+    if (!code) { toast('猫球号格式不对，例：CB-ABCDEF'); return false; }
+    if (code === state.id) { toast('不能加自己为好友'); return false; }
+    if (friendById(code)) { toast('你们已经是好友了'); return false; }
+    if (outgoingTo(code)) { toast('好友申请已经提交，等对方同意就好'); return false; }
+    if (!hasLogin()) {
+      const logged = await requireLogin();
+      if (!logged) return false;
+    }
+    try {
+      const data = await callApi({
+        action: 'friend_request', token: requireToken(), chatId: state.id, nickname: state.name, to: code
+      });
+      if (data.state === 'friends' && data.friend) {
+        mergeFriend(data.friend, Date.now());
+        state.outgoing = state.outgoing.filter(item => item.to !== code);
+        save(); renderHome();
+        toast('你们已经是好友了');
+        return true;
+      }
+      state.outgoing = state.outgoing.filter(item => item.to !== code);
+      state.outgoing.push({ to: code, name, at: Date.now() });
+      save(); renderHome();
+      toast('好友申请已提交，等对方同意喵~');
+      scheduleSync(900);
+      return true;
+    } catch (error) {
+      if (!/HTTP 404|未知|不支持|action/i.test(error.message || '')) {
+        toast(error.message || '好友申请提交失败');
+        return false;
+      }
+      // 旧版后端兜底：仍走消息发件箱，至少本机可用。
+      if (!friendById(code)) state.friends.push({ id: code, name: name, at: Date.now() });
+      save(); renderHome();
+      queueMail('friend-request', code, { from: state.id, to: code, name: state.name, at: Date.now() });
+      toast('好友申请已加入发件箱，正在存入数据库');
+      scheduleSync(900);
+      return true;
+    }
   }
 
   function openChat(id) {
@@ -5977,19 +6191,13 @@
     }
   }
 
-  function addFriend() {
-    if (!hasLogin()) { requireLogin(); return; }
+  async function addFriend() {
     const code = fullCode($('ccFriendCode').value);
     if (!code) { toast('猫球号格式不对，例：CB-ABCDEF'); return; }
     if (code === state.id) { toast('不能加自己为好友'); return; }
     if (friendById(code)) { toast('你们已经是好友了'); return; }
-    state.friends.push({ id: code, name: '新朋友', at: Date.now() });
-    save();
-    $('ccFriendCode').value = '';
-    renderHome();
-    queueMail('friend-request', code, { from: state.id, to: code, name: state.name, at: Date.now() });
-    toast('好友申请已加入发件箱，正在存入数据库');
-    scheduleSync(900);
+    const ok = await requestFriend({ id: code, name: '新朋友' });
+    if (ok) $('ccFriendCode').value = '';
   }
 
   function onFriendRequest(payload) {
@@ -6007,28 +6215,48 @@
     toast('收到新的好友申请');
   }
 
-  function acceptRequest(req) {
-    if (!friendById(req.from)) {
-      state.friends.push({ id: req.from, name: req.name || '新朋友', at: Date.now() });
-    } else {
-      const friend = friendById(req.from);
-      if (req.name && (!friend.name || friend.name === '新朋友')) friend.name = req.name;
+  async function acceptRequest(req) {
+    if (!req || !req.from) return;
+    if (!hasLogin()) {
+      const logged = await requireLogin();
+      if (!logged) return;
     }
+    let accepted = false;
+    try {
+      const data = await callApi({
+        action: 'friend_accept', token: requireToken(), chatId: state.id, nickname: state.name, fromId: req.from
+      });
+      mergeFriend(data.friend || { chatId: req.from, nickname: req.name }, Date.now());
+      accepted = true;
+    } catch (error) {
+      if (!/HTTP 404|未知|不支持|不存在|已经处理|action/i.test(error.message || '')) {
+        toast(error.message || '同意好友申请失败');
+        return;
+      }
+      // 旧版消息申请兜底：仍写入好友并回一条 friend_accept 消息。
+      if (!friendById(req.from)) {
+        state.friends.push({ id: req.from, name: req.name || '新朋友', at: Date.now() });
+      }
+      queueMail('friend-accept', req.from, { from: state.id, to: req.from, name: state.name, at: Date.now() });
+      accepted = true;
+    }
+    if (!accepted) return;
     state.requests = state.requests.filter(item => item.from !== req.from);
+    state.outgoing = state.outgoing.filter(item => item.to !== req.from);
     save(); renderHome();
-    queueMail('friend-accept', req.from, { from: state.id, to: req.from, name: state.name, at: Date.now() });
     toast('已同意好友申请');
     scheduleSync(900);
   }
 
   function onFriendAccept(payload) {
     if (!payload || payload.to !== state.id) return;
+    mergeFriend({ chatId: payload.from, nickname: payload.name || '新朋友' }, Date.now());
     const friend = friendById(payload.from);
-    if (friend && payload.name) {
-      friend.name = payload.name; friend.lastSeen = Date.now(); save(); renderHome();
-    }
+    if (friend) friend.lastSeen = Date.now();
+    state.outgoing = state.outgoing.filter(item => item.to !== payload.from);
+    save(); renderHome();
     if (activeFriend === payload.from) $('ccChatName').textContent = payload.name || (friend ? friendName(friend) : '新朋友');
-    toast('好友昵称已更新');
+    toast('已添加为好友');
   }
 
   function onIncoming(payload) {
@@ -6128,9 +6356,41 @@
     return token;
   }
 
+  function accountEmailFromToken() {
+    const token = getCatballToken();
+    if (!token) return '';
+    try {
+      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(part + '='.repeat((4 - part.length % 4) % 4));
+      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      const payload = JSON.parse(new TextDecoder().decode(bytes));
+      return String(payload.sub || payload.email || '').trim().toLowerCase();
+    } catch (error) { return ''; }
+  }
+
+  function adoptAccountState(email) {
+    if (!email) return;
+    if (state.accountEmail && state.accountEmail !== email) {
+      state.id = '';
+      state.friends = [];
+      state.messages = {};
+      state.requests = [];
+      state.outgoing = [];
+      state.outbox = [];
+      state.cursor = 0;
+      state.lastSync = 0;
+      unread = {};
+      activeFriend = null;
+    }
+    state.accountEmail = email;
+    save();
+  }
+
   async function ensureProfile() {
     if (profileReady) return;
     const token = requireToken();
+    const email = accountEmailFromToken();
+    adoptAccountState(email);
     const data = await callApi({
       action: 'profile', token: token, chatId: state.id, nickname: state.name
     });
@@ -6250,8 +6510,12 @@
     $('ccSyncNow').disabled = true;
     $('ccChatSync').disabled = true;
     statusEl.textContent = '正在与 chat-api 同步…';
+    let friendUpdates = 0;
+    let friendSyncFailed = false;
     try {
       await ensureProfile();
+      try { friendUpdates = await syncServerFriends(); }
+      catch (friendError) { friendSyncFailed = true; console.warn('好友列表同步失败：', friendError); }
       await lookupFriends();
       const pushed = await pushOutbox();
       const pulled = await pullAll();
@@ -6264,7 +6528,7 @@
         const pending = pendingCount();
         statusEl.textContent = pending
           ? ('已同步，仍有 ' + pending + ' 条在发件箱等重试。')
-          : ('同步完成，收到 ' + pulled + ' 条更新。');
+          : ('同步完成，收到 ' + pulled + ' 条消息' + (friendUpdates ? '，' + friendUpdates + ' 项好友变化' : '') + (friendSyncFailed ? '；好友列表未同步，请部署新版 chat-api' : '') + '。');
         if (source !== '自动') toast('同步完成');
       }
     } catch (error) {
@@ -6295,6 +6559,7 @@
   function closePanel() {
     panel.hidden = true;
     closeChat();
+    closeUserDirectory();
     $('ccRedForm').hidden = true;
     stopAutoSync();
   }
@@ -6327,6 +6592,14 @@
   });
   $('ccAddFriend').addEventListener('click', addFriend);
   $('ccFriendCode').addEventListener('keydown', event => { if (event.key === 'Enter') addFriend(); });
+  $('ccBrowseUsers').addEventListener('click', openUserDirectory);
+  $('ccUserClose').addEventListener('click', closeUserDirectory);
+  $('ccUserLayer').addEventListener('click', event => { if (event.target === $('ccUserLayer')) closeUserDirectory(); });
+  $('ccUserRefresh').addEventListener('click', () => loadUserDirectory($('ccUserSearch').value));
+  $('ccUserSearch').addEventListener('input', () => {
+    clearTimeout(directoryTimer);
+    directoryTimer = setTimeout(() => loadUserDirectory($('ccUserSearch').value), 320);
+  });
   sendBtn.addEventListener('click', sendText);
   inputEl.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendText(); }
