@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔方实验室 · 3×3 求解器</title>
+<style>
+  :root{
+    --ink:#181813;
+    --paper:#f0ede2;
+    --card:#fffdf5;
+    --line:#181813;
+    --lime:#c9ff63;
+    --mint:#8fe6c0;
+    --muted:#78766a;
+    --soft:#e8e3d4;
+    --shadow:8px 8px 0 rgba(24,24,19,.11);
+    --mono:"SFMono-Regular","Cascadia Mono","Roboto Mono","Noto Sans Mono",Consolas,monospace;
+    --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(circle at 14% 6%, rgba(201,255,99,.24), transparent 26rem),
+      radial-gradient(circle at 88% 20%, rgba(61,120,223,.10), transparent 28rem),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:-1; opacity:.35;
+    background-image:linear-gradient(rgba(24,24,19,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(24,24,19,.05) 1px,transparent 1px);
+    background-size:24px 24px;
+    mask-image:linear-gradient(to bottom,black,transparent 80%);
+  }
+  button{font:inherit;color:inherit}
+  button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:14px clamp(18px,3vw,40px);
+    background:rgba(240,237,226,.88);
+    backdrop-filter:blur(14px);
+    border-bottom:2px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{
+    width:50px;height:50px;border:2px solid var(--line);border-radius:12px;
+    background:var(--lime);display:grid;place-items:center;
+    font:800 16px/1 var(--mono);letter-spacing:-.08em;transform:rotate(-4deg);
+    box-shadow:4px 4px 0 var(--line);
+  }
+  .brand h1{margin:0;font-size:20px;letter-spacing:-.04em;line-height:1.1}
+  .brand p{margin:5px 0 0;color:var(--muted);font:700 10px/1 var(--mono);letter-spacing:.16em}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .engine-pill{
+    display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1.5px solid var(--line);
+    border-radius:999px;background:var(--card);font:700 11px/1 var(--mono);letter-spacing:.06em;white-space:nowrap;
+  }
+  .engine-pill i{width:7px;height:7px;border-radius:50%;background:#26b86d;box-shadow:0 0 0 3px rgba(38,184,109,.14)}
+  .ghost-btn{
+    border:1.5px solid var(--line);border-radius:999px;background:transparent;
+    padding:9px 13px;font-size:12px;font-weight:650;cursor:pointer
+  }
+  .ghost-btn:hover{background:var(--ink);color:var(--card)}
+  .app{
+    width:min(1440px,calc(100% - 36px));margin:24px auto 40px;
+    display:grid;grid-template-columns:minmax(0,1.18fr) minmax(376px,.82fr);gap:18px;align-items:start;
+  }
+  .stage-card,.panel{
+    background:var(--card);border:2px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);
+  }
+  .stage-card{overflow:hidden;position:relative}
+  .stage-head{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+    padding:20px 22px 14px;border-bottom:1.5px solid rgba(24,24,19,.14);
+  }
+  .eyebrow{font:700 10px/1 var(--mono);letter-spacing:.16em;color:var(--muted)}
+  .stage-head h2{margin:7px 0 0;font-size:clamp(22px,2.4vw,34px);line-height:1;letter-spacing:-.06em}
+  .view-tools{display:flex;gap:7px;align-items:center}
+  .mini-btn{
+    border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:8px 10px;
+    font:700 10px/1 var(--mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap;
+  }
+  .mini-btn[aria-pressed="true"]{background:var(--lime);box-shadow:2px 2px 0 var(--line)}
+  .canvas-wrap{position:relative;height:clamp(390px,47vw,600px);background:
+    radial-gradient(circle at 50% 44%,#fffef9 0%,#f7f3e6 56%,#ece7d8 100%);
+    overflow:hidden;cursor:grab;touch-action:none;
+  }
+  .canvas-wrap.dragging{cursor:grabbing}
+  #cubeCanvas{display:block;width:100%;height:100%}
+  .stage-tag{
+    position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:7px;
+    padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;background:rgba(255,253,245,.92);
+    font:700 9px/1 var(--mono);letter-spacing:.12em;pointer-events:none
+  }
+  .stage-tag b{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e8534a;box-shadow:0 0 0 3px rgba(232,83,74,.12)}
+  .move-badge{
+    position:absolute;top:14px;right:16px;min-width:112px;padding:9px 11px;border:1.5px solid var(--line);
+    border-radius:10px;background:var(--ink);color:var(--card);text-align:right;pointer-events:none;
+  }
+  .move-badge small{display:block;font:700 8px/1 var(--mono);letter-spacing:.12em;opacity:.62}
+  .move-badge strong{display:block;margin-top:4px;font:800 20px/1 var(--mono)}
+  .stage-tip{
+    position:absolute;left:16px;bottom:14px;padding:7px 10px;border-radius:8px;
+    background:rgba(255,253,245,.82);border:1px solid rgba(24,24,19,.2);
+    color:#5f5d54;font-size:11px;pointer-events:none
+  }
+  .playbar{
+    display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px;align-items:center;
+    padding:14px 16px;border-top:1.5px solid rgba(24,24,19,.14);
+  }
+  .step-btn{
+    width:36px;height:36px;border:1.5px solid var(--line);border-radius:9px;background:#fff;
+    font:700 15px/1 var(--mono);cursor:pointer
+  }
+  .step-btn:disabled{opacity:.3;cursor:not-allowed}
+  .play-btn{
+    min-width:126px;height:36px;border:1.5px solid var(--line);border-radius:9px;background:var(--lime);
+    font-size:12px;font-weight:750;cursor:pointer;box-shadow:2px 2px 0 var(--line)
+  }
+  .play-btn:disabled{background:var(--soft);box-shadow:none;opacity:.55;cursor:not-allowed}
+  .progress{display:flex;align-items:center;gap:10px;min-width:0}
+  .progress span{min-width:52px;font:700 10px/1 var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+  .progress-track{flex:1;height:8px;border:1.5px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+  .progress-fill{display:block;height:100%;width:0%;background:var(--ink);border-radius:999px;transition:width .2s ease}
+  .panel{padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 118px);overflow:auto}
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:#c9c4b5;border-radius:8px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border:1.5px solid var(--line);border-radius:12px;background:#ece8dc}
+  .tab{border:0;border-radius:8px;background:transparent;padding:9px 6px;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--ink);color:var(--card)}
+  .pane{display:block}
+  .pane[hidden]{display:none!important}
+  .pane-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 2px 9px}
+  .pane-title h3{margin:0;font-size:13px;letter-spacing:-.02em}
+  .pane-title span{color:var(--muted);font:700 9px/1 var(--mono);letter-spacing:.06em}
+  .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .color-btn{
+    display:flex;align-items:center;gap:7px;border:1.5px solid rgba(24,24,19,.22);border-radius:9px;
+    background:#fff;padding:7px;cursor:pointer;min-width:0;text-align:left
+  }
+  .color-btn[aria-pressed="true"]{border-color:var(--line);background:var(--lime);box-shadow:2px 2px 0 var(--line)}
+  .swatch{width:18px;height:18px;border:1.5px solid rgba(0,0,0,.5);border-radius:5px;flex:none}
+  .color-btn b{display:block;font-size:11px;line-height:1}
+  .color-btn small{display:block;margin-top:3px;font:700 8px/1 var(--mono);color:#67655b}
+  .color-btn[aria-pressed="true"] small{color:#35342d}
+  .net-shell{display:flex;justify-content:center;padding:5px 0 2px}
+  .net{
+    --cell:clamp(18px,1.55vw,23px);
+    display:grid;grid-template-columns:repeat(4,auto);gap:7px 8px;align-items:start;justify-content:center;
+  }
+  .net-slot{display:flex;flex-direction:column;gap:4px;align-items:center}
+  .net-slot[data-face="U"]{grid-column:2;grid-row:1}
+  .net-slot[data-face="L"]{grid-column:1;grid-row:2}
+  .net-slot[data-face="F"]{grid-column:2;grid-row:2}
+  .net-slot[data-face="R"]{grid-column:3;grid-row:2}
+  .net-slot[data-face="B"]{grid-column:4;grid-row:2}
+  .net-slot[data-face="D"]{grid-column:2;grid-row:3}
+  .face-tag{font:800 8px/1 var(--mono);letter-spacing:.12em;color:#656359;text-align:left;width:100%}
+  .face-grid{
+    display:grid;grid-template-columns:repeat(3,var(--cell));grid-template-rows:repeat(3,var(--cell));
+    gap:2px;padding:2px;border:1.5px solid var(--line);border-radius:9px;background:var(--line);
+    box-shadow:3px 3px 0 rgba(24,24,19,.12)
+  }
+  .sticker{
+    position:relative;border:0;border-radius:4px;padding:0;background:#fff;cursor:crosshair;
+    transition:transform .12s ease,filter .12s ease;touch-action:none;
+  }
+  .sticker:hover{transform:scale(.9);filter:brightness(1.08)}
+  .sticker.center{cursor:not-allowed}
+  .sticker.center::after{
+    content:attr(data-letter);position:absolute;inset:0;display:grid;place-items:center;
+    color:rgba(0,0,0,.48);font:800 8px/1 var(--mono);pointer-events:none
+  }
+  .net-legend{
+    display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:11px 0 2px;
+    color:var(--muted);font:600 9px/1.5 var(--mono)
+  }
+  .net-legend span{display:inline-flex;align-items:center;gap:4px}
+  .net-legend i{width:7px;height:7px;border-radius:2px;border:1px solid rgba(0,0,0,.35)}
+  .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .quick-btn{
+    border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:9px 8px;
+    font-size:11px;font-weight:700;cursor:pointer
+  }
+  .quick-btn:hover{background:var(--lime)}
+  .quick-btn.dark{background:var(--ink);color:var(--card)}
+  .quick-btn.dark:hover{background:#39392f}
+  .paste-box{display:flex;flex-direction:column;gap:9px}
+  .paste-box textarea{
+    width:100%;min-height:128px;resize:vertical;border:1.5px solid var(--line);border-radius:10px;
+    padding:11px;background:#fff;font:600 12px/1.6 var(--mono);letter-spacing:.05em;word-break:break-all
+  }
+  .paste-help{color:var(--muted);font-size:10px;line-height:1.6;margin:0}
+  .paste-status{min-height:14px;font:600 10px/1.4 var(--mono);color:#9a3f35}
+  .solve-block{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+  .solve-btn{
+    position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;border:2px solid var(--line);border-radius:12px;background:var(--ink);color:var(--card);
+    padding:14px 15px;cursor:pointer;box-shadow:4px 4px 0 rgba(24,24,19,.18);overflow:hidden
+  }
+  .solve-btn:hover{background:#292920}
+  .solve-btn:disabled{opacity:.6;cursor:wait}
+  .solve-btn strong{font-size:15px;letter-spacing:-.03em}
+  .solve-btn .arrow{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lime);color:var(--ink);font:800 14px/1 var(--mono)}
+  .solve-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:600 10px/1.5 var(--mono);min-height:15px}
+  .solve-meta .accent{color:#1f7a4e;font-weight:800}
+  .solution-box{
+    border:1.5px solid var(--line);border-radius:12px;background:#f7f4e9;padding:12px 12px 10px;
+  }
+  .solution-box[hidden]{display:none!important}
+  .solution-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  .solution-head h3{margin:0;font-size:12px;letter-spacing:-.02em}
+  .solution-head h3 span{color:var(--muted);font:700 9px/1 var(--mono);margin-left:5px}
+  .copy-btn{border:1px solid var(--line);border-radius:7px;background:#fff;padding:6px 8px;font:700 9px/1 var(--mono);cursor:pointer}
+  .move-list{display:flex;flex-wrap:wrap;gap:5px}
+  .move-chip{
+    position:relative;border:1.5px solid var(--line);border-radius:7px;background:#fff;padding:7px 8px;
+    font:800 12px/1 var(--mono);cursor:pointer;min-width:34px
+  }
+  .move-chip::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:3px;border-radius:2px;background:var(--fc)}
+  .move-chip.done{background:#e9e4d6;color:#8a887d}
+  .move-chip.next{background:var(--lime);box-shadow:2px 2px 0 var(--line)}
+  .move-chip:hover{transform:translateY(-1px)}
+  .solver-note{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,18px);opacity:0;z-index:80;
+    padding:10px 15px;border:1.5px solid var(--line);border-radius:999px;background:var(--ink);color:#fff;
+    font-size:12px;font-weight:650;pointer-events:none;transition:.22s ease;max-width:calc(100% - 32px);text-align:center
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal{
+    position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:rgba(24,24,19,.36);backdrop-filter:blur(3px)
+  }
+  .modal[hidden]{display:none!important}
+  .modal-card{
+    width:min(580px,100%);border:2px solid var(--line);border-radius:18px;background:var(--card);
+    box-shadow:10px 10px 0 rgba(24,24,19,.2);padding:22px
+  }
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+  .modal-head h2{margin:0;font-size:22px;letter-spacing:-.05em}
+  .modal-head button{border:1.5px solid var(--line);border-radius:50%;width:32px;height:32px;background:#fff;cursor:pointer;font:800 15px/1 var(--mono)}
+  .modal p{color:#565448;font-size:12px;line-height:1.75;margin:12px 0 0}
+  .modal ul{margin:10px 0 0;padding-left:18px;color:#565448;font-size:12px;line-height:1.8}
+  .modal code{font:700 11px/1 var(--mono);background:#eae5d7;padding:2px 5px;border-radius:4px}
+  .modal .accent-line{margin-top:15px;padding:10px 12px;border-left:3px solid var(--lime);background:#f3f0e5;font-size:11px;line-height:1.6;color:#4d4b41}
+  .footer-note{grid-column:1/-1;text-align:center;color:var(--muted);font:600 9px/1.6 var(--mono);padding-top:4px}
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr;width:min(720px,calc(100% - 24px))}
+    .panel{max-height:none;position:static}
+    .canvas-wrap{height:min(64vw,540px);min-height:380px}
+  }
+  @media (max-width:560px){
+    .topbar{padding:10px 12px}
+    .brand-mark{width:42px;height:42px;font-size:14px}
+    .brand h1{font-size:17px}
+    .brand p{font-size:8px}
+    .ghost-btn{padding:8px 10px;font-size:10px}
+    .engine-pill{display:none}
+    .app{width:calc(100% - 16px);margin:10px auto 26px;gap:10px}
+    .stage-card,.panel{border-radius:15px}
+    .stage-head{padding:14px 14px 11px}
+    .stage-head h2{font-size:23px}
+    .view-tools .mini-btn{display:none}
+    .canvas-wrap{height:390px;min-height:0}
+    .stage-tag{top:9px;left:9px;font-size:8px}
+    .move-badge{top:9px;right:9px;min-width:92px;padding:7px 9px}
+    .move-badge strong{font-size:16px}
+    .stage-tip{left:9px;bottom:9px;font-size:9px}
+    .playbar{grid-template-columns:36px minmax(0,1fr) 36px;gap:7px;padding:10px}
+    .play-btn{min-width:0;width:100%}
+    .progress{grid-column:1/-1;padding-top:2px}
+    .panel{padding:12px;gap:11px}
+    .palette{grid-template-columns:repeat(3,1fr);gap:5px}
+    .color-btn{padding:6px;gap:6px}
+    .color-btn b{font-size:10px}
+    .net{--cell:clamp(17px,5.1vw,20px);gap:5px 6px}
+    .move-chip{font-size:11px;min-width:30px;padding:6px 7px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">3×3</div>
+    <div>
+      <h1>魔方实验室</h1>
+      <p>RUBIK'S CUBE SOLVER</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="engine-pill" id="engineBadge"><i></i> KOCIEMBA READY</span>
+    <button class="ghost-btn" id="helpBtn" type="button">算法说明</button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="stage-card" aria-label="3D 魔方预览">
+    <div class="stage-head">
+      <div>
+        <span class="eyebrow">LIVE 3D / STATE PREVIEW</span>
+        <h2>当前魔方</h2>
+      </div>
+      <div class="view-tools">
+        <button class="mini-btn" id="autoSpinBtn" type="button" aria-pressed="true">自动旋转</button>
+        <button class="mini-btn" id="viewResetBtn" type="button">重置视角</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="cubeCanvas"></canvas>
+      <div class="stage-tag"><b></b> LIVE / 拖动旋转</div>
+      <div class="move-badge"><small id="badgeSmall">NEXT MOVE</small><strong id="badgeMove">—</strong></div>
+      <div class="stage-tip">拖动旋转 · 双击复位视角</div>
+    </div>
+    <div class="playbar">
+      <button class="step-btn" id="prevBtn" type="button" title="上一步">←</button>
+      <button class="play-btn" id="playBtn" type="button" disabled>▶ 播放解法</button>
+      <button class="step-btn" id="nextBtn" type="button" title="下一步">→</button>
+      <div class="progress">
+        <span id="stepLabel">0 / 0</span>
+        <div class="progress-track"><i class="progress-fill" id="progressFill"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="魔方状态输入与解法">
+    <div class="tabs" role="tablist">
+      <button class="tab active" id="tabEdit" type="button" role="tab" aria-selected="true">绘制状态</button>
+      <button class="tab" id="tabPaste" type="button" role="tab" aria-selected="false">粘贴 54 码</button>
+    </div>
+
+    <section class="pane" id="editPane">
+      <div class="pane-title"><h3>选择颜色，点击贴纸</h3><span>54 STICKERS</span></div>
+      <div class="palette" id="palette"></div>
+      <div class="net-shell">
+        <div class="net" id="net"></div>
+      </div>
+      <div class="net-legend" id="netLegend"></div>
+      <div class="quick-actions">
+        <button class="quick-btn" id="scrambleBtn" type="button">打乱示例</button>
+        <button class="quick-btn dark" id="resetBtn" type="button">恢复已复原</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pastePane" hidden>
+      <div class="pane-title"><h3>粘贴 54 位状态码</h3><span>FACE ORDER U R F D L B</span></div>
+      <div class="paste-box">
+        <textarea id="pasteInput" spellcheck="false" placeholder="UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"></textarea>
+        <p class="paste-help">
+          按 <code>U R F D L B</code> 顺序，每个面 9 格、从左到右逐行读取。支持字母
+          <code>U R F D L B</code>，也支持颜色码 <code>W Y G O B R</code>（白黄绿橙蓝红）。
+        </p>
+        <div class="paste-status" id="pasteStatus" role="status"></div>
+        <button class="quick-btn dark" id="importBtn" type="button">导入到 3D 魔方</button>
+      </div>
+    </section>
+
+    <div class="solve-block">
+      <button class="solve-btn" id="solveBtn" type="button">
+        <strong>计算解法</strong>
+        <span class="arrow">↗</span>
+      </button>
+      <div class="solve-meta" id="solveMeta"><span>等待输入</span><span>两阶段 / 近似最短</span></div>
+    </div>
+
+    <section class="solution-box" id="solutionBox" hidden>
+      <div class="solution-head">
+        <h3>解法 <span id="moveCount">0 步</span></h3>
+        <button class="copy-btn" id="copyBtn" type="button">复制</button>
+      </div>
+      <div class="move-list" id="moveList"></div>
+      <p class="solver-note" style="margin-top:10px">点击任意步骤可直接跳到那一步；Kociemba 两阶段给出近似最短解，通常不超过 22 步。</p>
+    </section>
+  </aside>
+
+  <div class="footer-note">3×3 RUBIK SOLVER · KOCIEMBA TWO-PHASE · 3D CANVAS ENGINE</div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">HOW IT WORKS</span>
+        <h2 style="margin-top:7px">算法与输入说明</h2>
+      </div>
+      <button id="closeHelp" type="button" aria-label="关闭">×</button>
+    </div>
+    <p>求解器使用 <strong>Kociemba 两阶段算法</strong>：先把魔方降到一个只需 180° 转动就能复原的子群，再在子群内完成剩余步骤。</p>
+    <ul>
+      <li>求解结果是<strong>近似最短解</strong>，通常 18–22 步；不承诺数学意义上的绝对最优。</li>
+      <li>输入采用标准魔方记法：<code>U</code> 上、<code>R</code> 右、<code>F</code> 前、<code>D</code> 下、<code>L</code> 左、<code>B</code> 后。</li>
+      <li>每个面按“正对该面”的方向从左到右、从上到下阅读；中心块固定，不能修改。</li>
+      <li>3D 预览会按解法逐步转动，也可以拖动旋转视角。</li>
+    </ul>
+    <div class="accent-line">配色：上白、下黄、前绿、后蓝、右红、左橙。若你的魔方配色不同，只要按“面对应的面”来填色即可。</div>
+  </div>
+</div>
+
+<script>
+/*! Solver engine: @turnwise/cube-solver v1.0.1 · Apache-2.0 · bundled */
+var CubeSolver=(()=>{var $=Object.defineProperty;var me=Object.getOwnPropertyDescriptor;var Le=Object.getOwnPropertyNames;var Me=Object.prototype.hasOwnProperty;var be=(e,t)=>{for(var n in t)$(e,n,{get:t[n],enumerable:!0})},_e=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of Le(t))!Me.call(e,i)&&i!==n&&$(e,i,{get:()=>t[i],enumerable:!(r=me(t,i))||r.enumerable});return e};var Se=e=>_e($({},"__esModule",{value:!0}),e);var lt={};be(lt,{CornerTwistError:()=>pe,DuplicatePieceError:()=>le,EdgeFlipError:()=>ve,Efforts:()=>ut,FaceletStringError:()=>S,Faces:()=>Te,InvalidCubeError:()=>E,Moves:()=>Be,ParityError:()=>Re,StickerCountError:()=>he,UnknownPieceError:()=>de,applyMoves:()=>Ne,cubeFromFaces:()=>ze,cubeFromMoves:()=>Ae,faceOf:()=>re,facesFromCube:()=>Xe,formatAlgorithm:()=>ye,inverse:()=>Oe,isSolved:()=>Ce,parseFaceletString:()=>qe,prepare:()=>ht,solve:()=>dt,turnsOf:()=>oe});var Be={U:"U",U2:"U2",U_PRIME:"U_PRIME",R:"R",R2:"R2",R_PRIME:"R_PRIME",F:"F",F2:"F2",F_PRIME:"F_PRIME",D:"D",D2:"D2",D_PRIME:"D_PRIME",L:"L",L2:"L2",L_PRIME:"L_PRIME",B:"B",B2:"B2",B_PRIME:"B_PRIME"},H={U:{face:"U",turns:1,inverse:"U_PRIME",notation:"U"},U2:{face:"U",turns:2,inverse:"U2",notation:"U2"},U_PRIME:{face:"U",turns:3,inverse:"U",notation:"U'"},R:{face:"R",turns:1,inverse:"R_PRIME",notation:"R"},R2:{face:"R",turns:2,inverse:"R2",notation:"R2"},R_PRIME:{face:"R",turns:3,inverse:"R",notation:"R'"},F:{face:"F",turns:1,inverse:"F_PRIME",notation:"F"},F2:{face:"F",turns:2,inverse:"F2",notation:"F2"},F_PRIME:{face:"F",turns:3,inverse:"F",notation:"F'"},D:{face:"D",turns:1,inverse:"D_PRIME",notation:"D"},D2:{face:"D",turns:2,inverse:"D2",notation:"D2"},D_PRIME:{face:"D",turns:3,inverse:"D",notation:"D'"},L:{face:"L",turns:1,inverse:"L_PRIME",notation:"L"},L2:{face:"L",turns:2,inverse:"L2",notation:"L2"},L_PRIME:{face:"L",turns:3,inverse:"L",notation:"L'"},B:{face:"B",turns:1,inverse:"B_PRIME",notation:"B"},B2:{face:"B",turns:2,inverse:"B2",notation:"B2"},B_PRIME:{face:"B",turns:3,inverse:"B",notation:"B'"}};function M(e){if(!Object.hasOwn(H,e))throw new TypeError(`Unknown move ${JSON.stringify(e)}. A move is one of the 18 values in Moves, such as "R", "R2" or "R_PRIME".`);return H[e]}function re(e){return M(e).face}function oe(e){return M(e).turns}function Oe(e){return typeof e=="string"?M(e).inverse:e.map(t=>M(t).inverse).reverse()}function ye(e){return e.map(t=>M(t).notation).join(" ")}function a(e,t){let n=e[t];if(n===void 0)throw new RangeError(`Internal error: index ${String(t)} is out of range.`);return n}var Ie=["URF","UFL","ULB","UBR","DFR","DLF","DBL","DRB"],$e=["UR","UF","UL","UB","DR","DF","DL","DB","FR","FL","BL","BR"],ie={cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},Pe={U:{cp:[3,0,1,2,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[3,0,1,2,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},R:{cp:[4,1,2,0,7,5,6,3],co:[2,0,0,1,1,0,0,2],ep:[8,1,2,3,11,5,6,7,4,9,10,0],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},F:{cp:[1,5,2,3,0,4,6,7],co:[1,2,0,0,2,1,0,0],ep:[0,9,2,3,4,8,6,7,1,5,10,11],eo:[0,1,0,0,0,1,0,0,1,1,0,0]},D:{cp:[0,1,2,3,5,6,7,4],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,5,6,7,4,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},L:{cp:[0,2,6,3,4,1,5,7],co:[0,1,2,0,0,2,1,0],ep:[0,1,10,3,4,5,9,7,8,2,6,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},B:{cp:[0,1,3,7,4,5,2,6],co:[0,0,1,2,0,0,2,1],ep:[0,1,2,11,4,5,6,10,8,9,3,7],eo:[0,0,0,1,0,0,0,1,0,0,1,1]}};function k(e,t){let n=[],r=[];for(let s=0;s<8;s++){let f=a(t.cp,s);n.push(a(e.cp,f)),r.push((a(e.co,f)+a(t.co,s))%3)}let i=[],o=[];for(let s=0;s<12;s++){let f=a(t.ep,s);i.push(a(e.ep,f)),o.push((a(e.eo,f)+a(t.eo,s))%2)}return{cp:n,co:r,ep:i,eo:o}}var J=new Map;function A(e){let t=J.get(e);if(t===void 0){let n=Pe[re(e)];t=ie;for(let r=0;r<oe(e);r++)t=k(t,n);J.set(e,t)}return t}function se(e){return e.cp.every((t,n)=>t===n)&&e.co.every(t=>t===0)&&e.ep.every((t,n)=>t===n)&&e.eo.every(t=>t===0)}function q(e){let t=e.map(()=>!1),n=!1;for(let r=0;r<e.length;r++){let i=0;for(let o=r;t[o]===!1;o=a(e,o))t[o]=!0,i+=1;i>0&&i%2===0&&(n=!n)}return n}var Te={U:"U",R:"R",F:"F",D:"D",L:"L",B:"B"},P=[[{face:"U",index:8},{face:"R",index:0},{face:"F",index:2}],[{face:"U",index:6},{face:"F",index:0},{face:"L",index:2}],[{face:"U",index:0},{face:"L",index:0},{face:"B",index:2}],[{face:"U",index:2},{face:"B",index:0},{face:"R",index:2}],[{face:"D",index:2},{face:"F",index:8},{face:"R",index:6}],[{face:"D",index:0},{face:"L",index:8},{face:"F",index:6}],[{face:"D",index:6},{face:"B",index:8},{face:"L",index:6}],[{face:"D",index:8},{face:"R",index:8},{face:"B",index:6}]],T=[[{face:"U",index:5},{face:"R",index:1}],[{face:"U",index:7},{face:"F",index:1}],[{face:"U",index:3},{face:"L",index:1}],[{face:"U",index:1},{face:"B",index:1}],[{face:"D",index:5},{face:"R",index:7}],[{face:"D",index:1},{face:"F",index:7}],[{face:"D",index:3},{face:"L",index:7}],[{face:"D",index:7},{face:"B",index:7}],[{face:"F",index:5},{face:"R",index:3}],[{face:"F",index:3},{face:"L",index:5}],[{face:"B",index:5},{face:"L",index:3}],[{face:"B",index:3},{face:"R",index:5}]];function g(e,t){return[a(t,0),a(t,1),a(t,2),a(t,3),e,a(t,5),a(t,6),a(t,7),a(t,8)]}function ke(e){let t={U:[],R:[],F:[],D:[],L:[],B:[]};for(let n=0;n<8;n++){let r=a(P,n),i=a(P,a(e.cp,n)),o=a(e.co,n);r.forEach((s,f)=>{t[s.face][s.index]=a(i,(f-o+3)%3).face})}for(let n=0;n<12;n++){let r=a(T,n),i=a(T,a(e.ep,n)),o=a(e.eo,n);r.forEach((s,f)=>{t[s.face][s.index]=a(i,(f+o)%2).face})}return{U:g("U",t.U),R:g("R",t.R),F:g("F",t.F),D:g("D",t.D),L:g("L",t.L),B:g("B",t.B)}}var ce=new WeakMap;function N(e){let t=Object.freeze({});return ce.set(t,e),t}function O(e){let t=ce.get(e);if(t===void 0)throw new TypeError("Expected a Cube created by this package. A Cube cannot be written by hand, and does not survive JSON or postMessage.");return t}function ae(e,t){return t.reduce((n,r)=>k(n,A(r)),e)}function Ae(e){return N(ae(ie,e))}function Ne(e,t){return N(ae(O(e),t))}function Ce(e){return se(O(e))}function fe(e){return e.length<=1?e.join(""):`${e.slice(0,-1).join(", ")} and ${e[e.length-1]??""}`}function ue(e){return e===1?"once":`${String(e)} times`}function je(e){let t=e.locations.map(n=>`${n.face}[${String(n.index)}]`);return`${e.stickers.join(", ")} (at ${t.join(", ")})`}function Ge(e){let t=e-1;return t===0?"":` ${t===1?"1 more position has":`${String(t)} more positions have`} the same problem; the "pieces" property lists them all.`}var E=class extends Error{constructor(e){super(e),this.name="InvalidCubeError"}},he=class extends E{counts;constructor(e){let t=["U","R","F","D","L","B"].filter(o=>e[o]!==9),n=t.filter(o=>e[o]===10),r=t.filter(o=>e[o]===8),i=t.length===2&&n.length===1&&r.length===1?` One sticker entered as ${n.join("")} is probably ${r.join("")}.`:"";super(`Every face letter must appear on exactly 9 stickers, but ${fe(t.map(o=>`${o} appears ${ue(e[o])}`))}.${i}`),this.name="StickerCountError",this.counts=e}},de=class extends E{pieces;constructor(e,t){let n=e[0],r=n?.stickers.length===3?"corner":"edge",i=n===void 0?"":je(n),o=n?.position??"",s=t===void 0?`and no ${r} piece has that combination.`:`which are the letters of the piece ${t} in an order no turn can produce. Two of these stickers are probably swapped.`;super(`The ${r} at ${o} shows the stickers ${i}, ${s}${Ge(e.length)}`),this.name="UnknownPieceError",this.pieces=e}},le=class extends E{pieces;constructor(e,t,n){let r=e.length===3?"corner":"edge";super(`The ${r} piece ${e} appears ${ue(n.length)}, at ${fe(n)}. A cube has exactly one of each piece, so at least one of these positions was entered wrong.`),this.name="DuplicatePieceError",this.pieces=t}},pe=class extends E{constructor(){super("Every piece is present, but one corner is twisted in place, which no sequence of turns can undo. On a real cube, a corner has been rotated by hand. In typed input, the three stickers of one corner are entered in rotated order."),this.name="CornerTwistError"}},ve=class extends E{constructor(){super("Every piece is present, but one edge is flipped in place, which no sequence of turns can undo. On a real cube, an edge has been put back the wrong way round. In typed input, the two stickers of one edge are entered swapped."),this.name="EdgeFlipError"}},Re=class extends E{constructor(){super("Every piece is present and correctly oriented, but two pieces have traded places, which no sequence of turns can undo. On a real cube, two pieces have been put back in each other's place. In typed input, the stickers of two pieces are entered at each other's positions."),this.name="ParityError"}},S=class extends Error{index;constructor(e,t){super(e),this.name="FaceletStringError",this.index=t}},He=["U","R","F","D","L","B"];function Je(e){return He.find(t=>t===e)}function U(e,t,n){let r=t*9,i=[];for(let o=r;o<r+9;o++){let s=n.charAt(o),f=Je(s);if(f===void 0)throw new S(`The character at index ${String(o)} of the facelet string is ${JSON.stringify(s)}. Only the face letters U, R, F, D, L and B are allowed. That character is sticker ${String(o-r)} of face ${e}.`,o);i.push(f)}if(a(i,4)!==e)throw new S(`The centre of face ${e}, at index ${String(r+4)} of the facelet string, is "${a(i,4)}". A centre always carries its own face's letter, so this string either lists its faces in another order than U, R, F, D, L, B, or describes a cube held in another orientation.`,r+4);return[a(i,0),a(i,1),a(i,2),a(i,3),e,a(i,5),a(i,6),a(i,7),a(i,8)]}function qe(e){let t=e;if(typeof t!="string")throw new TypeError(`Expected a facelet string, but received ${typeof t}.`);if(e.length!==54)throw new S(`A facelet string has exactly 54 characters, one per sticker. This one has ${String(e.length)}.`);return{U:U("U",0,e),R:U("R",1,e),F:U("F",2,e),D:U("D",3,e),L:U("L",4,e),B:U("B",5,e)}}var B=["U","R","F","D","L","B"];function b(e){return new TypeError(`Expected a FaceGrid: an object with the keys U, R, F, D, L and B, each holding an array of 9 face letters. ${e}`)}function Ve(e){let t=e;for(let n of B){let r=t[n];if(!Array.isArray(r))throw b(`Face ${n} is missing.`);if(r.length!==9)throw b(`Face ${n} has ${String(r.length)} stickers.`);if(r.forEach((i,o)=>{if(!B.some(s=>s===i))throw b(`Sticker ${n}[${String(o)}] is ${JSON.stringify(i)}.`)}),r[4]!==n)throw b(`The centre of face ${n} is ${JSON.stringify(r[4])}; it must be "${n}".`)}}function Ke(e){let t={U:0,R:0,F:0,D:0,L:0,B:0};for(let n of B)for(let r of e[n])t[r]+=1;return t}function We(e,t){let n=e.length;for(let r=0;r<t.length;r++){let i=a(t,r);for(let o=0;o<n;o++)if(e.every((s,f)=>s===a(i,(f-o+n)%n).face))return{piece:r,orientation:o}}}function Qe(e,t){return[...e].sort().join("")===t.map(n=>n.face).sort().join("")}function V(e,t){let n=t.names.map((c,h)=>{let p=a(t.homes,h);return{position:c,locations:p,stickers:p.map(w=>a(e[w.face],w.index))}}),r=n.map(c=>We(c.stickers,t.homes)),i=n.filter((c,h)=>r[h]===void 0),o=i[0];if(o!==void 0){let c=t.homes.findIndex(h=>Qe(o.stickers,h));throw new de(i,c===-1?void 0:a(t.names,c))}let s=r.map(c=>c?.piece??-1),f=c=>s.indexOf(c)!==s.lastIndexOf(c),u=s.find(f);if(u!==void 0)throw new le(a(t.names,u),n.filter((c,h)=>f(a(s,h))),t.names.filter((c,h)=>s[h]===u));return{pieces:s,orientations:r.map(c=>c?.orientation??0)}}function K(e){return e.reduce((t,n)=>t+n,0)}function ze(e){Ve(e);let t=Ke(e);if(B.some(i=>t[i]!==9))throw new he(t);let n=V(e,{names:Ie,homes:P}),r=V(e,{names:$e,homes:T});if(K(n.orientations)%3!==0)throw new pe;if(K(r.orientations)%2!==0)throw new ve;if(q(n.pieces)!==q(r.pieces))throw new Re;return N({cp:n.pieces,co:n.orientations,ep:r.pieces,eo:r.orientations})}function Xe(e){return ke(O(e))}function C(e){throw new RangeError(`Internal error: index ${String(e)} is out of range.`)}function l(e,t){return e[t]??C(t)}function R(e,t){return e[t]??C(t)}function Ye(e,t){return e[t]??C(t)}var W=2187,Q=2048,z=40320,X=40320,Ee=8,Ze=[1,0,0,0,0,1,1,0,0,0,1,2,1,0,0,1,3,3,1,0,1,4,6,4,1,1,5,10,10,5,1,6,15,20,15,1,7,21,35,35,1,8,28,56,70,1,9,36,84,126,1,10,45,120,210,1,11,55,165,330];function we(e,t){return t>4?0:a(Ze,e*5+t)}function ge(e){let t=0;for(let n=0;n<7;n++)t=t*3+l(e,n);return t}function et(e,t){let n=t,r=0;for(let i=6;i>=0;i--){let o=n%3;e[i]=o,r+=o,n=(n-o)/3}e[7]=(3-r%3)%3}function Ue(e){let t=0;for(let n=0;n<11;n++)t=t*2+l(e,n);return t}function tt(e,t){let n=t,r=0;for(let i=10;i>=0;i--){let o=n%2;e[i]=o,r+=o,n=(n-o)/2}e[11]=r%2}function xe(e){let t=0,n=0;for(let r=11;r>=0;r--)l(e,r)>=Ee&&(n+=1,t+=we(11-r,n));return t}function nt(e,t){let n=t,r=4,i=0;for(let o=0;o<12;o++){let s=we(11-o,r);r>0&&n>=s?(n-=s,e[o]=Ee+(4-r),r-=1):(e[o]=i,i+=1)}}function D(e,t,n){let r=0;for(let i=0;i<n;i++){let o=l(e,t+i),s=0;for(let f=i+1;f<n;f++)l(e,t+f)<o&&(s+=1);r=r*(n-i)+s}return r}function m(e,t,n,r,i){let o=i;for(let s=n-1;s>=0;s--){let f=n-s,u=o%f;o=(o-u)/f,e[t+s]=u;for(let c=s+1;c<n;c++){let h=l(e,t+c);h>=u&&(e[t+c]=h+1)}}for(let s=0;s<n;s++)e[t+s]=l(e,t+s)+r}var y=["U","U2","U_PRIME","R","R2","R_PRIME","F","F2","F_PRIME","D","D2","D_PRIME","L","L2","L_PRIME","B","B2","B_PRIME"],L=[0,1,2,4,7,9,10,11,13,16],Y=255;function x(e,t,n,r,i,o,s,f){let u=new Uint16Array(e*t.length),c=new Uint8Array(n),h=new Uint8Array(n),p=t.map(d=>A(a(y,d))),w=p.map(d=>Uint8Array.from(o(d))),I=p.map(d=>Uint8Array.from(s?.(d)??[]));for(let d=0;d<e;d++){r(c,d);for(let v=0;v<p.length;v++){let Fe=a(w,v),j=a(I,v);for(let F=0;F<n;F++){let G=l(c,l(Fe,F));h[F]=j.length===0?G:(G+l(j,F))%f}u[d*p.length+v]=i(h)}}return u}function _(e,t,n,r,i){let o=new Uint8Array(t*r).fill(Y),s=new Uint32Array(t*r),f=0,u=1;for(o[0]=0;f<u;){let c=Ye(s,f);f+=1;let h=l(o,c)+1,p=c%r,w=(c-p)/r*i,I=p*i;for(let d=0;d<i;d++){let v=R(e,w+d)*r+R(n,I+d);o[v]===Y&&(o[v]=h,s[u]=v,u+=1)}}return o}function rt(){let e=y.map((c,h)=>h),t=c=>c.cp,n=c=>c.ep,r=x(W,e,8,et,ge,t,c=>c.co,3),i=x(Q,e,12,tt,Ue,n,c=>c.eo,2),o=x(495,e,12,nt,xe,n,void 0,1),s=x(z,L,8,(c,h)=>{m(c,0,8,0,h)},c=>D(c,0,8),t,void 0,1),f=x(X,L,12,(c,h)=>{m(c,0,8,0,h),m(c,8,4,8,0)},c=>D(c,0,8),n,void 0,1),u=x(24,L,12,(c,h)=>{m(c,0,8,0,0),m(c,8,4,8,h)},c=>D(c,8,4),n,void 0,1);return{twistMove:r,flipMove:i,sliceMove:o,cornersMove:s,udEdgesMove:f,sliceEdgesMove:u,sliceTwistDistance:_(o,495,r,W,18),sliceFlipDistance:_(o,495,i,Q,18),cornersSliceDistance:_(s,z,u,24,10),udEdgesSliceDistance:_(f,X,u,24,10)}}var Z;function De(){return Z??=rt(),Z}var ee=-1,ot=12,it=18,st=[24,30];function te(e,t){return e===t||e+3===t}function ct(e){let t=[];for(let n of e){let r=t[t.length-1];if(r===void 0||Math.floor(r/3)!==Math.floor(n/3)){t.push(n);continue}t.pop();let i=(r%3+n%3+2)%4;i!==0&&t.push(Math.floor(n/3)*3+i-1)}return t}var at=class{#o;#t;#s;#e=[];#n;#r;#i=0;constructor(e,t,n,r){this.#o=e,this.#t=t,this.#s=n,this.#r=r}run(){let e=ge(Uint8Array.from(this.#t.co)),t=Ue(Uint8Array.from(this.#t.eo)),n=xe(Uint8Array.from(this.#t.ep));for(let r=0;r<=ot&&r<=this.#r&&!this.#a(e,t,n,r,ee);r++);return this.#n}#c(){return this.#n===void 0?!1:this.#i>=this.#s}#a(e,t,n,r,i){this.#i+=1;let o=this.#o;if(Math.max(l(o.sliceTwistDistance,n*2187+e),l(o.sliceFlipDistance,n*2048+t))>r)return!1;if(r===0)return this.#u();for(let s=0;s<18;s++){let f=Math.floor(s/3);if(te(f,i))continue;this.#e.push(s);let u=this.#a(R(o.twistMove,e*18+s),R(o.flipMove,t*18+s),R(o.sliceMove,n*18+s),r-1,f);if(this.#e.pop(),u)return!0}return!1}#u(){let e=this.#e[this.#e.length-1];if(e!==void 0&&L.includes(e))return!1;let t=this.#t;for(let u of this.#e)t=k(t,A(a(y,u)));let n=Uint8Array.from(t.ep),r=D(Uint8Array.from(t.cp),0,8),i=D(n,0,8),o=D(n,8,4),s=this.#e.length,f=Math.min(it,this.#r-s);for(let u=0;u<=f;u++)if(this.#f(r,i,o,u,ee))return this.#n=ct(this.#e),this.#r=this.#n.length-1,this.#e.length=s,this.#c();return this.#c()}#f(e,t,n,r,i){this.#i+=1;let o=this.#o;if(Math.max(l(o.cornersSliceDistance,e*24+n),l(o.udEdgesSliceDistance,t*24+n))>r)return!1;if(r===0)return!0;for(let s=0;s<10;s++){let f=a(L,s),u=Math.floor(f/3);if(!te(u,i)){if(this.#e.push(f),this.#f(R(o.cornersMove,e*10+s),R(o.udEdgesMove,t*10+s),R(o.sliceEdgesMove,n*10+s),r-1,u))return!0;this.#e.pop()}}return!1}};function ft(e,t){if(se(e))return[];let n=De();for(let r of st){let i=new at(n,e,t,r).run();if(i!==void 0)return i.map(o=>a(y,o))}throw new Error("Internal error: the two-phase search found no solution for a legal cube.")}var ut={fast:"fast",full:"full"},ne={fast:1e5,full:5e6};function ht(){De()}function dt(e,t={}){let n=t.effort??"full";if(!Object.hasOwn(ne,n))throw new TypeError(`Unknown effort ${JSON.stringify(n)}. Use "fast" or "full".`);return ft(O(e),ne[n])}return Se(lt);})();
+
+</script>
+<script>
+/* =========================================================================
+   3×3 魔方实验室
+   - 3D canvas renderer, net editor, facelet state, move animation
+   - Solver: Kociemba two-phase (inlined above)
+   ========================================================================= */
+(function(){
+  'use strict';
+
+  const CS = window.CubeSolver;
+  const FACE_ORDER = ['U','R','F','D','L','B'];
+  const S = 1.5;
+  const NORMALS = {
+    U:[0,1,0], D:[0,-1,0], R:[1,0,0], L:[-1,0,0], F:[0,0,1], B:[0,0,-1]
+  };
+  const RIGHT = {
+    U:[1,0,0], D:[1,0,0], F:[1,0,0], B:[-1,0,0], L:[0,0,1], R:[0,0,-1]
+  };
+  const DOWN = {
+    U:[0,0,1], D:[0,0,-1], F:[0,-1,0], B:[0,-1,0], L:[0,-1,0], R:[0,-1,0]
+  };
+  const COLORS = {
+    U:'#f7f2df', D:'#ffd33f', F:'#2db36e', B:'#3f7bdc', R:'#ef5a4f', L:'#ff942f'
+  };
+  const COLOR_NAMES = {
+    U:'白', D:'黄', F:'绿', B:'蓝', R:'红', L:'橙'
+  };
+  const FACE_NAMES = {
+    U:'上 U', D:'下 D', F:'前 F', B:'后 B', R:'右 R', L:'左 L'
+  };
+  const INK = '#181813';
+
+  const SOLVED = {};
+  FACE_ORDER.forEach(f => { SOLVED[f] = Array(9).fill(f); });
+
+  function cloneFaces(src){
+    const out = {};
+    FACE_ORDER.forEach(f => { out[f] = src[f].slice(); });
+    return out;
+  }
+
+  function vecAdd(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+  function vecScale(a,k){ return [a[0]*k,a[1]*k,a[2]*k]; }
+  function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function dist2(a,b){ const d=[a[0]-b[0],a[1]-b[1],a[2]-b[2]]; return dot(d,d); }
+
+  // Rodrigues rotation, angle in radians, axis is a unit vector.
+  function rotateVec(v, axis, angle){
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const cross = [
+      axis[1]*v[2] - axis[2]*v[1],
+      axis[2]*v[0] - axis[0]*v[2],
+      axis[0]*v[1] - axis[1]*v[0]
+    ];
+    const k = dot(axis, v) * (1 - c);
+    return [
+      v[0]*c + cross[0]*s + axis[0]*k,
+      v[1]*c + cross[1]*s + axis[1]*k,
+      v[2]*c + cross[2]*s + axis[2]*k
+    ];
+  }
+
+  function faceFromNormal(n){
+    const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+    if (ax >= ay && ax >= az) return n[0] > 0 ? 'R' : 'L';
+    if (ay >= az) return n[1] > 0 ? 'U' : 'D';
+    return n[2] > 0 ? 'F' : 'B';
+  }
+
+  function buildDescriptors(){
+    const out = {};
+    FACE_ORDER.forEach(face => {
+      out[face] = [];
+      const normal = NORMALS[face];
+      const base = vecScale(normal, S);
+      const right = RIGHT[face];
+      const down = DOWN[face];
+      for (let r=0; r<3; r++){
+        for (let c=0; c<3; c++){
+          const center = vecAdd(vecAdd(base, vecScale(right, c-1)), vecScale(down, r-1));
+          const hu = 0.455, hv = 0.455;
+          const corners = [
+            vecAdd(center, vecAdd(vecScale(right, -hu), vecScale(down, -hv))),
+            vecAdd(center, vecAdd(vecScale(right,  hu), vecScale(down, -hv))),
+            vecAdd(center, vecAdd(vecScale(right,  hu), vecScale(down,  hv))),
+            vecAdd(center, vecAdd(vecScale(right, -hu), vecScale(down,  hv)))
+          ];
+          out[face].push({ face, index:r*3+c, row:r, col:c, center, normal, corners });
+        }
+      }
+    });
+    return out;
+  }
+
+  const descriptors = buildDescriptors();
+  const allDescriptors = FACE_ORDER.flatMap(f => descriptors[f]);
+
+  function findDescriptor(face, center){
+    let best = null, bestD = Infinity;
+    for (const d of descriptors[face]){
+      const dd = dist2(d.center, center);
+      if (dd < bestD){ bestD = dd; best = d; }
+    }
+    return bestD < 0.05 ? best : null;
+  }
+
+  function moveInfo(move){
+    const face = move[0];
+    const suffix = move.slice(1);
+    const angle = suffix === '2' ? Math.PI : suffix === "'" ? Math.PI/2 : -Math.PI/2;
+    return { face, suffix, axis:NORMALS[face], angle, affected:null };
+  }
+
+  function affectedForMove(info){
+    return allDescriptors.filter(d => dot(d.center, info.axis) > S - 0.75);
+  }
+
+  function moveDescription(move){
+    const face = move[0], suffix = move.slice(1);
+    const name = {U:'上',D:'下',R:'右',L:'左',F:'前',B:'后'}[face] || face;
+    const action = suffix === '2' ? '面旋转 180°' : suffix === "'" ? '面逆时针 90°' : '面顺时针 90°';
+    return name + action;
+  }
+
+  function inverseMove(move){
+    if (move.endsWith('2')) return move;
+    if (move.endsWith("'")) return move.slice(0,-1);
+    return move + "'";
+  }
+
+  /* ---------------- facelet state + move application ---------------- */
+  let facelets = cloneFaces(SOLVED);
+
+  function applyMoveInstant(move){
+    const info = moveInfo(move);
+    const affected = affectedForMove(info);
+    const next = cloneFaces(facelets);
+    for (const d of affected){
+      const center = rotateVec(d.center, info.axis, info.angle);
+      const normal = rotateVec(d.normal, info.axis, info.angle);
+      const nf = faceFromNormal(normal);
+      const target = findDescriptor(nf, center);
+      if (target) next[target.face][target.index] = facelets[d.face][d.index];
+    }
+    facelets = next;
+  }
+
+  function applyMovesInstant(moves){
+    for (const m of moves) applyMoveInstant(m);
+  }
+
+  function toFaceletString(){
+    return FACE_ORDER.map(f => facelets[f].join('')).join('');
+  }
+
+  function loadFaces(faces){
+    facelets = cloneFaces(faces);
+  }
+
+  function loadFaceletString(str){
+    const clean = str.toUpperCase().replace(/[^URFDLBWYGO]/g,'');
+    if (clean.length !== 54) throw new Error('状态码必须是 54 个格子');
+    const map = { U:'U', R:'R', F:'F', D:'D', L:'L', B:'B', W:'U', Y:'D', G:'F', O:'L' };
+    const out = {};
+    FACE_ORDER.forEach((f,i) => {
+      out[f] = [];
+      for (let j=0; j<9; j++){
+        const ch = clean[i*9+j];
+        const mapped = map[ch];
+        if (!mapped) throw new Error('包含无法识别的字符：' + ch);
+        out[f].push(mapped);
+      }
+    });
+    FACE_ORDER.forEach(f => {
+      if (out[f][4] !== f) throw new Error('每个面的中心块必须与面代号一致（U/R/F/D/L/B）');
+    });
+    const counts = {};
+    FACE_ORDER.forEach(f => out[f].forEach(v => counts[v]=(counts[v]||0)+1));
+    FACE_ORDER.forEach(f => {
+      if (counts[f] !== 9) throw new Error('颜色数量不正确：' + f + ' 出现 ' + (counts[f]||0) + ' 次，应为 9 次');
+    });
+    return out;
+  }
+
+  /* ---------------- 3D renderer ---------------- */
+  const canvas = document.getElementById('cubeCanvas');
+  const wrap = document.getElementById('canvasWrap');
+  const ctx = canvas.getContext('2d');
+  const view = { yaw:-0.58, pitch:0.34, zoom:1, auto:true };
+  let dragging = false, dragX = 0, dragY = 0, moved = false;
+  let anim = null, animToken = 0, dirty = true, lastFrame = 0, dpr = 1, cw = 0, ch = 0;
+
+  function resizeCanvas(){
+    const rect = wrap.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(1, Math.round(rect.width));
+    ch = Math.max(1, Math.round(rect.height));
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    dirty = true;
+  }
+
+  function rotateViewPoint(p){
+    const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
+    const cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const x1 = p[0]*cy + p[2]*sy;
+    const z1 = -p[0]*sy + p[2]*cy;
+    const y2 = p[1]*cp - z1*sp;
+    const z2 = p[1]*sp + z1*cp;
+    return [x1, y2, z2];
+  }
+
+  function projectPoint(p, scale, cx, cy){
+    const r = rotateViewPoint(p);
+    const k = 1 + r[2] * 0.075;
+    return { x:cx + r[0]*k*scale, y:cy - r[1]*k*scale, z:r[2] };
+  }
+
+  function shade(hex, factor){
+    const n = parseInt(hex.slice(1),16);
+    let r = (n>>16)&255, g = (n>>8)&255, b = n&255;
+    r = Math.max(0, Math.min(255, Math.round(r*factor)));
+    g = Math.max(0, Math.min(255, Math.round(g*factor)));
+    b = Math.max(0, Math.min(255, Math.round(b*factor)));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  function polygon(pts, fill, stroke, width){
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i=1; i<pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke){ ctx.lineWidth = width || 1; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); }
+  }
+
+  function drawCube(){
+    const w = cw, h = ch;
+    const cx = w/2, cy = h*0.53;
+    const scale = Math.min(w,h) * 0.215 * view.zoom;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+
+    // soft floor shadow
+    const grd = ctx.createRadialGradient(cx, cy + h*0.22, 4, cx, cy + h*0.22, Math.min(w,h)*0.3);
+    grd.addColorStop(0,'rgba(24,24,19,.16)');
+    grd.addColorStop(1,'rgba(24,24,19,0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + h*0.22, Math.min(w,h)*0.31, Math.min(w,h)*0.08, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // dark cube body faces
+    const bodyFaces = [];
+    for (const f of FACE_ORDER){
+      const n = rotateViewPoint(NORMALS[f]);
+      if (n[2] <= 0.02) continue;
+      const half = S * 0.995;
+      const base = vecScale(NORMALS[f], S);
+      const r = RIGHT[f], d = DOWN[f];
+      const pts = [
+        vecAdd(vecAdd(base, vecScale(r,-half)), vecScale(d,-half)),
+        vecAdd(vecAdd(base, vecScale(r, half)), vecScale(d,-half)),
+        vecAdd(vecAdd(base, vecScale(r, half)), vecScale(d, half)),
+        vecAdd(vecAdd(base, vecScale(r,-half)), vecScale(d, half))
+      ].map(p => projectPoint(p, scale, cx, cy));
+      bodyFaces.push({ pts, z: n[2] });
+    }
+    bodyFaces.sort((a,b)=>a.z-b.z);
+    for (const f of bodyFaces){
+      polygon(f.pts, '#1b1b17', '#090908', 2);
+    }
+
+    const light = [-0.35,0.78,0.52];
+    const items = [];
+    const animKey = anim ? anim.affectedKey : null;
+    const animAngle = anim ? anim.angle : 0;
+    const animAxis = anim ? anim.axis : null;
+
+    for (const d of allDescriptors){
+      let corners = d.corners;
+      let normal = d.normal;
+      let turning = false;
+      if (anim && animKey.has(d.face + ':' + d.index)){
+        turning = true;
+        corners = corners.map(p => rotateVec(p, animAxis, animAngle));
+        normal = rotateVec(normal, animAxis, animAngle);
+      }
+      const rn = rotateViewPoint(normal);
+      if (rn[2] <= 0.025) continue;
+      const pts = corners.map(p => projectPoint(p, scale, cx, cy));
+      const depth = pts.reduce((sum,p)=>sum+p.z,0) / 4;
+      const lit = 0.64 + 0.52 * Math.max(0, dot(rn, light));
+      items.push({
+        pts, depth,
+        color: shade(COLORS[facelets[d.face][d.index]], Math.min(1.16, lit)),
+        turning
+      });
+    }
+
+    items.sort((a,b) => a.depth - b.depth);
+    for (const it of items){
+      polygon(it.pts, it.color, 'rgba(10,10,8,.64)', 1.2);
+      // subtle bevel highlight
+      const cxp = (it.pts[0].x + it.pts[1].x + it.pts[2].x + it.pts[3].x)/4;
+      const cyp = (it.pts[0].y + it.pts[1].y + it.pts[2].y + it.pts[3].y)/4;
+      const inset = it.pts.map(p => ({ x:p.x + (cxp-p.x)*0.12, y:p.y + (cyp-p.y)*0.12 }));
+      ctx.beginPath();
+      ctx.moveTo(inset[0].x, inset[0].y);
+      for (let i=1; i<4; i++) ctx.lineTo(inset[i].x, inset[i].y);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255,255,255,.20)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // little axis label accents
+    ctx.font = '700 10px "SFMono-Regular",Consolas,monospace';
+    ctx.fillStyle = 'rgba(24,24,19,.38)';
+    ctx.fillText('U', 12, 22);
+    ctx.fillText('F', 12, h-14);
+  }
+
+  function frame(t){
+    if (!lastFrame) lastFrame = t;
+    const dt = Math.min(40, t - lastFrame);
+    lastFrame = t;
+    if (view.auto && !dragging && !anim){
+      view.yaw += dt * 0.00016;
+      dirty = true;
+    }
+    if (dirty){
+      dirty = false;
+      drawCube();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  wrap.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragging = true; moved = false;
+    dragX = e.clientX; dragY = e.clientY;
+    wrap.classList.add('dragging');
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - dragX, dy = e.clientY - dragY;
+    if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+    dragX = e.clientX; dragY = e.clientY;
+    view.yaw += dx * 0.009;
+    view.pitch = Math.max(-1.15, Math.min(1.15, view.pitch + dy * 0.009));
+    dirty = true;
+  });
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    wrap.classList.remove('dragging');
+    try { wrap.releasePointerCapture(e.pointerId); } catch(err){}
+  }
+  wrap.addEventListener('pointerup', endDrag);
+  wrap.addEventListener('pointercancel', endDrag);
+  wrap.addEventListener('dblclick', e => {
+    e.preventDefault();
+    view.yaw = -0.58; view.pitch = 0.34; view.zoom = 1;
+    dirty = true; toast('视角已复位');
+  });
+
+  window.addEventListener('resize', () => { resizeCanvas(); dirty = true; });
+
+  /* ---------------- solution playback ---------------- */
+  let solution = [];
+  let solutionStep = 0;
+  let solveStart = null;
+  let playing = false;
+  let playToken = 0;
+  let solvedFor = '';
+
+  const playBtn = document.getElementById('playBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const stepLabel = document.getElementById('stepLabel');
+  const progressFill = document.getElementById('progressFill');
+  const badgeMove = document.getElementById('badgeMove');
+  const badgeSmall = document.getElementById('badgeSmall');
+
+  function updatePlaybackUI(){
+    prevBtn.disabled = !solution.length || solutionStep <= 0;
+    nextBtn.disabled = !solution.length || solutionStep >= solution.length;
+    playBtn.disabled = !solution.length;
+    playBtn.textContent = playing ? '❚❚ 暂停播放' : (solutionStep >= solution.length && solution.length ? '↻ 重播解法' : '▶ 播放解法');
+    stepLabel.textContent = solutionStep + ' / ' + solution.length;
+    progressFill.style.width = solution.length ? (solutionStep / solution.length * 100) + '%' : '0%';
+    const nextMove = solution[solutionStep];
+    badgeMove.textContent = nextMove || (solution.length ? 'DONE' : '—');
+    badgeSmall.textContent = nextMove ? 'NEXT MOVE' : (solution.length ? 'SOLVED' : 'NEXT MOVE');
+
+    document.querySelectorAll('.move-chip').forEach((chip, i) => {
+      chip.classList.toggle('done', i < solutionStep);
+      chip.classList.toggle('next', i === solutionStep);
+    });
+  }
+
+  function clearSolution(){
+    stopPlayback();
+    solution = [];
+    solutionStep = 0;
+    solveStart = null;
+    solvedFor = '';
+    document.getElementById('solutionBox').hidden = true;
+    document.getElementById('moveList').innerHTML = '';
+    document.getElementById('solveMeta').innerHTML = '<span>等待输入</span><span>两阶段 / 近似最短</span>';
+    updatePlaybackUI();
+  }
+
+  function stopPlayback(){
+    playing = false;
+    playToken++;
+    cancelAnimation();
+    updatePlaybackUI();
+  }
+
+  function refreshStateViews(){
+    paintNet();
+    dirty = true;
+    updatePlaybackUI();
+  }
+
+  function resetToSolutionStart(renderNow = true){
+    if (!solveStart) return;
+    loadFaces(solveStart);
+    solutionStep = 0;
+    paintNet();
+    dirty = true;
+    updatePlaybackUI();
+  }
+
+  function applyStepInstant(k){
+    if (!solveStart) return;
+    stopPlayback();
+    loadFaces(solveStart);
+    for (let i=0; i<Math.min(k, solution.length); i++) applyMoveInstant(solution[i]);
+    solutionStep = Math.min(k, solution.length);
+    refreshStateViews();
+  }
+
+  function cancelAnimation(){
+    if (anim){
+      const resolve = anim.resolve;
+      anim = null;
+      animToken++;
+      dirty = true;
+      try { resolve(false); } catch(err){}
+    }
+  }
+
+  function animateMove(move){
+    return new Promise(resolve => {
+      cancelAnimation();
+      const info = moveInfo(move);
+      const affected = affectedForMove(info);
+      const key = new Set(affected.map(d => d.face + ':' + d.index));
+      const duration = move.endsWith('2') ? 390 : 270;
+      const start = performance.now();
+      const token = ++animToken;
+      anim = { axis:info.axis, angle:0, target:info.angle, affectedKey:key, start, duration, move, token, resolve };
+      dirty = true;
+      function tick(t){
+        if (!anim || anim.token !== token){ resolve(false); return; }
+        const p = Math.min(1, (t - start) / duration);
+        const eased = p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2;
+        anim.angle = anim.target * eased;
+        dirty = true;
+        if (p < 1){
+          requestAnimationFrame(tick);
+        } else {
+          applyMoveInstant(move);
+          anim = null;
+          paintNet();
+          dirty = true;
+          resolve(true);
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  async function stepForward(animate=true){
+    if (!solution.length || solutionStep >= solution.length || (animate && anim)) return false;
+    const move = solution[solutionStep];
+    if (animate){
+      const completed = await animateMove(move);
+      if (!completed) return false;
+    } else { applyMoveInstant(move); paintNet(); dirty = true; }
+    solutionStep++;
+    updatePlaybackUI();
+    scrollMoveIntoView();
+    return true;
+  }
+
+  async function stepBackward(animate=true){
+    if (!solution.length || solutionStep <= 0 || (animate && anim)) return false;
+    const move = inverseMove(solution[solutionStep-1]);
+    if (animate){
+      const completed = await animateMove(move);
+      if (!completed) return false;
+    } else { applyMoveInstant(move); paintNet(); dirty = true; }
+    solutionStep--;
+    updatePlaybackUI();
+    scrollMoveIntoView();
+    return true;
+  }
+
+  function scrollMoveIntoView(){
+    const chip = document.querySelectorAll('.move-chip')[solutionStep];
+    if (chip && chip.scrollIntoView) chip.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  }
+
+  async function togglePlay(){
+    if (!solution.length) return;
+    if (playing){ stopPlayback(); return; }
+    if (solutionStep >= solution.length) resetToSolutionStart();
+    playing = true;
+    const token = ++playToken;
+    updatePlaybackUI();
+    while (playing && token === playToken && solutionStep < solution.length){
+      await stepForward(true);
+      if (!playing || token !== playToken) break;
+      await new Promise(r => setTimeout(r, 90));
+    }
+    if (token === playToken){
+      playing = false;
+      updatePlaybackUI();
+      if (solutionStep >= solution.length) toast('复原完成 ✦');
+    }
+  }
+
+  playBtn.addEventListener('click', togglePlay);
+  nextBtn.addEventListener('click', () => { stopPlayback(); stepForward(true); });
+  prevBtn.addEventListener('click', () => { stopPlayback(); stepBackward(true); });
+
+  /* ---------------- net editor ---------------- */
+  const net = document.getElementById('net');
+  const palette = document.getElementById('palette');
+  const legend = document.getElementById('netLegend');
+  let selectedColor = 'U';
+  let painting = false;
+  let cellMap = {};
+
+  function buildPalette(){
+    palette.innerHTML = '';
+    FACE_ORDER.forEach(f => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'color-btn';
+      btn.setAttribute('aria-pressed', String(f === selectedColor));
+      btn.dataset.color = f;
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = COLORS[f];
+      const text = document.createElement('span');
+      const b = document.createElement('b');
+      b.textContent = COLOR_NAMES[f] + ' ' + f;
+      const small = document.createElement('small');
+      small.textContent = FACE_NAMES[f];
+      text.appendChild(b);
+      text.appendChild(small);
+      btn.appendChild(sw);
+      btn.appendChild(text);
+      btn.addEventListener('click', () => {
+        selectedColor = f;
+        document.querySelectorAll('.color-btn').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.color === selectedColor)));
+      });
+      palette.appendChild(btn);
+    });
+  }
+
+  function buildNet(){
+    net.innerHTML = '';
+    cellMap = {};
+    ['U','L','F','R','B','D'].forEach(f => {
+      const slot = document.createElement('div');
+      slot.className = 'net-slot';
+      slot.dataset.face = f;
+      const tag = document.createElement('div');
+      tag.className = 'face-tag';
+      tag.textContent = f + ' · ' + COLOR_NAMES[f];
+      const grid = document.createElement('div');
+      grid.className = 'face-grid';
+      for (let i=0; i<9; i++){
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sticker' + (i === 4 ? ' center' : '');
+        b.dataset.face = f;
+        b.dataset.index = i;
+        b.dataset.letter = f;
+        b.title = i === 4 ? '中心块固定' : (f + ' 面第 ' + (i+1) + ' 格');
+        if (i === 4) b.setAttribute('aria-label', f + ' 面中心块（固定）');
+        else b.setAttribute('aria-label', '编辑 ' + f + ' 面第 ' + (i+1) + ' 格');
+        grid.appendChild(b);
+        cellMap[f + ':' + i] = b;
+      }
+      slot.appendChild(tag);
+      slot.appendChild(grid);
+      net.appendChild(slot);
+    });
+
+    net.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.sticker');
+      if (!b) return;
+      e.preventDefault();
+      painting = true;
+      paintSticker(b);
+      try { net.setPointerCapture(e.pointerId); } catch(err){}
+    });
+    net.addEventListener('pointerover', e => {
+      if (!painting) return;
+      const b = e.target.closest('.sticker');
+      if (b) paintSticker(b);
+    });
+    window.addEventListener('pointerup', () => { painting = false; });
+    net.addEventListener('pointercancel', () => { painting = false; });
+  }
+
+  function paintSticker(el){
+    const face = el.dataset.face, index = Number(el.dataset.index);
+    if (index === 4) return;
+    if (facelets[face][index] === selectedColor) return;
+    facelets[face][index] = selectedColor;
+    clearSolution();
+    paintNet();
+    dirty = true;
+  }
+
+  function paintNet(){
+    for (const f of FACE_ORDER){
+      for (let i=0; i<9; i++){
+        const el = cellMap[f + ':' + i];
+        if (!el) continue;
+        el.style.background = COLORS[facelets[f][i]];
+      }
+    }
+    // face editor is the canonical state; if solution exists, update it
+    if (solution.length) updatePlaybackUI();
+  }
+
+  function buildLegend(){
+    legend.innerHTML = '';
+    FACE_ORDER.forEach(f => {
+      const span = document.createElement('span');
+      const i = document.createElement('i');
+      i.style.background = COLORS[f];
+      span.appendChild(i);
+      span.appendChild(document.createTextNode(COLOR_NAMES[f] + '=' + f));
+      legend.appendChild(span);
+    });
+  }
+
+  /* ---------------- state actions ---------------- */
+  const solveBtn = document.getElementById('solveBtn');
+  const solveMeta = document.getElementById('solveMeta');
+  const solutionBox = document.getElementById('solutionBox');
+  const moveList = document.getElementById('moveList');
+  const moveCount = document.getElementById('moveCount');
+  const pasteInput = document.getElementById('pasteInput');
+  const pasteStatus = document.getElementById('pasteStatus');
+
+  function toast(text){
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function scrambleCurrent(count = 14){
+    let lastFace = '';
+    const faces = ['U','R','F','D','L','B'];
+    const suffixes = ['', "'", '2'];
+    const moves = [];
+    for (let i=0; i<count; i++){
+      let face;
+      do { face = faces[Math.floor(Math.random()*6)]; } while (face === lastFace);
+      lastFace = face;
+      const move = face + suffixes[Math.floor(Math.random()*3)];
+      moves.push(move);
+      applyMoveInstant(move);
+    }
+    return moves;
+  }
+
+  function clearPasteStatus(){ pasteStatus.textContent = ''; }
+
+  function resetCube(showToast = true){
+    loadFaces(SOLVED);
+    clearSolution();
+    paintNet();
+    dirty = true;
+    if (showToast) toast('已恢复为复原状态');
+  }
+
+  function doScramble(){
+    loadFaces(SOLVED);
+    const moves = scrambleCurrent(14);
+    clearSolution();
+    paintNet();
+    dirty = true;
+    toast('示例打乱：' + moves.join(' '));
+  }
+
+  async function solveCurrent(){
+    if (!CS) { toast('求解引擎未加载'); return; }
+    if (solveBtn.disabled) return;
+    stopPlayback();
+    solveBtn.disabled = true;
+    solveBtn.querySelector('strong').textContent = '正在搜索最优路径…';
+    solveBtn.querySelector('.arrow').textContent = '···';
+    solveMeta.innerHTML = '<span>初始化查找表 / Kociemba 搜索中</span><span>请稍候</span>';
+    await new Promise(r => setTimeout(r, 40));
+
+    const t0 = performance.now();
+    try {
+      const grid = CS.parseFaceletString(toFaceletString());
+      const cube = CS.cubeFromFaces(grid);
+      const result = CS.solve(cube, { effort: CS.Efforts.full });
+      const text = CS.formatAlgorithm(result).trim();
+      const moves = text ? text.split(/\s+/) : [];
+      const elapsed = performance.now() - t0;
+
+      solveStart = cloneFaces(facelets);
+      solvedFor = toFaceletString();
+      solution = moves;
+      solutionStep = 0;
+
+      solutionBox.hidden = false;
+      moveCount.textContent = moves.length + ' 步';
+      moveList.innerHTML = '';
+      moves.forEach((move, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'move-chip';
+        btn.style.setProperty('--fc', COLORS[move[0]]);
+        btn.title = moveDescription(move);
+        const face = document.createElement('span');
+        face.textContent = move[0];
+        const suffix = document.createElement('span');
+        suffix.textContent = move.slice(1).replace('2','²');
+        btn.appendChild(face);
+        btn.appendChild(suffix);
+        btn.addEventListener('click', () => applyStepInstant(i+1));
+        moveList.appendChild(btn);
+      });
+
+      solveMeta.innerHTML = moves.length
+        ? '<span class="accent">' + moves.length + ' 步近似最短解</span><span>' + elapsed.toFixed(0) + ' ms · ' + new Set(moves.map(m=>m[0])).size + ' 面</span>'
+        : '<span class="accent">已经复原</span><span>0 步</span>';
+      updatePlaybackUI();
+      if (!moves.length){
+        toast('这个魔方已经复原了');
+      } else {
+        toast('找到 ' + moves.length + ' 步解法');
+      }
+    } catch (error){
+      solution = [];
+      solutionStep = 0;
+      solveStart = null;
+      solutionBox.hidden = true;
+      const msg = friendlyError(error);
+      solveMeta.innerHTML = '<span style="color:#a13f35">状态无法求解</span><span>请检查贴纸</span>';
+      toast(msg);
+    } finally {
+      solveBtn.disabled = false;
+      solveBtn.querySelector('strong').textContent = '计算解法';
+      solveBtn.querySelector('.arrow').textContent = '↗';
+    }
+  }
+
+  function friendlyError(error){
+    const name = error && error.name || '';
+    const text = error && error.message || String(error);
+    if (name === 'StickerCountError') return '每种颜色必须正好 9 格';
+    if (name === 'DuplicatePieceError') return '出现了重复的棱块或角块，请检查贴纸';
+    if (name === 'CornerTwistError') return '有角块被错误扭转，这个状态在真实魔方上不存在';
+    if (name === 'EdgeFlipError') return '有棱块被错误翻转，这个状态在真实魔方上不存在';
+    if (name === 'ParityError') return '棱块/角块奇偶性不合法，请检查是否有贴纸填错';
+    if (name === 'FaceletStringError' || name === 'TypeError') return '状态格式不正确，请检查 54 格输入';
+    if (/中心块/.test(text) || /颜色数量/.test(text)) return text;
+    return '无法求解：' + text;
+  }
+
+  function copySolution(){
+    if (!solution.length) return;
+    const text = solution.join(' ');
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(() => toast('解法已复制')).catch(() => fallbackCopy(text));
+    } else fallbackCopy(text);
+  }
+
+  function fallbackCopy(text){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('解法已复制'); }
+    catch(err){ toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------- tabs + modal ---------------- */
+  const tabEdit = document.getElementById('tabEdit');
+  const tabPaste = document.getElementById('tabPaste');
+  const editPane = document.getElementById('editPane');
+  const pastePane = document.getElementById('pastePane');
+
+  function setTab(which){
+    const edit = which === 'edit';
+    tabEdit.classList.toggle('active', edit);
+    tabPaste.classList.toggle('active', !edit);
+    tabEdit.setAttribute('aria-selected', String(edit));
+    tabPaste.setAttribute('aria-selected', String(!edit));
+    editPane.hidden = !edit;
+    pastePane.hidden = edit;
+  }
+  tabEdit.addEventListener('click', () => setTab('edit'));
+  tabPaste.addEventListener('click', () => setTab('paste'));
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    try {
+      const faces = loadFaceletString(pasteInput.value);
+      loadFaces(faces);
+      clearSolution();
+      clearPasteStatus();
+      paintNet();
+      dirty = true;
+      setTab('edit');
+      toast('已导入 54 格状态');
+    } catch(error){
+      pasteStatus.textContent = error.message || '状态码无法识别';
+    }
+  });
+  pasteInput.addEventListener('input', clearPasteStatus);
+
+  const helpModal = document.getElementById('helpModal');
+  document.getElementById('helpBtn').addEventListener('click', () => { helpModal.hidden = false; });
+  document.getElementById('closeHelp').addEventListener('click', () => { helpModal.hidden = true; });
+  helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.hidden = true; });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') helpModal.hidden = true; });
+
+  document.getElementById('scrambleBtn').addEventListener('click', doScramble);
+  document.getElementById('resetBtn').addEventListener('click', () => resetCube());
+  solveBtn.addEventListener('click', solveCurrent);
+  document.getElementById('copyBtn').addEventListener('click', copySolution);
+
+  document.getElementById('autoSpinBtn').addEventListener('click', e => {
+    view.auto = !view.auto;
+    e.currentTarget.setAttribute('aria-pressed', String(view.auto));
+    dirty = true;
+  });
+  document.getElementById('viewResetBtn').addEventListener('click', () => {
+    view.yaw = -0.58; view.pitch = 0.34; view.zoom = 1;
+    dirty = true;
+  });
+
+  /* ---------------- boot ---------------- */
+  buildPalette();
+  buildNet();
+  buildLegend();
+  resizeCanvas();
+  paintNet();
+
+  // load a fixed demo scramble so the first screen is visually meaningful
+  const DEMO = ['R','U',"F'",'L','D2','B',"R'",'U2','F','L2'];
+  applyMovesInstant(DEMO);
+  paintNet();
+  updatePlaybackUI();
+  solveMeta.innerHTML = '<span>示例局面已载入</span><span>点击「计算解法」</span>';
+  dirty = true;
+
+  window.addEventListener('resize', resizeCanvas);
+  requestAnimationFrame(frame);
+
+  // warm up the lookup tables while the page is idle
+  setTimeout(() => {
+    try {
+      if (CS && CS.prepare) CS.prepare();
+      const badge = document.getElementById('engineBadge');
+      if (badge) badge.innerHTML = '<i></i> KOCIEMBA READY';
+    } catch(err){
+      console.warn('solver prepare failed', err);
+    }
+  }, 650);
+
+})();
+</script>
+</body>
+</html>
