@@ -4719,6 +4719,7 @@
       };
       take(cores); take(cores); take(cores);
       take(defenders); take(defenders); take(defenders); take(defenders);
+      take(["arrows"]);
       take(utilities); take(utilities);
       while (deck.length < 12) {
         const rest = CARD_ORDER.filter(id => !deck.includes(id));
@@ -4880,7 +4881,7 @@
         energy: battleMode === "super" ? [30, 30] : [5, 5], cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
-        aiTimer: 2.5, aiGoal: null, hudClock: 0,
+        aiTimer: 1.5, aiGoal: null, hudClock: 0,
         decks: [[], []], hands: [[], []], queues: [[], []], allCards
       };
       activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
@@ -5405,9 +5406,7 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = battleMode === "super"
-      ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital"]
-      : ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
@@ -5415,7 +5414,7 @@
       elephantdoghouse: 94, animalgun: 96, biocatapult: 70, sportscat: 72, zombiecat: 92, vampirehospital: 94,
       superarcher: 88, airtank: 96, minerteam: 86, rocketcat: 91, superminis: 68, superflamedog: 98, superarrows: 100
     };
-    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat"];
+    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog"];
 
     function aiAffordable(id) {
       if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
@@ -5439,7 +5438,44 @@
       return best;
     }
 
-    // 选择本轮的攒能量目标：优先瞄准最强的高费卡，能量太低时先挑近期能攒到的
+    function aiCardScore(id, threats, cluster) {
+      let score = AI_VALUE[id] || 20;
+      const strongestThreat = threats.reduce((best, unit) => !best || unit.hp > best.hp ? unit : best, null);
+      if (AI_DEFENDERS.includes(id) || (battleMode === "super" && ["superminis", "superflamedog", "airtank"].includes(id))) {
+        score += Math.min(150, threats.length * 38);
+        if (strongestThreat) score += Math.min(60, strongestThreat.hp / 18);
+        if (threats.some(unit => unit.y < H * 0.36)) score += 45;
+      }
+      if (strongestThreat && strongestThreat.hp >= 900 && ["tank", "fourcat", "bombdog"].includes(id)) score += 55;
+      if (threats.length >= 3 && ["lightning", "grenadecat", "flamedog", "superminis"].includes(id)) score += 45;
+      if (id === "arrows") {
+        score += cluster && cluster.near.length >= 3 ? 150 : -1000;
+      } else if (id === "superarrows") {
+        const finishingTower = G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= CARD_DEFS.superarrows.damage);
+        score += threats.length >= 2 ? 110 : 0;
+        if (finishingTower) score += 220;
+      }
+      if (id === "biocatapult") {
+        const allies = G.units.filter(unit => !unit.dead && unit.team === 1 && !unit.flying).length;
+        score += allies >= 3 ? 45 : -35;
+      }
+      if (id === "hospital" || id === "vampirehospital" || id === "collector") {
+        score += threats.length ? -45 : 25;
+      }
+      return score;
+    }
+
+    function aiDefensePoint(threats, cluster) {
+      const anchor = threats.slice().sort((a, b) => a.y - b.y)[0]
+        || (cluster && cluster.near.slice().sort((a, b) => a.y - b.y)[0]);
+      if (!anchor) return { x: 360, y: 330 };
+      return {
+        x: clamp(anchor.x + rand(-24, 24), 70, W - 70),
+        y: clamp(anchor.y - 42, 70, H * 0.47)
+      };
+    }
+
+    // 选择本轮的攒能量目标：优先瞄准最强的可用高费卡
     function aiPickGoal() {
       const bigCards = battleMode === "super"
         ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital"]
@@ -5448,9 +5484,6 @@
       if (!available.length) return null;
       const byValue = available.slice().sort((a, b) => AI_VALUE[b] - AI_VALUE[a]);
       const top = byValue[0];
-      if (G.energy[1] < 9 && Math.random() > 0.35) {
-        return byValue.find(id => CARD_DEFS[id].cost - G.energy[1] <= 6) || top;
-      }
       return top;
     }
 
@@ -5467,23 +5500,25 @@
       const cluster = aiCluster();
       // 只有真正有威胁时才放弃攒能量（多个单位、高血量单位或已经压到塔前）
       const urgent = threats.length >= 2 ||
-        threats.some(unit => unit.hp >= 900 || unit.y < H * 0.32);
+        threats.some(unit => unit.hp >= 700 || unit.y < H * 0.47);
 
       // 1) 敌方推进时优先防守，避免被一路推平
       if (urgent) {
-        if (ready.includes("arrows") && cluster && cluster.near.length >= 3) {
-          return { id: "arrows", x: clamp(cluster.x, 30, W - 30), y: clamp(cluster.y, 30, H - 30) };
+        const sweepSpell = battleMode === "super" ? "superarrows" : "arrows";
+        const canSweep = battleMode === "super"
+          ? threats.length >= 2 || G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= CARD_DEFS.superarrows.damage)
+          : cluster && cluster.near.length >= 3;
+        if (ready.includes(sweepSpell) && canSweep) {
+          return { id: sweepSpell, x: cluster ? cluster.x : 360, y: cluster ? cluster.y : 300 };
         }
-        const defenders = ready.filter(id => AI_DEFENDERS.includes(id));
+        const defenseCards = battleMode === "super"
+          ? AI_DEFENDERS.concat(["superminis", "superflamedog", "airtank"])
+          : AI_DEFENDERS;
+        const defenders = ready.filter(id => defenseCards.includes(id));
         if (defenders.length) {
-          const id = defenders.sort((a, b) => AI_VALUE[b] - AI_VALUE[a])[0];
-          let x = 360;
-          let y = 330;
-          if (cluster) {
-            x = clamp(cluster.x, 70, W - 70);
-            y = clamp(cluster.y + 90, 90, 430);
-          }
-          return { id, x, y };
+          const point = aiDefensePoint(threats, cluster);
+          const id = defenders.sort((a, b) => aiCardScore(b, threats, cluster) - aiCardScore(a, threats, cluster))[0];
+          return { id, ...point };
         }
       }
 
@@ -5495,14 +5530,13 @@
           G.aiGoal = null;
           return { id: goal };
         }
-        const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
-        if (G.energy[1] < maxEnergy - 0.5) return { wait: true };
+        if (G.energy[1] < CARD_DEFS[goal].cost) return { wait: true };
       }
 
       // 3) 能量快溢出或核心卡都在冷却时，打出当前性价比最高的可用卡
       const candidates = ready.filter(id => id !== "arrows" || (cluster && cluster.near.length >= 3));
       if (!candidates.length) return { wait: true };
-      const id = candidates.sort((a, b) => AI_VALUE[b] - AI_VALUE[a])[0];
+      const id = candidates.sort((a, b) => aiCardScore(b, threats, cluster) - aiCardScore(a, threats, cluster))[0];
       if (id === "arrows" && cluster) {
         return { id, x: clamp(cluster.x, 30, W - 30), y: clamp(cluster.y, 30, H - 30) };
       }
@@ -5518,7 +5552,7 @@
         G.aiTimer = 0.35; // 攒能量期间快速复查，能量到位立刻出牌
         return;
       }
-      G.aiTimer = 1.1 + Math.random() * 1.2;
+      G.aiTimer = 0.55 + Math.random() * 0.4;
       const def = CARD_DEFS[choice.id];
       let x = choice.x;
       let y = choice.y;
@@ -5528,13 +5562,13 @@
           .sort((a, b) => a.hp - b.hp)[0];
         const lane = royal ? royal.x : [190, 360, 530][Math.floor(Math.random() * 3)];
         x = clamp(lane + rand(-30, 30), 60, W - 60);
-        y = rand(220, 400);
+        y = def.type === "building" ? rand(130, 260) : rand(220, 400);
         const playerUnits = G.units.filter(unit => !unit.dead && unit.team === 0);
-        if (def.type !== "spell" && playerUnits.length && Math.random() < 0.6) {
-          const closest = playerUnits.slice().sort((a, b) => a.y - b.y)[0];
-          if (closest.y < H * 0.65) {
-            x = clamp(closest.x + rand(-40, 40), 70, W - 70);
-            y = clamp(closest.y - rand(70, 130), 80, H * 0.47);
+        if (def.type === "unit" && playerUnits.length) {
+          const frontline = playerUnits.slice().sort((a, b) => a.y - b.y)[0];
+          if (frontline.y < H * 0.72) {
+            x = clamp(frontline.x + rand(-24, 24), 70, W - 70);
+            y = clamp(frontline.y - rand(45, 90), 70, H * 0.47);
           }
         }
       }
