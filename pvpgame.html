@@ -5079,7 +5079,8 @@
         fourSlash: !!def.fourSlash,
         slashMarks: 0,
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
-        flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
+        flying: !!def.flying, bomber: !!def.bomber,
+        drops: opts.drops || 0, dropCd: def.kind === "airtank" ? 0.8 : (opts.dropCd ?? 0.5),
         homeBuilding: null, oneShot: false,
         timeMage: !!def.timeMage, timeBomb: !!def.timeBomb, reviveTime: def.reviveTime || 20,
         petrifyMage: !!def.petrifyMage, petrified: false, petrifiedAt: 0,
@@ -5837,6 +5838,8 @@
     }
 
     function updateAirTank(unit, dt) {
+      if (!Number.isFinite(unit.dropCd)) unit.dropCd = 0.8;
+      if (!Number.isFinite(unit.drops)) unit.drops = 0;
       const enemyTeam = 1 - unit.team;
       let target = null, best = Infinity;
       G.units.forEach(other => {
@@ -7755,13 +7758,15 @@
         if (unit.jetcat) flags |= 32768;
         if (unit.petrified) flags |= 65536;
         if (unit.petrifyMage) flags |= 131072;
+        if (unit.kind === "airtank") flags |= 262144;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
           Math.max(0, SPRITE_KEYS.indexOf(unit.sprite)),
           round1(unit.scale || 1), flags,
           unit.slashMarks || 0,
-          unit.slimeTier || 0
+          unit.slimeTier || 0,
+          unit.drops || 0
         ];
       };
       return {
@@ -7810,7 +7815,8 @@
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
           petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
-          kind: (flags & 256) ? "elephantrider" : null,
+          kind: (flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null),
+          drops: row[11] || 0, dropCd: (flags & 262144) ? 0.8 : 0.5,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
           charmedUntil: (flags & 1024) ? G.time + 1 : 0,
