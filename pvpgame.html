@@ -307,6 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>7 张超标兵种 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4223,6 +4224,9 @@
         else if (button.dataset.mode === "cards") {
           if (window.CardBattle) window.CardBattle.open();
         }
+        else if (button.dataset.mode === "super") {
+          if (window.CardBattle) window.CardBattle.open("super");
+        }
         else showSetup("online", true);
       }));
       document.querySelectorAll("[data-difficulty]").forEach(button => button.addEventListener("click", () => {
@@ -4375,6 +4379,10 @@
     const W = 720;
     const H = 960;
     const MAX_ENERGY = 15;
+    const SUPER_MAX_ENERGY = 150;
+    let battleMode = "royale";
+    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows"];
+    const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
     // 积分奖励规则
@@ -4415,7 +4423,14 @@
       slime:      { name: "史莱姆猫球", cost: 7, cooldown: 18, type: "unit", icon: "slime", sprite: "cat", hp: 620, damage: 72, interval: 1.6, range: 175, speed: 54, radius: 19, ranged: true, kind: "slime", slime: true, slimeTier: 3 },
       timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 },
       spike:      { name: "地刺", cost: 5, cooldown: 14, type: "building", icon: "spike", hp: 620, radius: 34, duration: 15, damage: 32, tickInterval: 0.55, spikeRadius: 62, kind: "spike", untargetable: true, invulnerable: true },
-      petrifier:  { name: "石化法师毛球", cost: 5, cooldown: 15, type: "unit", icon: "petrifier", sprite: "cat", hp: 430, damage: 0, interval: 5, range: 245, speed: 56, radius: 15, ranged: true, kind: "petrifier", petrifyMage: true }
+      petrifier:  { name: "石化法师毛球", cost: 5, cooldown: 15, type: "unit", icon: "petrifier", sprite: "cat", hp: 430, damage: 0, interval: 5, range: 245, speed: 56, radius: 15, ranged: true, kind: "petrifier", petrifyMage: true },
+      superarcher: { name: "超级弓箭手猫球", cost: 40, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 1800, damage: 0, interval: 0, range: 0, speed: 0, radius: 18, kind: "superarcher" },
+      airtank: { name: "空军坦飞机", cost: 99, cooldown: 16, type: "unit", icon: "bomber", sprite: "bomber", hp: 1250, damage: 0, interval: 0, range: 0, speed: 205, radius: 22, kind: "airtank", flying: true, bomber: true },
+      minerteam: { name: "矿工队", cost: 85, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 950, damage: 0, interval: 0, range: 0, speed: 95, radius: 22, kind: "minerteam" },
+      rocketcat: { name: "火箭军猫球", cost: 75, cooldown: 12, type: "unit", icon: "cat", sprite: "cat", hp: 1200, damage: 0, interval: 0, range: 0, speed: 0, radius: 20, kind: "rocketcat" },
+      superminis: { name: "迷你小猫海", cost: 35, cooldown: 12, type: "group", icon: "cat" },
+      superflamedog: { name: "超级火王狗球", cost: 60, cooldown: 14, type: "unit", icon: "dog", sprite: "dog", hp: 2100, damage: 150, interval: 1.2, range: 220, speed: 52, radius: 19, cone: true, kind: "superflamedog" },
+      superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4724,13 +4739,29 @@
     }
 
     function renderDeckPicker() {
+      const superMode = battleMode === "super";
       const allMode = royaleMode === "all";
-      pickAllEl.classList.toggle("active", allMode);
-      pickDeckEl.classList.toggle("active", !allMode);
-      deckGridEl.hidden = allMode;
-      el("#cbDeckRandom").hidden = allMode;
+      pickAllEl.classList.toggle("active", superMode || allMode);
+      pickDeckEl.classList.toggle("active", !superMode && !allMode);
+      if (superMode) {
+        pickAllEl.hidden = true;
+        pickDeckEl.hidden = true;
+      } else {
+        pickAllEl.hidden = false;
+        pickDeckEl.hidden = false;
+      }
+      deckGridEl.hidden = superMode || allMode;
+      el("#cbDeckRandom").hidden = superMode || allMode;
+      if (superMode) {
+        deckCountEl.textContent = "超标卡池：7 张超标兵种，全部对战卡牌可直接轮换使用。";
+        deckConfirmEl.textContent = "进入超标战争";
+        deckConfirmEl.disabled = false;
+        el("#cbDeckPick").querySelector("h3").textContent = "超标战争";
+        return;
+      }
+      el("#cbDeckPick").querySelector("h3").textContent = "选择对战玩法";
       deckGridEl.innerHTML = "";
-      CARD_ORDER.forEach(id => {
+      activeCardOrder().forEach(id => {
         const button = makeCardButton(id);
         button.classList.toggle("picked", pendingDeck.includes(id));
         button.querySelector(".cb-cd").remove();
@@ -4762,6 +4793,13 @@
     }
 
     function confirmDeck() {
+      if (battleMode === "super") {
+        deckPickEl.hidden = true;
+        const callback = deckStartCallback;
+        deckStartCallback = null;
+        if (callback) callback();
+        return;
+      }
       if (royaleMode === "deck" && pendingDeck.length !== 12) return;
       if (royaleMode === "deck") {
         playerDeck = pendingDeck.slice();
@@ -4830,17 +4868,24 @@
     function newGame(opts = {}) {
       const allCards = (opts.mode || royaleMode) === "all";
       G = {
-        running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false, energy: [5, 5], cd: [{}, {}],
+        running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false,
+        energy: battleMode === "super" ? [30, 30] : [5, 5], cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
         aiTimer: 2.5, aiGoal: null, hudClock: 0,
         decks: [[], []], hands: [[], []], queues: [[], []], allCards
       };
-      CARD_ORDER.forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
+      activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
       const fallback = opts.oppDeck || (net && net.matched ? (net.role === "host" ? net.guestDeck : net.hostDeck) : null);
       const enemyDeck = (fallback && fallback.length === 12) ? fallback.slice() : aiRandomDeck();
       const localDeck = playerDeck.slice();
-      if (allCards) {
+      if (battleMode === "super") {
+        G.decks[0] = SUPER_CARD_ORDER.slice();
+        G.hands[0] = SUPER_CARD_ORDER.slice();
+        G.decks[1] = SUPER_CARD_ORDER.slice();
+        G.hands[1] = SUPER_CARD_ORDER.slice();
+        G.allCards = true;
+      } else if (allCards) {
         G.decks[0] = CARD_ORDER.slice();
         G.hands[0] = CARD_ORDER.slice();
         G.decks[1] = CARD_ORDER.slice();
@@ -4858,14 +4903,26 @@
         damage: kind === "king" ? 70 : 60, range: 250,
         interval: kind === "king" ? 1.1 : 1.0, cd: 0.8
       });
-      G.towers = [
-        tower(0, "king", 360, 880, 3200),
-        tower(0, "royal", 190, 782, 1600),
-        tower(0, "royal", 530, 782, 1600),
-        tower(1, "king", 360, 80, 3200),
-        tower(1, "royal", 190, 178, 1600),
-        tower(1, "royal", 530, 178, 1600)
-      ];
+      if (battleMode === "super") {
+        G.towers = [
+          tower(0, "king", 360, 880, 5000),
+          tower(0, "royal", 190, 782, 2600),
+          tower(0, "royal", 530, 782, 2600),
+          tower(1, "king", 360, 80, 5000),
+          tower(1, "royal", 190, 178, 2600),
+          tower(1, "royal", 530, 178, 2600)
+        ];
+        G.towers.forEach(tower => { tower.damage = tower.kind === "king" ? 140 : 120; tower.range = 300; });
+      } else {
+        G.towers = [
+          tower(0, "king", 360, 880, 3200),
+          tower(0, "royal", 190, 782, 1600),
+          tower(0, "royal", 530, 782, 1600),
+          tower(1, "king", 360, 80, 3200),
+          tower(1, "royal", 190, 178, 1600),
+          tower(1, "royal", 530, 178, 1600)
+        ];
+      }
       resultEl.hidden = true;
       hint("点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
       renderHand();
@@ -4941,7 +4998,23 @@
       if (id === "hospital" && G.buildings.some(building => building.team === team && building.kind === "hospital" && building.hp > 0 && building.duration > 0)) return false;
       G.energy[team] -= def.cost;
       G.cd[team][id] = def.cooldown;
-      if (id === "flyingelephant") {
+      if (id === "superarrows") {
+        G.units.forEach(unit => {
+          if (!unit.dead && unit.team !== team) damage(unit, 700);
+        });
+        G.towers.concat(G.buildings).forEach(structure => {
+          if (structure.team !== team && structure.hp > 0) damage(structure, 700);
+        });
+        addEffect("arrows", { x: 360, y: 480, r: 720, life: 1.1, maxLife: 1.1, team });
+      } else if (id === "superminis") {
+        for (let i = 0; i < 25; i++) {
+          const angle = i / 25 * Math.PI * 2;
+          const ring = 24 + (i % 5) * 8;
+          spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * ring, y + Math.sin(angle) * ring, {
+            hp: 45, damage: 14, scale: 0.42, radius: 7, speed: 88
+          });
+        }
+      } else if (id === "flyingelephant") {
         spawnFlyingElephant(team, x, y);
       } else if (def.type === "unit") {
         spawnUnit(team, def, x, y);
@@ -4998,6 +5071,11 @@
         fireball: !!def.fireball, lightning: !!def.lightning, ice: !!def.ice, charm: !!def.charm,
         buildingsOnly: !!def.buildingsOnly,
         kind: opts.kind || def.kind || null,
+        superVolleyCd: def.kind === "superarcher" ? rand(5, 12) : 0,
+        superBombCd: def.kind === "superflamedog" ? rand(3, 6) : 0,
+        minerPhase: def.kind === "minerteam" ? "bury" : "",
+        minerTimer: def.kind === "minerteam" ? 2.2 : 0,
+        rocketCd: def.kind === "rocketcat" ? rand(3, 5) : 0,
         fourSlash: !!def.fourSlash,
         slashMarks: 0,
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
@@ -5104,7 +5182,7 @@
         if (Math.hypot(building.x - x, building.y - y) > def.detectRadius) return;
         if (building.collectCd && building.collectCd > G.time) return;
         building.collectCd = G.time + def.gainCd;
-        G.energy[building.team] = Math.min(MAX_ENERGY, G.energy[building.team] + def.gain);
+        G.energy[building.team] = Math.min(battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY, G.energy[building.team] + def.gain);
         addEffect("spawn", { x: building.x, y: building.y - building.r * 0.4, r: building.r + 12, life: 0.35, maxLife: 0.35, team: building.team });
       });
     }
@@ -5273,8 +5351,9 @@
       clockNoteEl.textContent = G.overtime
         ? `加时赛 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
         : `3 分钟内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
-      energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${MAX_ENERGY}`;
-      energyFill.style.width = `${(G.energy[myTeam] / MAX_ENERGY) * 100}%`;
+      const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+      energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
+      energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
       (G.hands[myTeam] || []).forEach(id => {
         const card = handEl.querySelector(`[data-card="${id}"]`);
         if (!card) return;
@@ -5290,7 +5369,9 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
+    const AI_BIG_CARDS = battleMode === "super"
+      ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows"]
+      : ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
@@ -5322,7 +5403,10 @@
 
     // 选择本轮的攒能量目标：优先瞄准最强的高费卡，能量太低时先挑近期能攒到的
     function aiPickGoal() {
-      const available = AI_BIG_CARDS.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
+      const bigCards = battleMode === "super"
+        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows"]
+        : AI_BIG_CARDS;
+      const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
       const byValue = available.slice().sort((a, b) => AI_VALUE[b] - AI_VALUE[a]);
       const top = byValue[0];
@@ -5334,7 +5418,7 @@
 
     // 返回 { id, x?, y? } 表示出牌，返回 { wait: true } 表示继续攒能量
     function aiChooseCard() {
-      const ready = CARD_ORDER.filter(aiAffordable);
+      const ready = activeCardOrder().filter(aiAffordable);
       if (!ready.length) return { wait: true };
       const ownStatue = G.units.find(unit => !unit.dead && unit.petrified && unit.team === 1);
       const activeRescuer = G.units.find(unit => !unit.dead && !unit.petrified && unit.petrifyMage && unit.team === 1);
@@ -5373,7 +5457,8 @@
           G.aiGoal = null;
           return { id: goal };
         }
-        if (G.energy[1] < MAX_ENERGY - 0.5) return { wait: true };
+        const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+        if (G.energy[1] < maxEnergy - 0.5) return { wait: true };
       }
 
       // 3) 能量快溢出或核心卡都在冷却时，打出当前性价比最高的可用卡
@@ -5423,10 +5508,11 @@
       G.time += dt;
       G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // AI 与玩家统一每 1.5 秒恢复 1 点能量
-        const regenSeconds = 1.5;
-        G.energy[team] = Math.min(MAX_ENERGY, G.energy[team] + dt / regenSeconds);
-        CARD_ORDER.forEach(id => {
+        // 皇室战争每 1.5 秒回复 1 格；超标战争每 0.2 秒回复 1 格
+        const regenSeconds = battleMode === "super" ? 0.2 : 1.5;
+        const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+        G.energy[team] = Math.min(maxEnergy, G.energy[team] + dt / regenSeconds);
+        activeCardOrder().forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
         });
       }
@@ -5494,6 +5580,26 @@
           if (unit.illusionCd <= 0) {
             unit.illusionCd += unit.illusionInterval || 8;
             spawnIllusions(unit);
+          }
+          if (unit.kind === "superarcher") {
+            updateSuperArcher(unit, dt);
+            continue;
+          }
+          if (unit.kind === "airtank") {
+            updateAirTank(unit, dt);
+            continue;
+          }
+          if (unit.kind === "minerteam") {
+            updateMinerTeam(unit, dt);
+            continue;
+          }
+          if (unit.kind === "rocketcat") {
+            updateRocketCat(unit, dt);
+            continue;
+          }
+          if (unit.kind === "superflamedog") {
+            updateSuperFlameDog(unit, dt);
+            continue;
           }
         }
         if (unit.kind === "bomber") {
@@ -5702,6 +5808,169 @@
         caster.illusionsList.push(shadow);
       }
       addEffect("spawn", { x: caster.x, y: caster.y, r: 34, life: 0.45, maxLife: 0.45, team: caster.team });
+    }
+
+    function updateSuperArcher(unit, dt) {
+      unit.superVolleyCd -= dt;
+      if (unit.superVolleyCd > 0) return;
+      unit.superVolleyCd = rand(5, 12);
+      const enemies = G.units.filter(other => !other.dead && other.team !== unit.team);
+      let target = enemies.sort((a, b) => dist(unit, a) - dist(unit, b))[0];
+      if (!target) {
+        target = G.towers.filter(tower => tower.team !== unit.team && tower.hp > 0)
+          .sort((a, b) => dist(unit, a) - dist(unit, b))[0];
+      }
+      if (!target) return;
+      const nearby = enemies.filter(other => dist(other, target) <= 150);
+      const radius = nearby.length >= 3 ? 150 : 75;
+      const damageAmount = nearby.length >= 3 ? 240 : 320;
+      enemies.forEach(other => {
+        if (dist(other, target) <= radius + other.r) damage(other, damageAmount);
+      });
+      G.towers.forEach(tower => {
+        if (tower.team !== unit.team && tower.hp > 0 && dist(tower, target) <= radius + tower.r) damage(tower, damageAmount);
+      });
+      G.buildings.forEach(building => {
+        if (building.team !== unit.team && building.hp > 0 && dist(building, target) <= radius + building.r) damage(building, damageAmount);
+      });
+      addEffect("arrows", { x: target.x, y: target.y, r: radius, life: 0.85, maxLife: 0.85, team: unit.team });
+    }
+
+    function updateAirTank(unit, dt) {
+      const enemyTeam = 1 - unit.team;
+      let target = null, best = Infinity;
+      G.units.forEach(other => {
+        if (!other.dead && !other.flying && other.team !== enemyTeam) {
+          const d = dist(unit, other);
+          if (d < best) { best = d; target = other; }
+        }
+      });
+      if (!target) {
+        G.towers.concat(G.buildings).forEach(structure => {
+          if (structure.team !== enemyTeam || structure.hp <= 0) return;
+          const d = dist(unit, structure);
+          if (d < best) { best = d; target = structure; }
+        });
+      }
+      if (target) {
+        const d = dist(unit, target);
+        if (d > 80) {
+          const a = Math.atan2(target.y - unit.y, target.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        }
+      }
+      unit.dropCd -= dt;
+      if (unit.dropCd <= 0) {
+        unit.dropCd = 1.2;
+        spawnUnit(unit.team, CARD_DEFS.tank, unit.x + rand(-20, 20), unit.y + rand(-12, 12), {
+          hp: 900, damage: 170, scale: 0.8, radius: 19, speed: 38, unclamped: true
+        });
+        unit.drops = (unit.drops || 0) + 1;
+        if (unit.drops >= 5) killUnit(unit);
+      }
+    }
+
+    function updateMinerTeam(unit, dt) {
+      unit.minerTimer -= dt;
+      if (unit.minerTimer > 0) {
+        const enemyTeam = 1 - unit.team;
+        const forward = enemyTeam === 1 ? -1 : 1;
+        unit.y += forward * unit.speed * dt;
+        unit.x = clamp(unit.x + rand(-8, 8) * dt, 30, W - 30);
+        return;
+      }
+      const enemies = G.units.filter(other => !other.dead && other.team !== unit.team);
+      let target = enemies.sort((a, b) => dist(unit, a) - dist(unit, b))[0];
+      if (target) { unit.x = target.x; unit.y = target.y; }
+      const kinds = ["cat", "cat", "fourcat", "lightning", "ice", "charm", "timemage", "petrifier", "tank", "grenadecat", "jetcat"];
+      for (let i = 0; i < 4; i++) {
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        const def = CARD_DEFS[kind] || CARD_DEFS.cat;
+        spawnUnit(unit.team, def, unit.x + rand(-32, 32), unit.y + rand(-32, 32), {
+          hp: def.hp ? def.hp * 0.8 : 260,
+          scale: kind === "cat" ? 0.8 : 1
+        });
+      }
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 55, life: 0.6, maxLife: 0.6, team: unit.team });
+      unit.dead = true;
+      killUnit(unit);
+    }
+
+    function updateRocketCat(unit, dt) {
+      unit.rocketCd -= dt;
+      if (unit.rocketCd > 0) return;
+      unit.rocketCd = rand(3.2, 5.5);
+      const enemyTeam = 1 - unit.team;
+      let target = null, best = Infinity;
+      G.units.concat(G.towers).concat(G.buildings).forEach(other => {
+        if (other.dead || other.team === unit.team || other.hp <= 0) return;
+        const d = dist(unit, other);
+        if (d < best) { best = d; target = other; }
+      });
+      if (!target) return;
+      const types = ["arrows", "bombdogs", "grenades", "ice"];
+      const type = types[Math.floor(Math.random() * types.length)];
+      if (type === "arrows") {
+        G.units.forEach(other => {
+          if (!other.dead && other.team !== unit.team && dist(other, target) <= 130) damage(other, 260);
+        });
+        addEffect("arrows", { x: target.x, y: target.y, r: 130, life: 0.8, maxLife: 0.8, team: unit.team });
+      } else if (type === "bombdogs") {
+        for (let i = 0; i < 3; i++) {
+          spawnUnit(unit.team, CARD_DEFS.bombdog, target.x + rand(-35, 35), target.y + rand(-35, 35), { unclamped: true });
+        }
+      } else if (type === "grenades") {
+        for (let i = 0; i < 2; i++) {
+          G.projectiles.push({ type: "grenade", team: unit.team, x: unit.x, y: unit.y,
+            tx: target.x + rand(-45, 45), ty: target.y + rand(-45, 45), t: 0, duration: 0.5,
+            damage: 300, radius: 52, dead: false });
+        }
+      } else {
+        G.projectiles.push({ type: "ice", team: unit.team, x: unit.x, y: unit.y,
+          target, lx: target.x, ly: target.y, damage: 260, speed: 420, radius: 0, dead: false });
+      }
+      addEffect("shot", { x1: unit.x, y1: unit.y, x2: target.x, y2: target.y, team: unit.team, life: 0.22, maxLife: 0.22 });
+    }
+
+    function updateSuperFlameDog(unit, dt) {
+      const target = acquireTarget(unit);
+      if (target) {
+        const d = dist(unit, target);
+        if (d > unit.range) {
+          const a = Math.atan2(target.y - unit.y, target.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else {
+          const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
+          G.units.forEach(other => {
+            if (other.dead || other.team === unit.team) return;
+            const diff = Math.abs(Math.atan2(other.y - unit.y, other.x - unit.x) - direction);
+            const angle = diff > Math.PI ? Math.PI * 2 - diff : diff;
+            if (dist(unit, other) <= unit.range + other.r && angle <= Math.PI / 3) {
+              damage(other, unit.damage * dt);
+              other.burnUntil = G.time + 2;
+              other.burnDps = 80;
+            }
+          });
+          G.towers.concat(G.buildings).forEach(structure => {
+            if (structure.team === unit.team || structure.hp <= 0) return;
+            const diff = Math.abs(Math.atan2(structure.y - unit.y, structure.x - unit.x) - direction);
+            const angle = diff > Math.PI ? Math.PI * 2 - diff : diff;
+            if (dist(unit, structure) <= unit.range + structure.r && angle <= Math.PI / 3) damage(structure, unit.damage * dt);
+          });
+          addEffect("flame", { x: unit.x, y: unit.y, angle: direction, r: unit.range, life: 0.12, maxLife: 0.12, team: unit.team });
+        }
+      }
+      unit.superBombCd -= dt;
+      if (unit.superBombCd <= 0) {
+        unit.superBombCd = rand(4, 7);
+        if (target) {
+          G.projectiles.push({ type: "fireball", team: unit.team, x: unit.x, y: unit.y,
+            target, lx: target.x, ly: target.y, damage: 260, speed: 300,
+            radius: 65, dead: false });
+        }
+      }
     }
 
     function updateBombDog(unit, dt) {
@@ -7059,8 +7328,22 @@
       rafId = requestAnimationFrame(loop);
     }
 
-    function open() {
+    function open(mode) {
       if (!root.hidden) return;
+      battleMode = mode === "super" ? "super" : "royale";
+      const title = root.querySelector(".cb-title");
+      const sub = root.querySelector(".cb-sub");
+      if (battleMode === "super") {
+        title.textContent = "超标战争 · 卡牌对战";
+        sub.textContent = "7 张超标兵种 · 能量上限 150 · 皇家塔强化";
+        el("#cbEnergyText").textContent = "30 / 150";
+        root.querySelector(".cb-energy-note").textContent = "每 0.2 秒自动回复 1 点";
+      } else {
+        title.textContent = "皇室战争 · 卡牌对战";
+        sub.textContent = "3 分钟限时 · 摧毁皇家塔更多者获胜 · 平局加时 1 分钟";
+        el("#cbEnergyText").textContent = "5 / 15";
+        root.querySelector(".cb-energy-note").textContent = "每 1.5 秒自动回复 1 点";
+      }
       root.hidden = false;
       previousOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
@@ -7263,7 +7546,7 @@
             if (net !== session || session.matched) return;
             publishNetLobby({ type: "ready", name: cbName });
             // 主机持续重发 match，避免客机订阅较晚而错过
-            if (session.role === "host" && session.opponent) sendNet({ type: "match", name: cbName, mode: royaleMode }, session.opponent);
+            if (session.role === "host" && session.opponent) sendNet({ type: "match", name: cbName, mode: royaleMode, battleMode }, session.opponent);
           }, 2500);
         } catch (error) {
           if (net !== session) return;
@@ -7304,7 +7587,7 @@
       if (isNetGuest()) { hint("等待主机重新开局…"); return; }
       showDeckPicker(() => {
         newGame();
-        if (isNetHost()) sendNet({ type: "start", mode: royaleMode }, net.opponent);
+        if (isNetHost()) sendNet({ type: "start", mode: royaleMode, battleMode }, net.opponent);
       });
     }
 
@@ -7328,7 +7611,7 @@
           net.role = "host";
           net.opponent = data.from;
           netStatus("发现对手，正在建立对局…", "waiting");
-          sendNet({ type: "match", name: cbName, mode: royaleMode }, data.from);
+          sendNet({ type: "match", name: cbName, mode: royaleMode, battleMode }, data.from);
         }
       } catch (error) {
         console.warn("忽略无法解析的皇室战争匹配消息：", error);
@@ -7356,6 +7639,7 @@
 
       if (data.type === "match") {
         if (net.matched || net.id < data.from) return;
+        if (data.battleMode === "super" || data.battleMode === "royale") battleMode = data.battleMode;
         net.role = "guest";
         net.opponent = data.from;
         net.matched = true;
@@ -7380,7 +7664,7 @@
         netStatus("对局开始 · 你是蓝方（下方）", "playing");
         el("#cbOnline").textContent = "🌐 联机中";
         newGame();
-        sendNet({ type: "start", mode: royaleMode }, data.from);
+        sendNet({ type: "start", mode: royaleMode, battleMode }, data.from);
         hint("联机对战开始：你是蓝方，选中卡牌后点击下方半场部署。");
         startCbLinkProbe();
         return;
@@ -7399,6 +7683,7 @@
         applySnapshot(data.s);
       } else if (data.type === "start") {
         if (net.role !== "guest") return;
+        if (data.battleMode === "super" || data.battleMode === "royale") battleMode = data.battleMode;
         if (data.mode === "all" || data.mode === "deck") royaleMode = data.mode;
         newGame();
         hint("主机已重新开局。");
@@ -7444,7 +7729,7 @@
       const round1 = value => Math.round(value * 10) / 10;
       const packCd = table => {
         const out = {};
-        CARD_ORDER.forEach(id => {
+        activeCardOrder().forEach(id => {
           const value = table[id] || 0;
           if (value > 0) out[id] = round1(value);
         });
@@ -7502,7 +7787,7 @@
       if (!G || !snapshot || !G.running) return;
       const unpackCd = table => {
         const out = {};
-        CARD_ORDER.forEach(id => { out[id] = 0; });
+        activeCardOrder().forEach(id => { out[id] = 0; });
         Object.keys(table || {}).forEach(id => { if (id in out) out[id] = table[id]; });
         return out;
       };
