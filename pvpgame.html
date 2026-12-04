@@ -4429,7 +4429,7 @@
       minerteam: { name: "矿工队", cost: 85, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 950, damage: 0, interval: 0, range: 0, speed: 95, radius: 22, kind: "minerteam" },
       rocketcat: { name: "火箭军猫球", cost: 75, cooldown: 12, type: "unit", icon: "cat", sprite: "cat", hp: 1200, damage: 0, interval: 0, range: 0, speed: 0, radius: 20, kind: "rocketcat" },
       superminis: { name: "迷你小猫海", cost: 35, cooldown: 12, type: "group", icon: "cat" },
-      superflamedog: { name: "超级火王狗球", cost: 60, cooldown: 14, type: "unit", icon: "dog", sprite: "dog", hp: 2100, damage: 150, interval: 1.2, range: 220, speed: 52, radius: 19, cone: true, kind: "superflamedog" },
+      superflamedog: { name: "超级火王狗球", cost: 60, cooldown: 14, type: "unit", icon: "dog", sprite: "dog", hp: 2100, damage: 150, interval: 1.2, range: 300, speed: 72, radius: 19, cone: true, kind: "superflamedog" },
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
 
@@ -5071,7 +5071,7 @@
         fireball: !!def.fireball, lightning: !!def.lightning, ice: !!def.ice, charm: !!def.charm,
         buildingsOnly: !!def.buildingsOnly,
         kind: opts.kind || def.kind || null,
-        superVolleyCd: def.kind === "superarcher" ? rand(5, 12) : 0,
+        superVolleyCd: def.kind === "superarcher" ? rand(2.5, 4.5) : 0,
         superBombCd: def.kind === "superflamedog" ? rand(3, 6) : 0,
         minerPhase: def.kind === "minerteam" ? "bury" : "",
         minerTimer: def.kind === "minerteam" ? 2.2 : 0,
@@ -5582,26 +5582,26 @@
             unit.illusionCd += unit.illusionInterval || 8;
             spawnIllusions(unit);
           }
-          if (unit.kind === "superarcher") {
-            updateSuperArcher(unit, dt);
-            continue;
-          }
-          if (unit.kind === "airtank") {
-            updateAirTank(unit, dt);
-            continue;
-          }
-          if (unit.kind === "minerteam") {
-            updateMinerTeam(unit, dt);
-            continue;
-          }
-          if (unit.kind === "rocketcat") {
-            updateRocketCat(unit, dt);
-            continue;
-          }
-          if (unit.kind === "superflamedog") {
-            updateSuperFlameDog(unit, dt);
-            continue;
-          }
+        }
+        if (unit.kind === "superarcher") {
+          updateSuperArcher(unit, dt);
+          continue;
+        }
+        if (unit.kind === "airtank") {
+          updateAirTank(unit, dt);
+          continue;
+        }
+        if (unit.kind === "minerteam") {
+          updateMinerTeam(unit, dt);
+          continue;
+        }
+        if (unit.kind === "rocketcat") {
+          updateRocketCat(unit, dt);
+          continue;
+        }
+        if (unit.kind === "superflamedog") {
+          updateSuperFlameDog(unit, dt);
+          continue;
         }
         if (unit.kind === "bomber") {
           updateBomber(unit, dt);
@@ -5814,7 +5814,7 @@
     function updateSuperArcher(unit, dt) {
       unit.superVolleyCd -= dt;
       if (unit.superVolleyCd > 0) return;
-      unit.superVolleyCd = rand(5, 12);
+      unit.superVolleyCd = rand(2.5, 4.5);
       const enemies = G.units.filter(other => !other.dead && other.team !== unit.team);
       let target = enemies.sort((a, b) => dist(unit, a) - dist(unit, b))[0];
       if (!target) {
@@ -5869,6 +5869,7 @@
         spawnUnit(unit.team, CARD_DEFS.tank, unit.x + rand(-20, 20), unit.y + rand(-12, 12), {
           hp: 900, damage: 170, scale: 0.8, radius: 19, speed: 38, unclamped: true
         });
+        addEffect("spawn", { x: unit.x, y: unit.y + 18, r: 34, life: 0.5, maxLife: 0.5, team: unit.team });
         unit.drops = (unit.drops || 0) + 1;
         if (unit.drops >= 5) killUnit(unit);
       }
@@ -5940,7 +5941,7 @@
       const target = acquireTarget(unit);
       if (target) {
         const d = dist(unit, target);
-        if (d > unit.range) {
+        if (d > 260) {
           const a = Math.atan2(target.y - unit.y, target.x - unit.x);
           unit.x += Math.cos(a) * unit.speed * dt;
           unit.y += Math.sin(a) * unit.speed * dt;
