@@ -4383,7 +4383,7 @@
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
@@ -4414,7 +4414,8 @@
       jetcat:     { name: "喷气背包猫球", cost: 3, cooldown: 6, type: "unit", icon: "jetcat", sprite: "cat", hp: 230, damage: 52, interval: 1.5, range: 190, speed: 70, radius: 15, ranged: true, kind: "jetcat", flying: true, jetcat: true },
       slime:      { name: "史莱姆猫球", cost: 7, cooldown: 18, type: "unit", icon: "slime", sprite: "cat", hp: 620, damage: 72, interval: 1.6, range: 175, speed: 54, radius: 19, ranged: true, kind: "slime", slime: true, slimeTier: 3 },
       timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 },
-      spike:      { name: "地刺", cost: 5, cooldown: 14, type: "building", icon: "spike", hp: 620, radius: 34, duration: 15, damage: 32, tickInterval: 0.55, spikeRadius: 62, kind: "spike", untargetable: true, invulnerable: true }
+      spike:      { name: "地刺", cost: 5, cooldown: 14, type: "building", icon: "spike", hp: 620, radius: 34, duration: 15, damage: 32, tickInterval: 0.55, spikeRadius: 62, kind: "spike", untargetable: true, invulnerable: true },
+      petrifier:  { name: "石化法师毛球", cost: 5, cooldown: 15, type: "unit", icon: "petrifier", sprite: "cat", hp: 430, damage: 0, interval: 5, range: 245, speed: 56, radius: 15, ranged: true, kind: "petrifier", petrifyMage: true }
     };
 
     // 内联 SVG（不引入外部图片）
@@ -4456,6 +4457,7 @@
       collector: SVG_COLLECTOR,
       tornado: SVG_TORNADO,
       spike: SVG_SPIKE,
+      petrifier: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="data:image/png;base64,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" style="position:absolute;left:0;bottom:0;width:37px;height:37px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:19px;height:19px;border-radius:50%;background:#78716c;color:#fafaf9;font-size:10px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 1px 4px #44403c66">石</span></span>`,
       slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
       timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`,
       jetcat: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;top:0;width:36px;height:36px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:16px;height:20px;border-radius:5px;background:#64748b;box-shadow:inset -3px 0 0 #475569"></span><span style="position:absolute;right:3px;bottom:-4px;width:10px;height:8px;background:linear-gradient(#fbbf24,#ef4444);clip-path:polygon(50% 100%,0 0,100% 0)"></span></span>`,
@@ -4686,7 +4688,7 @@
     function aiRandomDeck() {
       const cores = ["tank", "flyingelephant", "elephantrider", "fourcat", "legion", "illusionist", "slime"];
       const defenders = ["cat", "grenadecat", "flamedog", "dog", "lightning", "ice", "minis", "mosquito"];
-      const utilities = ["arrows", "hospital", "doghouse", "timemage", "collector", "charm", "tornado", "spike"];
+      const utilities = ["arrows", "hospital", "doghouse", "timemage", "collector", "charm", "tornado", "spike", "petrifier"];
       const deck = [];
       const take = list => {
         const available = list.filter(id => !deck.includes(id));
@@ -4793,7 +4795,7 @@
     const NET_LOBBY = "catball-royale-lobby-syc111syc-v1";
     const NET_INBOX = "cbroyal-in-";
     const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber"];
-    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb"];
+    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb", "petrify", "restore"];
     let net = null;          // 当前联机会话
     let netSyncClock = 0;
     // ===== 本机直连（同一浏览器多窗口，绕过 GoEasy，解决客机看不到移动/血条） =====
@@ -5002,6 +5004,7 @@
         flying: !!def.flying, bomber: !!def.bomber, drops: 0, dropCd: 0.5,
         homeBuilding: null, oneShot: false,
         timeMage: !!def.timeMage, timeBomb: !!def.timeBomb, reviveTime: def.reviveTime || 20,
+        petrifyMage: !!def.petrifyMage, petrified: false, petrifiedAt: 0,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
@@ -5107,7 +5110,7 @@
     }
 
     function damage(target, amount) {
-      if (!target || target.hp <= 0 || target.invulnerable) return;
+      if (!target || target.hp <= 0 || target.invulnerable || target.petrified) return;
       target.hp = Math.max(0, target.hp - amount);
       target.hitFlash = 0.12;
       if (amount > 0) triggerEnergyCollectors(target.x, target.y);
@@ -5151,7 +5154,7 @@
     function findWoundedAlly(unit) {
       let best = null, bestDist = Infinity;
       const consider = candidate => {
-        if (!candidate || candidate.hp <= 0 || candidate.hp >= candidate.maxHp) return;
+        if (!candidate || candidate.hp <= 0 || candidate.hp >= candidate.maxHp || candidate.petrified) return;
         const d = dist(unit, candidate) - (candidate.type === "tower" || candidate.type === "building" ? 25 : 0);
         if (d < bestDist) { bestDist = d; best = candidate; }
       };
@@ -5291,7 +5294,7 @@
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
-      fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12
+      fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm"];
 
@@ -5303,12 +5306,12 @@
 
     // 统计已经压进 AI 半场的敌方单位
     function aiThreats() {
-      return G.units.filter(unit => !unit.dead && unit.team === 0 && unit.y < H * 0.56);
+      return G.units.filter(unit => !unit.dead && !unit.petrified && unit.team === 0 && unit.y < H * 0.56);
     }
 
     // 找出敌方最密集的一小片单位，用于万箭齐发
     function aiCluster() {
-      const enemies = G.units.filter(unit => !unit.dead && unit.team === 0 && unit.y < H * 0.66);
+      const enemies = G.units.filter(unit => !unit.dead && !unit.petrified && unit.team === 0 && unit.y < H * 0.66);
       let best = null;
       enemies.forEach(anchor => {
         const near = enemies.filter(unit => dist(unit, anchor) <= 130);
@@ -5333,6 +5336,11 @@
     function aiChooseCard() {
       const ready = CARD_ORDER.filter(aiAffordable);
       if (!ready.length) return { wait: true };
+      const ownStatue = G.units.find(unit => !unit.dead && unit.petrified && unit.team === 1);
+      const activeRescuer = G.units.find(unit => !unit.dead && !unit.petrified && unit.petrifyMage && unit.team === 1);
+      if (ownStatue && ready.includes("petrifier") && !activeRescuer) {
+        return { id: "petrifier", x: clamp(ownStatue.x, 70, W - 70), y: clamp(ownStatue.y + 70, 60, 420) };
+      }
       const threats = aiThreats();
       const cluster = aiCluster();
       // 只有真正有威胁时才放弃攒能量（多个单位、高血量单位或已经压到塔前）
@@ -5480,6 +5488,7 @@
           unit.originalTeam = -1;
           unit.charmedUntil = 0;
         }
+        if (unit.petrified) continue;
         if (unit.illusions) {
           unit.illusionCd -= dt;
           if (unit.illusionCd <= 0) {
@@ -5583,6 +5592,7 @@
           }
         }
         if (unit.timeMage && updateTimeMage(unit, dt)) continue;
+        if (unit.petrifyMage && updatePetrifyMage(unit, dt)) continue;
         const target = acquireTarget(unit);
         if (!target) continue;
         if (unit.timeBomb && target.type !== "unit") continue;
@@ -5650,6 +5660,33 @@
       return true;
     }
 
+    function updatePetrifyMage(unit, dt) {
+      let statue = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || !other.petrified || other.team !== unit.team) continue;
+        const d = dist(unit, other);
+        if (d < best) { best = d; statue = other; }
+      }
+      if (!statue) return false;
+      unit.cd -= dt;
+      const reach = unit.range + (statue.r || 15) + 6;
+      if (best > reach) {
+        const a = Math.atan2(statue.y - unit.y, statue.x - unit.x);
+        unit.x += Math.cos(a) * unit.speed * dt;
+        unit.y += Math.sin(a) * unit.speed * dt;
+        return true;
+      }
+      if (unit.cd <= 0) {
+        unit.cd = unit.interval;
+        G.projectiles.push({
+          type: "restore", team: unit.team, x: unit.x, y: unit.y,
+          target: statue, lx: statue.x, ly: statue.y, damage: 0, speed: 340, dead: false
+        });
+        addEffect("spawn", { x: unit.x, y: unit.y, r: 20, life: 0.3, maxLife: 0.3, team: unit.team });
+      }
+      return true;
+    }
+
     function spawnIllusions(caster) {
       caster.illusionsList = (caster.illusionsList || []).filter(shadow => !shadow.dead && shadow.hp > 0);
       const room = 4 - caster.illusionsList.length;
@@ -5671,7 +5708,7 @@
       const enemyTeam = 1 - unit.team;
       let target = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.flying || other.team !== enemyTeam) continue;
+        if (other.dead || other.flying || other.petrified || other.team !== enemyTeam) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; target = other; }
       }
@@ -5704,7 +5741,7 @@
       const enemyTeam = 1 - unit.team;
       let target = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team !== enemyTeam || other.flying) continue;
+        if (other.dead || other.team !== enemyTeam || other.flying || other.petrified) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; target = other; }
       }
@@ -5744,7 +5781,7 @@
       let target = null;
       let best = Infinity;
       for (const u of G.units) {
-        if (u.dead || u.team !== enemyTeam) continue;
+        if (u.dead || u.team !== enemyTeam || u.petrified) continue;
         const d = dist(unit, u);
         if (d < best) { best = d; target = u; }
       }
@@ -5792,7 +5829,7 @@
         let nearestUnit = null;
         let nearestDist = 320;
         for (const other of G.units) {
-          if (other.dead || other.flying || other.team !== enemyTeam) continue;
+          if (other.dead || other.flying || other.petrified || other.team !== enemyTeam) continue;
           const distance = dist(unit, other);
           if (distance < nearestDist) { nearestDist = distance; nearestUnit = other; }
         }
@@ -5838,6 +5875,14 @@
       if (unit.timeBomb) {
         G.projectiles.push({
           type: "timebomb", team: unit.team, x: unit.x, y: unit.y,
+          target, lx: target.x, ly: target.y, damage: 0, speed: 320, dead: false
+        });
+        return;
+      }
+      if (unit.petrifyMage) {
+        if (target.type !== "unit" || target.petrified) return;
+        G.projectiles.push({
+          type: "petrify", team: unit.team, x: unit.x, y: unit.y,
           target, lx: target.x, ly: target.y, damage: 0, speed: 320, dead: false
         });
         return;
@@ -5892,7 +5937,7 @@
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i];
           const b = list[j];
-          if (a.team !== b.team || a.flying || b.flying) continue;
+          if (a.team !== b.team || a.flying || b.flying || a.petrified || b.petrified) continue;
           let dx = b.x - a.x;
           let dy = b.y - a.y;
           let distance = Math.hypot(dx, dy);
@@ -5922,7 +5967,7 @@
         let target = null;
         let nearestDist = tower.range;
         for (const unit of G.units) {
-          if (unit.dead || unit.flying || unit.team === tower.team) continue;
+          if (unit.dead || unit.flying || unit.petrified || unit.team === tower.team) continue;
           const distance = dist(tower, unit);
           if (distance < nearestDist) { nearestDist = distance; target = unit; }
         }
@@ -6093,6 +6138,26 @@
             target.y = clamp(snapshot.y, 34, H - 34);
           }
           addEffect("timebomb", { x: target.x, y: target.y, r: 46, life: 0.5, maxLife: 0.5, team: p.team });
+        }
+        return;
+      }
+      if (p.type === "petrify") {
+        const target = p.target;
+        if (target && target.type === "unit" && !target.dead && target.hp > 0 && !target.petrified && target.team !== p.team) {
+          target.petrified = true;
+          target.petrifiedAt = G.time;
+          target.hitFlash = 0.2;
+          addEffect("petrify", { x: target.x, y: target.y, r: target.r + 26, life: 0.55, maxLife: 0.55, team: p.team });
+        }
+        return;
+      }
+      if (p.type === "restore") {
+        const target = p.target;
+        if (target && target.type === "unit" && !target.dead && target.petrified && target.team === p.team) {
+          target.petrified = false;
+          target.petrifiedAt = 0;
+          target.cd = 0.35;
+          addEffect("restore", { x: target.x, y: target.y, r: target.r + 30, life: 0.55, maxLife: 0.55, team: p.team });
         }
         return;
       }
@@ -6422,6 +6487,60 @@
       const lift = flying ? 16 : 0;
       const cx = unit.x;
       const cy = unit.y - lift;
+      if (unit.petrified) {
+        ctx.save();
+        ctx.fillStyle = "rgba(68,64,60,.22)";
+        ctx.beginPath();
+        ctx.ellipse(unit.x, unit.y + size * 0.36, size * 0.5, size * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#d6d3d1";
+        ctx.strokeStyle = "#78716c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        ctx.filter = "grayscale(1) contrast(.85) brightness(.78)";
+        if (image && image.complete && image.naturalWidth) {
+          ctx.drawImage(image, cx - size / 2, cy - size / 2, size, size);
+        } else {
+          ctx.fillStyle = "#a8a29e";
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        // 整体石化灰罩，确保石像不会被队伍色误认成普通单位
+        ctx.fillStyle = "rgba(120,113,108,.52)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.43, 0, Math.PI * 2);
+        ctx.fill();
+        // 裂纹
+        ctx.strokeStyle = "#57534e";
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.22, cy - size * 0.3);
+        ctx.lineTo(cx - size * 0.05, cy - size * 0.08);
+        ctx.lineTo(cx - size * 0.14, cy + size * 0.13);
+        ctx.moveTo(cx + size * 0.28, cy - size * 0.05);
+        ctx.lineTo(cx + size * 0.12, cy + size * 0.12);
+        ctx.lineTo(cx + size * 0.2, cy + size * 0.34);
+        ctx.stroke();
+        ctx.fillStyle = TEAM_COLOR[unit.team];
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.arc(cx + size * 0.36, cy - size * 0.36, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#44403c";
+        ctx.font = "700 10px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("石像", cx, cy + size / 2 + 14);
+        ctx.restore();
+        return;
+      }
       ctx.save();
       if (unit.illusion) ctx.globalAlpha = 0.55;
       if (unit.slime) {
@@ -6525,6 +6644,15 @@
         ctx.beginPath(); ctx.moveTo(bombX + bombR * 0.4, bombY - bombR * 0.9); ctx.lineTo(bombX + bombR * 0.9, bombY - bombR * 1.5); ctx.stroke();
         ctx.fillStyle = "#fbbf24";
         ctx.beginPath(); ctx.arc(bombX + bombR * 0.95, bombY - bombR * 1.55, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      if (unit.petrifyMage) {
+        const stoneX = cx + size * 0.58, stoneY = cy + size * 0.12, stoneR = Math.max(6, size * 0.22);
+        ctx.fillStyle = "#78716c";
+        ctx.beginPath(); ctx.arc(stoneX, stoneY, stoneR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fafaf9"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(stoneX, stoneY, stoneR, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#fafaf9"; ctx.font = "700 8px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("石", stoneX, stoneY + 0.5);
       }
       if (unit.timeMage) {
         const clockX = cx + size * 0.58, clockY = cy + size * 0.12, clockR = Math.max(5, size * 0.22);
@@ -6644,6 +6772,20 @@
         ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+      } else if (p.type === "petrify") {
+        ctx.fillStyle = "#a8a29e";
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#57534e"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#fafaf9"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x - 3, y - 4); ctx.lineTo(x, y); ctx.lineTo(x - 2, y + 4); ctx.moveTo(x + 3, y - 3); ctx.lineTo(x, y); ctx.stroke();
+      } else if (p.type === "restore") {
+        ctx.fillStyle = "#34d399";
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#047857"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke();
       } else if (p.type === "timebomb") {
         ctx.fillStyle = "#a78bfa";
         ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
@@ -6782,6 +6924,39 @@
         ctx.fillStyle = "#f472b6";
         ctx.font = "14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText("♥", effect.x, effect.y);
+      } else if (effect.type === "petrify") {
+        ctx.strokeStyle = "#78716c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.35 + progress * 0.8), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(120,113,108,.3)";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.3 + progress * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#d6d3d1";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.785 + 0.2;
+          const r1 = effect.r * (0.25 + progress * 0.45);
+          const r2 = effect.r * (0.45 + progress * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(a) * r1, effect.y + Math.sin(a) * r1);
+          ctx.lineTo(effect.x + Math.cos(a) * r2, effect.y + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+      } else if (effect.type === "restore") {
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.3 + progress * 0.8), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#a7f3d0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(effect.x - 10, effect.y); ctx.lineTo(effect.x + 10, effect.y);
+        ctx.moveTo(effect.x, effect.y - 10); ctx.lineTo(effect.x, effect.y + 10);
+        ctx.stroke();
       } else if (effect.type === "crush") {
         ctx.fillStyle = "rgba(120,113,108,.28)";
         ctx.strokeStyle = "#78716c";
@@ -7293,6 +7468,8 @@
         if (unit.bombDog) flags |= 8192;
         if (unit.slime) flags |= 16384;
         if (unit.jetcat) flags |= 32768;
+        if (unit.petrified) flags |= 65536;
+        if (unit.petrifyMage) flags |= 131072;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
@@ -7347,6 +7524,7 @@
           charm: !!(flags & 64), flying: !!(flags & 128),
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
+          petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
           kind: (flags & 256) ? "elephantrider" : null,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
