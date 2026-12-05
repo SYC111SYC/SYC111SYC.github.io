@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>轮盘赌 · 白色简约</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #f7f7f5;
+    color: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .game {
+    width: 100%;
+    max-width: 880px;
+    background: #ffffff;
+    border: 1px solid #e8e8e4;
+    border-radius: 20px;
+    padding: 32px 36px 28px;
+    box-shadow: 0 2px 24px rgba(0, 0, 0, 0.03);
+  }
+
+  /* ── 顶部状态栏 ── */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #f0f0ec;
+    margin-bottom: 24px;
+  }
+
+  .round-indicator {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a9a92;
+  }
+
+  .round-indicator strong {
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+
+  .turn-indicator {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .turn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  .turn-dot.dealer {
+    background: #b0b0a8;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── 生命值 ── */
+  .health-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .health-card {
+    background: #fafaf8;
+    border: 1px solid #f0f0ec;
+    border-radius: 14px;
+    padding: 18px 20px;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .health-card.active {
+    background: #ffffff;
+    border-color: #d4d4ce;
+  }
+
+  .health-card.sudden-death {
+    border-color: #d4d4ce;
+    background: #f5f5f2;
+  }
+
+  .health-card .label {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9a9a92;
+    margin-bottom: 10px;
+  }
+
+  .health-bar {
+    display: flex;
+    gap: 5px;
+  }
+
+  .health-pip {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: #eaeae6;
+    transition: background 0.4s;
+  }
+
+  .health-pip.filled {
+    background: #1a1a1a;
+  }
+
+  .health-pip.lost {
+    background: #eaeae6;
+  }
+
+  .health-number {
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 8px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .health-number span {
+    font-size: 13px;
+    font-weight: 400;
+    color: #9a9a92;
+    margin-left: 4px;
+  }
+
+  .sd-tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a9a92;
+    border: 1px solid #d4d4ce;
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-left: 8px;
+    vertical-align: middle;
+    font-weight: 400;
+  }
+
+  /* ── 枪膛区域 ── */
+  .chamber-section {
+    background: #fafaf8;
+    border: 1px solid #f0f0ec;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .chamber-label {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a9a92;
+    margin-bottom: 14px;
+  }
+
+  .shells {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .shell {
+    width: 26px;
+    height: 44px;
+    border-radius: 4px 4px 2px 2px;
+    background: #eaeae6;
+    border: 1px solid #d4d4ce;
+    position: relative;
+    transition: transform 0.3s, opacity 0.3s, background 0.3s;
+  }
+
+  .shell::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 2px;
+    border-radius: 1px;
+    background: #d4d4ce;
+  }
+
+  .shell.live {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+  }
+
+  .shell.live::after {
+    background: #555;
+  }
+
+  .shell.blank {
+    background: #ffffff;
+    border-color: #d4d4ce;
+  }
+
+  .shell.blank::after {
+    background: #b0b0a8;
+  }
+
+  .shell.ejected {
+    opacity: 0.2;
+    transform: translateY(10px) scale(0.85);
+  }
+
+  .shell-count {
+    font-size: 12px;
+    color: #9a9a92;
+    margin-top: 12px;
+  }
+
+  /* ── 道具区 ── */
+  .items-section {
+    margin-bottom: 24px;
+  }
+
+  .items-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .items-header .title {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a9a92;
+  }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+
+  .item-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fafaf8;
+    border: 1px solid #f0f0ec;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.1s;
+    user-select: none;
+    font-size: 13px;
+  }
+
+  .item-chip:hover:not(.disabled) {
+    border-color: #d4d4ce;
+    background: #ffffff;
+  }
+
+  .item-chip:active:not(.disabled) {
+    transform: scale(0.97);
+  }
+
+  .item-chip.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .item-chip .icon {
+    font-size: 16px;
+    line-height: 1;
+    width: 20px;
+    text-align: center;
+  }
+
+  .item-chip .name {
+    font-weight: 500;
+    color: #1a1a1a;
+  }
+
+  .item-chip .desc {
+    font-size: 11px;
+    color: #9a9a92;
+    margin-left: auto;
+  }
+
+  .items-empty {
+    font-size: 13px;
+    color: #c0c0b8;
+    padding: 16px 0;
+    font-style: italic;
+  }
+
+  /* ── 动作按钮 ── */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid #1a1a1a;
+    background: #1a1a1a;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    font-family: inherit;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+  }
+
+  .btn.outline {
+    background: transparent;
+    color: #1a1a1a;
+    border-color: #d4d4ce;
+  }
+
+  .btn.outline:hover:not(:disabled) {
+    border-color: #1a1a1a;
+  }
+
+  .btn.danger {
+    background: #ffffff;
+    color: #1a1a1a;
+    border-color: #d4d4ce;
+  }
+
+  .btn.danger:hover:not(:disabled) {
+    border-color: #1a1a1a;
+  }
+
+  /* ── 日志 ── */
+  .log {
+    background: #fafaf8;
+    border: 1px solid #f0f0ec;
+    border-radius: 12px;
+    padding: 14px 18px;
+    max-height: 120px;
+    overflow-y: auto;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #6b6b64;
+    scroll-behavior: smooth;
+  }
+
+  .log p {
+    margin: 0;
+    padding: 1px 0;
+  }
+
+  .log p.event-live { color: #1a1a1a; font-weight: 500; }
+  .log p.event-blank { color: #9a9a92; }
+  .log p.event-item { color: #6b6b64; }
+  .log p.event-sd { color: #1a1a1a; font-weight: 600; }
+
+  /* ── 结算遮罩 ── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(247, 247, 245, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    backdrop-filter: blur(6px);
+  }
+
+  .overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay-card {
+    background: #ffffff;
+    border: 1px solid #e8e8e4;
+    border-radius: 20px;
+    padding: 48px 56px;
+    text-align: center;
+    box-shadow: 0 4px 40px rgba(0, 0, 0, 0.06);
+    max-width: 420px;
+  }
+
+  .overlay-card h2 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .overlay-card p {
+    font-size: 14px;
+    color: #9a9a92;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  .overlay-card .btn {
+    min-width: 160px;
+  }
+
+  /* 响应式 */
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .game { padding: 20px 18px; border-radius: 16px; }
+    .health-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .health-card { padding: 14px; }
+    .health-number { font-size: 22px; }
+    .items-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    .actions { grid-template-columns: 1fr; }
+    .overlay-card { padding: 36px 28px; margin: 0 16px; }
+  }
+
+  /* 细微滚动条 */
+  .log::-webkit-scrollbar { width: 4px; }
+  .log::-webkit-scrollbar-thumb { background: #e0e0da; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="game" id="game">
+  <div class="status-bar">
+    <div class="round-indicator">第 <strong id="roundNum">1</strong> 轮 / 3</div>
+    <div class="turn-indicator">
+      <span class="turn-dot" id="turnDot"></span>
+      <span id="turnText">你的回合</span>
+    </div>
+  </div>
+
+  <div class="health-row">
+    <div class="health-card active" id="playerCard">
+      <div class="label">你</div>
+      <div class="health-bar" id="playerBar"></div>
+      <div class="health-number">
+        <span id="playerHP">2</span><span>/ 2</span>
+        <span class="sd-tag" id="playerSD" style="display:none;">突然死亡</span>
+      </div>
+    </div>
+    <div class="health-card" id="dealerCard">
+      <div class="label">庄家</div>
+      <div class="health-bar" id="dealerBar"></div>
+      <div class="health-number">
+        <span id="dealerHP">2</span><span>/ 2</span>
+        <span class="sd-tag" id="dealerSD" style="display:none;">突然死亡</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chamber-section">
+    <div class="chamber-label">枪膛</div>
+    <div class="shells" id="shells"></div>
+    <div class="shell-count" id="shellCount">剩余 0 发</div>
+  </div>
+
+  <div class="items-section">
+    <div class="items-header">
+      <span class="title">你的道具</span>
+    </div>
+    <div class="items-grid" id="playerItems"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn outline" id="shootSelfBtn" onclick="shoot('self')">对自己开枪</button>
+    <button class="btn danger" id="shootDealerBtn" onclick="shoot('dealer')">对庄家开枪</button>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h2 id="overlayTitle">你活下来了</h2>
+    <p id="overlayText">庄家倒在了自己的游戏里。</p>
+    <button class="btn" onclick="restartGame()">再来一局</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  游戏配置
+// ============================================================
+const ROUND_CONFIG = [
+  { hp: 2, shells: { live: 1, blank: 2 }, items: 0 },
+  { hp: 4, shells: { live: 2, blank: 3 }, items: 2 },
+  { hp: 6, shells: { live: 3, blank: 3 }, items: 4 },
+];
+
+const ITEM_DEFS = {
+  cigarette:  { name: '香烟',   icon: '◻',  desc: '回复1点生命' },
+  handcuffs:  { name: '手铐',   icon: '⌘',  desc: '跳过对方回合' },
+  saw:        { name: '小刀',   icon: '△',  desc: '本发伤害×2' },
+  inverter:   { name: '转换器', icon: '⇄',  desc: '切换当前子弹' },
+  magnifier:  { name: '放大镜', icon: '◎',  desc: '查看当前子弹' },
+  beer:       { name: '啤酒',   icon: '▽',  desc: '退掉当前子弹' },
+  pills:      { name: '过期药', icon: '◇',  desc: '50%回2血/扣1血' },
+};
+
+const ITEM_POOL = ['cigarette', 'handcuffs', 'saw', 'inverter', 'magnifier', 'beer', 'pills'];
+
+// ============================================================
+//  游戏状态
+// ============================================================
+let state = {};
+
+function freshState() {
+  return {
+    round: 0,
+    playerHP: 0,
+    dealerHP: 0,
+    maxHP: 0,
+    chamber: [],        // 从枪口到枪尾的子弹数组，chamber[0] 是下一发
+    playerItems: [],
+    dealerItems: [],
+    turn: 'player',     // 'player' | 'dealer'
+    phase: 'playing',   // 'playing' | 'over'
+    sawActive: false,
+    cuffed: null,       // null | 'player' | 'dealer'
+    busy: false,
+    log: [],
+    knownBullet: null,  // 玩家通过放大镜获知的当前子弹
+    revealedShells: {}, // { index: 'live'|'blank' } 一次性手机等可扩展
+  };
+}
+
+// ============================================================
+//  工具函数
+// ============================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function randomInt(n) {
+  return Math.floor(Math.random() * n);
+}
+
+function pick(arr) {
+  return arr[randomInt(arr.length)];
+}
+
+function addLog(text, cls = '') {
+  state.log.push({ text, cls });
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('log');
+  el.innerHTML = state.log
+    .slice(-30)
+    .map(l => `<p class="${l.cls}">${l.text}</p>`)
+    .join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ============================================================
+//  渲染
+// ============================================================
+function render() {
+  // 轮次
+  document.getElementById('roundNum').textContent = state.round + 1;
+
+  // 生命值
+  renderHealth('player', state.playerHP, state.maxHP);
+  renderHealth('dealer', state.dealerHP, state.maxHP);
+
+  // 突然死亡标记
+  const sd = state.round === 2 && state.maxHP >= 6;
+  document.getElementById('playerSD').style.display =
+    (sd && state.playerHP <= 2) ? 'inline-block' : 'none';
+  document.getElementById('dealerSD').style.display =
+    (sd && state.dealerHP <= 2) ? 'inline-block' : 'none';
+
+  // 卡片高亮
+  document.getElementById('playerCard').classList.toggle(
+    'active', state.turn === 'player' && state.phase === 'playing'
+  );
+  document.getElementById('dealerCard').classList.toggle(
+    'active', state.turn === 'dealer' && state.phase === 'playing'
+  );
+
+  // 枪膛
+  renderShells();
+
+  // 道具
+  renderItems();
+
+  // 按钮
+  const canAct = state.phase === 'playing' && state.turn === 'player' && !state.busy;
+  document.getElementById('shootSelfBtn').disabled = !canAct;
+  document.getElementById('shootDealerBtn').disabled = !canAct;
+
+  // 回合指示
+  const dot = document.getElementById('turnDot');
+  const txt = document.getElementById('turnText');
+  if (state.phase === 'over') {
+    dot.style.display = 'none';
+    txt.textContent = '对局结束';
+  } else if (state.turn === 'player') {
+    dot.style.display = '';
+    dot.className = 'turn-dot';
+    txt.textContent = state.cuffed === 'player' ? '你被铐住了…' : '你的回合';
+  } else {
+    dot.style.display = '';
+    dot.className = 'turn-dot dealer';
+    txt.textContent = '庄家行动中…';
+  }
+}
+
+function renderHealth(who, hp, max) {
+  const bar = document.getElementById(who + 'Bar');
+  const num = document.getElementById(who + 'HP');
+  bar.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'health-pip ' + (i < hp ? 'filled' : 'lost');
+    bar.appendChild(pip);
+  }
+  num.textContent = hp;
+  num.nextElementSibling.textContent = '/ ' + max;
+}
+
+function renderShells() {
+  const container = document.getElementById('shells');
+  container.innerHTML = '';
+  const total = state.chamber.length;
+  const liveCount = state.chamber.filter(s => s === 'live').length;
+  const blankCount = total - liveCount;
+
+  state.chamber.forEach((type, i) => {
+    const div = document.createElement('div');
+    div.className = 'shell ' + type;
+    if (i === 0) {
+      // 当前待击发，稍微突出
+      div.style.borderColor = '#1a1a1a';
+      div.style.borderWidth = '2px';
+    }
+    container.appendChild(div);
+  });
+
+  document.getElementById('shellCount').textContent =
+    `剩余 ${total} 发 · 实弹 ${liveCount} · 空弹 ${blankCount}`;
+}
+
+function renderItems() {
+  const grid = document.getElementById('playerItems');
+  grid.innerHTML = '';
+
+  if (state.playerItems.length === 0) {
+    grid.innerHTML = '<div class="items-empty">暂无道具</div>';
+    return;
+  }
+
+  const canUse = state.turn === 'player' && state.phase === 'playing' && !state.busy && state.cuffed !== 'player';
+
+  state.playerItems.forEach((itemId, idx) => {
+    const def = ITEM_DEFS[itemId];
+    const chip = document.createElement('div');
+    chip.className = 'item-chip' + (canUse ? '' : ' disabled');
+    chip.innerHTML = `
+      <span class="icon">${def.icon}</span>
+      <span class="name">${def.name}</span>
+    `;
+    chip.title = def.desc;
+    if (canUse) {
+      chip.onclick = () => useItem(idx);
+    }
+    grid.appendChild(chip);
+  });
+}
+
+// ============================================================
+//  游戏流程
+// ============================================================
+function initGame() {
+  state = freshState();
+  startRound(0);
+}
+
+function startRound(roundIndex) {
+  const cfg = ROUND_CONFIG[roundIndex];
+  state.round = roundIndex;
+  state.maxHP = cfg.hp;
+  state.playerHP = cfg.hp;
+  state.dealerHP = cfg.hp;
+  state.chamber = buildChamber(cfg.shells);
+  state.playerItems = [];
+  state.dealerItems = [];
+  state.turn = 'player';
+  state.phase = 'playing';
+  state.sawActive = false;
+  state.cuffed = null;
+  state.busy = false;
+  state.knownBullet = null;
+  state.revealedShells = {};
+
+  addLog(`—— 第 ${roundIndex + 1} 轮开始 · 生命值 ${cfg.hp} ——`, 'event-sd');
+
+  // 发放道具
+  if (cfg.items > 0) {
+    const pool = shuffle(ITEM_POOL);
+    state.playerItems = pool.slice(0, cfg.items);
+    state.dealerItems = shuffle(ITEM_POOL).slice(0, cfg.items);
+    addLog(`你获得了 ${cfg.items} 个道具。`, 'event-item');
+  }
+
+  render();
+}
+
+function buildChamber({ live, blank }) {
+  const shells = [
+    ...Array(live).fill('live'),
+    ...Array(blank).fill('blank'),
+  ];
+  return shuffle(shells);
+}
+
+// ── 开枪 ──
+function shoot(target) {
+  if (state.busy || state.phase !== 'playing') return;
+  if (state.turn !== 'player') return;
+  state.busy = true;
+  state.knownBullet = null;
+
+  const bullet = state.chamber.shift();
+  const isLive = bullet === 'live';
+
+  // 小刀效果
+  const damage = isLive ? (state.sawActive ? 2 : 1) : 0;
+  state.sawActive = false;
+
+  render();
+
+  setTimeout(() => {
+    if (target === 'self') {
+      if (isLive) {
+        state.playerHP -= damage;
+        addLog(`你朝自己扣动扳机 —— 实弹。你失去了 ${damage} 点生命。`, 'event-live');
+        if (state.playerHP <= 0) {
+          endGame('dealer');
+          return;
+        }
+        state.turn = 'dealer';
+      } else {
+        addLog('你朝自己扣动扳机 —— 空弹。你保持了回合。', 'event-blank');
+        // 空弹打自己，继续自己的回合
+        state.turn = 'player';
+      }
+    } else {
+      if (isLive) {
+        state.dealerHP -= damage;
+        addLog(`你朝庄家扣动扳机 —— 实弹。庄家失去了 ${damage} 点生命。`, 'event-live');
+        if (state.dealerHP <= 0) {
+          endGame('player');
+          return;
+        }
+      } else {
+        addLog('你朝庄家扣动扳机 —— 空弹。', 'event-blank');
+      }
+      state.turn = 'dealer';
+    }
+
+    state.busy = false;
+    render();
+    afterTurn();
+  }, 420);
+}
+
+// ── 回合切换后的处理 ──
+function afterTurn() {
+  if (state.phase === 'over') return;
+
+  // 枪膛空了 → 重装并补道具
+  if (state.chamber.length === 0) {
+    refillChamber();
+    return;
+  }
+
+  if (state.turn === 'dealer') {
+    if (state.cuffed === 'dealer') {
+      addLog('庄家被手铐铐住，跳过了回合。', 'event-item');
+      state.cuffed = null;
+      state.turn = 'player';
+      render();
+      afterTurn();
+      return;
+    }
+    render();
+    setTimeout(dealerTurn, 700);
+  } else {
+    // 玩家回合，检查手铐
+    if (state.cuffed === 'player') {
+      addLog('你被手铐铐住，跳过了回合。', 'event-item');
+      state.cuffed = null;
+      state.turn = 'dealer';
+      render();
+      setTimeout(dealerTurn, 700);
+      return;
+    }
+    render();
+  }
+}
+
+function refillChamber() {
+  const cfg = ROUND_CONFIG[state.round];
+  addLog('枪膛已空，重新装填。', 'event-item');
+  state.chamber = buildChamber(cfg.shells);
+  state.knownBullet = null;
+  state.revealedShells = {};
+
+  // 补道具（如果本轮还有道具额度）
+  if (cfg.items > 0) {
+    const missingPlayer = cfg.items - state.playerItems.length;
+    const missingDealer = cfg.items - state.dealerItems.length;
+    if (missingPlayer > 0) {
+      state.playerItems.push(...shuffle(ITEM_POOL).slice(0, missingPlayer));
+    }
+    if (missingDealer > 0) {
+      state.dealerItems.push(...shuffle(ITEM_POOL).slice(0, missingDealer));
+    }
+    addLog('双方补充了道具。', 'event-item');
+  }
+
+  state.turn = 'player';
+  state.busy = false;
+  render();
+}
+
+// ============================================================
+//  庄家 AI（适度逻辑，保留可玩性）
+// ============================================================
+function dealerTurn() {
+  if (state.phase === 'over') return;
+  if (state.turn !== 'dealer') return;
+  if (state.cuffed === 'dealer') {
+    state.cuffed = null;
+    state.turn = 'player';
+    render();
+    return;
+  }
+
+  state.busy = true;
+  render();
+
+  // 1. 优先使用信息类道具
+  const has = id => state.dealerItems.includes(id);
+  const removeItem = id => {
+    const i = state.dealerItems.indexOf(id);
+    if (i >= 0) state.dealerItems.splice(i, 1);
+  };
+
+  // 放大镜：如果不知道子弹且剩余 > 1
+  if (has('magnifier') && !state.knownBullet && state.chamber.length > 1) {
+    removeItem('magnifier');
+    state.knownBullet = state.chamber[0];
+    addLog('庄家使用了放大镜。', 'event-item');
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // 啤酒：如果知道是空弹，或随机使用
+  if (has('beer') && (state.knownBullet === 'blank' || Math.random() < 0.3)) {
+    removeItem('beer');
+    state.chamber.shift();
+    state.knownBullet = null;
+    addLog('庄家使用了啤酒，退掉了一发子弹。', 'event-item');
+    render();
+    setTimeout(() => {
+      if (state.chamber.length === 0) { refillChamber(); } else { dealerTurn(); }
+    }, 500);
+    return;
+  }
+
+  // 2. 有实弹信息时，考虑用刀
+  if (state.knownBullet === 'live' && has('saw') && state.dealerHP < state.playerHP) {
+    removeItem('saw');
+    state.sawActive = true;
+    addLog('庄家使用了小刀。', 'event-item');
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // 3. 手铐：在知道自己有优势时使用
+  if (has('handcuffs') && Math.random() < 0.45 && state.cuffed === null) {
+    removeItem('handcuffs');
+    state.cuffed = 'player';
+    addLog('庄家使用了手铐。', 'event-item');
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // 4. 回血
+  if (has('cigarette') && state.dealerHP < state.maxHP && !isDealerSuddenDeath()) {
+    removeItem('cigarette');
+    state.dealerHP = Math.min(state.dealerHP + 1, state.maxHP);
+    addLog('庄家使用了香烟，回复了 1 点生命。', 'event-item');
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // 5. 过期药品：低血量时尝试
+  if (has('pills') && state.dealerHP <= 2 && Math.random() < 0.5) {
+    removeItem('pills');
+    if (Math.random() < 0.5) {
+      state.dealerHP = Math.min(state.dealerHP + 2, state.maxHP);
+      addLog('庄家使用了过期药品 —— 回复了 2 点生命。', 'event-item');
+    } else {
+      state.dealerHP -= 1;
+      addLog('庄家使用了过期药品 —— 损失了 1 点生命。', 'event-item');
+      if (state.dealerHP <= 0) { endGame('player'); return; }
+    }
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // 6. 转换器：如果知道是空弹且手里有刀/想打实弹
+  if (has('inverter') && state.knownBullet === 'blank' && has('saw')) {
+    removeItem('inverter');
+    state.chamber[0] = 'live';
+    state.knownBullet = 'live';
+    addLog('庄家使用了转换器 —— 空弹变实弹。', 'event-item');
+    render();
+    setTimeout(() => dealerTurn(), 500);
+    return;
+  }
+
+  // ── 决定射击 ──
+  state.busy = false;
+  render();
+  setTimeout(() => dealerShoot(), 400);
+}
+
+function dealerShoot() {
+  if (state.phase === 'over') return;
+
+  const bullet = state.chamber[0];
+  const isLive = bullet === 'live';
+  const known = state.knownBullet;
+  let target;
+
+  if (known === 'live') {
+    target = 'player';
+  } else if (known === 'blank') {
+    target = 'dealer';
+  } else {
+    // 无信息：实弹概率
+    const live = state.chamber.filter(s => s === 'live').length;
+    const total = state.chamber.length;
+    const liveChance = live / total;
+
+    if (liveChance > 0.55) {
+      target = 'player';
+    } else if (liveChance < 0.35) {
+      target = 'dealer';
+    } else {
+      target = Math.random() < 0.5 ? 'player' : 'dealer';
+    }
+  }
+
+  // 执行
+  const damage = isLive ? (state.sawActive ? 2 : 1) : 0;
+  state.sawActive = false;
+  state.chamber.shift();
+  state.knownBullet = null;
+  state.busy = true;
+  render();
+
+  setTimeout(() => {
+    if (target === 'dealer') {
+      if (isLive) {
+        state.dealerHP -= damage;
+        addLog(`庄家朝自己开枪 —— 实弹。庄家失去了 ${damage} 点生命。`, 'event-live');
+        if (state.dealerHP <= 0) { endGame('player'); return; }
+        state.turn = 'player';
+      } else {
+        addLog('庄家朝自己开枪 —— 空弹。庄家继续行动。', 'event-blank');
+        state.turn = 'dealer';
+      }
+    } else {
+      if (isLive) {
+        state.playerHP -= damage;
+        addLog(`庄家朝你开枪 —— 实弹。你失去了 ${damage} 点生命。`, 'event-live');
+        if (state.playerHP <= 0) { endGame('dealer'); return; }
+      } else {
+        addLog('庄家朝你开枪 —— 空弹。', 'event-blank');
+      }
+      state.turn = 'player';
+    }
+
+    state.busy = false;
+    render();
+
+    if (state.chamber.length === 0) {
+      refillChamber();
+    } else if (state.turn === 'dealer') {
+      setTimeout(dealerTurn, 600);
+    } else {
+      afterTurn();
+    }
+  }, 500);
+}
+
+function isDealerSuddenDeath() {
+  return state.round === 2 && state.maxHP >= 6 && state.dealerHP <= 2;
+}
+
+// ============================================================
+//  道具使用（玩家）
+// ============================================================
+function useItem(index) {
+  if (state.turn !== 'player' || state.phase !== 'playing' || state.busy) return;
+  if (state.cuffed === 'player') return;
+
+  const itemId = state.playerItems[index];
+  if (!itemId) return;
+
+  const def = ITEM_DEFS[itemId];
+
+  // 某些道具的使用条件
+  if (itemId === 'cigarette' && state.playerHP >= state.maxHP) {
+    addLog('生命值已满，无法使用香烟。', 'event-item');
+    return;
+  }
+
+  if (itemId === 'cigarette' && isPlayerSuddenDeath()) {
+    addLog('突然死亡状态下，香烟无效。', 'event-item');
+    return;
+  }
+
+  state.playerItems.splice(index, 1);
+
+  switch (itemId) {
+    case 'cigarette':
+      state.playerHP = Math.min(state.playerHP + 1, state.maxHP);
+      addLog('你使用了香烟，回复了 1 点生命。', 'event-item');
+      break;
+
+    case 'handcuffs':
+      if (state.cuffed) {
+        addLog('对方已被铐住。', 'event-item');
+        state.playerItems.splice(index, 0, itemId); // 放回
+        return;
+      }
+      state.cuffed = 'dealer';
+      addLog('你使用了手铐 —— 庄家下一回合无法行动。', 'event-item');
+      break;
+
+    case 'saw':
+      if (state.sawActive) {
+        addLog('小刀效果已经激活。', 'event-item');
+        state.playerItems.splice(index, 0, itemId);
+        return;
+      }
+      state.sawActive = true;
+      addLog('你使用了小刀 —— 下一发实弹伤害×2。', 'event-item');
+      break;
+
+    case 'inverter':
+      if (state.chamber.length === 0) {
+        state.playerItems.splice(index, 0, itemId);
+        return;
+      }
+      state.chamber[0] = state.chamber[0] === 'live' ? 'blank' : 'live';
+      state.knownBullet = state.chamber[0];
+      addLog(`你使用了转换器 —— 当前子弹变为${state.chamber[0] === 'live' ? '实弹' : '空弹'}。`, 'event-item');
+      break;
+
+    case 'magnifier':
+      if (state.chamber.length === 0) {
+        state.playerItems.splice(index, 0, itemId);
+        return;
+      }
+      state.knownBullet = state.chamber[0];
+      addLog(`你使用了放大镜 —— 当前是${state.knownBullet === 'live' ? '实弹' : '空弹'}。`, 'event-item');
+      break;
+
+    case 'beer':
+      if (state.chamber.length === 0) {
+        state.playerItems.splice(index, 0, itemId);
+        return;
+      }
+      state.chamber.shift();
+      state.knownBullet = null;
+      addLog('你使用了啤酒 —— 退掉了一发子弹。', 'event-item');
+      if (state.chamber.length === 0) {
+        render();
+        setTimeout(refillChamber, 500);
+        return;
+      }
+      break;
+
+    case 'pills': {
+      if (isPlayerSuddenDeath()) {
+        addLog('突然死亡状态下，过期药品无效。', 'event-item');
+        state.playerItems.splice(index, 0, itemId);
+        return;
+      }
+      if (Math.random() < 0.5) {
+        state.playerHP = Math.min(state.playerHP + 2, state.maxHP);
+        addLog('你使用了过期药品 —— 回复了 2 点生命。', 'event-item');
+      } else {
+        state.playerHP -= 1;
+        addLog('你使用了过期药品 —— 损失了 1 点生命。', 'event-item');
+        if (state.playerHP <= 0) {
+          render();
+          setTimeout(() => endGame('dealer'), 300);
+          return;
+        }
+      }
+      break;
+    }
+  }
+
+  render();
+}
+
+function isPlayerSuddenDeath() {
+  return state.round === 2 && state.maxHP >= 6 && state.playerHP <= 2;
+}
+
+// ============================================================
+//  结束
+// ============================================================
+function endGame(winner) {
+  state.phase = 'over';
+  state.busy = false;
+  render();
+
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('overlayTitle');
+  const text = document.getElementById('overlayText');
+
+  if (winner === 'player') {
+    if (state.round < 2) {
+      // 还有下一轮
+      title.textContent = '本轮胜利';
+      text.textContent = `你活了下来。庄家将进入第 ${state.round + 2} 轮。`;
+      overlay.classList.add('show');
+      document.querySelector('#overlay .btn').textContent = '进入下一轮';
+      document.querySelector('#overlay .btn').onclick = () => {
+        overlay.classList.remove('show');
+        startRound(state.round + 1);
+        document.querySelector('#overlay .btn').textContent = '再来一局';
+        document.querySelector('#overlay .btn').onclick = restartGame;
+      };
+    } else {
+      title.textContent = '你赢了';
+      text.textContent = '庄家倒在了最后一轮。你带着命走出了房间。';
+      overlay.classList.add('show');
+      document.querySelector('#overlay .btn').textContent = '再来一局';
+      document.querySelector('#overlay .btn').onclick = restartGame;
+    }
+  } else {
+    if (state.round < 2) {
+      title.textContent = '你倒下了';
+      text.textContent = '但除颤器把你拉了回来。这一轮重新开始。';
+      overlay.classList.add('show');
+      document.querySelector('#overlay .btn').textContent = '重新挑战本轮';
+      document.querySelector('#overlay .btn').onclick = () => {
+        overlay.classList.remove('show');
+        startRound(state.round);
+        document.querySelector('#overlay .btn').textContent = '再来一局';
+        document.querySelector('#overlay .btn').onclick = restartGame;
+      };
+    } else {
+      title.textContent = '游戏结束';
+      text.textContent = '最后一轮，没有除颤器。你输掉了这场赌局。';
+      overlay.classList.add('show');
+      document.querySelector('#overlay .btn').textContent = '从头再来';
+      document.querySelector('#overlay .btn').onclick = restartGame;
+    }
+  }
+}
+
+function restartGame() {
+  document.getElementById('overlay').classList.remove('show');
+  document.querySelector('#overlay .btn').textContent = '再来一局';
+  document.querySelector('#overlay .btn').onclick = restartGame;
+  initGame();
+}
+
+// ============================================================
+//  启动
+// ============================================================
+initGame();
+</script>
+</body>
+</html>
