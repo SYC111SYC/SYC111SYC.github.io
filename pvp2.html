@@ -1,28 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script>
-(async function () {
-  const targetHash = "90b2d42c68056189003b4b887157092829800183421609978046f33030810208";
-  const params = new URLSearchParams(location.search);
-  const inputPwd = params.get("password");
-
-  if (!inputPwd) {
-    location.replace("maintenance.html");
-    return;
-  }
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(inputPwd);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-
-  if (hashHex !== targetHash) {
-    location.replace("maintenance.html");
-  }
-})();
-</script>
+  
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f7fa">
