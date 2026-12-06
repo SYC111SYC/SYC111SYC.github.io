@@ -4189,6 +4189,54 @@
             };
         }
 
+        /* ---------- 题型 3b：提公因式与公式法分解（积木） ---------- */
+        function qSpecialFactorize() {
+            const method = randInt(0, 2);
+            let polynomial, answer, distractors;
+            if (method === 0) {
+                const factor = randInt(2, 6), a = randInt(1, 6), b = randInt(1, 6);
+                polynomial = `${factor * a}x<sup>2</sup> + ${factor * b}x`;
+                answer = `${factor}x(${a === 1 ? '' : a}x+${b})`;
+                distractors = [
+                    `${factor}(${a}x+${b})`,
+                    a === 1 ? `${factor}x(x+${b + 1})` : `${factor * a}x(x+${b})`,
+                    `${factor}x(${a}x-${b})`
+                ];
+            } else if (method === 1) {
+                const a = randInt(1, 6), b = randInt(1, 6);
+                polynomial = `${a === 1 ? '' : `${a}<sup>2</sup>`}x<sup>2</sup> - ${b * b}`;
+                answer = `(${a === 1 ? '' : a}x+${b})(${a === 1 ? '' : a}x-${b})`;
+                distractors = [
+                    `(${a === 1 ? '' : a}x+${b})<sup>2</sup>`,
+                    `(${a === 1 ? '' : a}x-${b})<sup>2</sup>`,
+                    `(${a === 1 ? '' : a}x+${b + 1})(${a === 1 ? '' : a}x-${b + 1})`
+                ];
+            } else {
+                const a = randInt(1, 6), positive = Math.random() < 0.5;
+                const sign = positive ? '+' : '-';
+                polynomial = `x<sup>2</sup> ${sign} ${2 * a}x + ${a * a}`;
+                answer = `(x${positive ? '+' : '-'}${a})<sup>2</sup>`;
+                distractors = [
+                    `(x${positive ? '-' : '+'}${a})<sup>2</sup>`,
+                    `(x${positive ? '+' : '-'}${a + 1})<sup>2</sup>`,
+                    `(x${positive ? '+' : '-'}${a})(x${positive ? '-' : '+'}${a})`
+                ];
+            }
+
+            const options = shuffle([answer].concat(distractors));
+            const tokens = options.map(value => makeToken(value));
+            return {
+                type: '因式分解', difficulty: 'medium',
+                prompt: `<span class="bb-math">分解因式：${polynomial}</span>`,
+                mode: 'build',
+                slots: [{ label: '把完整答案放进来' }],
+                tokens: tokens,
+                check: function (placed) {
+                    return placed[0].length === 1 && placed[0][0] === normKey(answer);
+                }
+            };
+        }
+
         /* ---------- 题型 4：分式计算（积木，分子 / 分母两槽） ---------- */
         function linExpr(a, c) {
             let s = '';
@@ -4289,7 +4337,7 @@
             }
             const tokens = shuffle([correct].concat(distract).map(t => makeToken(t)));
             return {
-                type: '根式化简', difficulty: 'medium',
+                type: '二次根式化简', difficulty: 'medium',
                 prompt: `<span class="bb-math">化简：√${value}</span>`,
                 mode: 'build',
                 slots: [{ label: '把答案积木放进来' }],
@@ -4301,8 +4349,69 @@
             };
         }
 
+        /* ---------- 题型 7：二次根式计算（选择） ---------- */
+        function qRadicalCalc() {
+            const m = shuffle([2, 3, 5, 6, 7])[0];
+            const a = randInt(2, 8);
+            const adding = Math.random() < 0.5;
+            let b = randInt(1, 7);
+            if (!adding && a === b) b = b === 7 ? 6 : b + 1;
+            const answer = adding ? a + b : a - b;
+            const expression = `${a}√${m} ${adding ? '+' : '−'} ${b}√${m}`;
+            const wrongs = new Set();
+            while (wrongs.size < 3) {
+                const value = answer + randInt(-4, 4);
+                if (value !== answer && value !== 0) wrongs.add(value);
+            }
+            return {
+                type: '二次根式计算', difficulty: 'medium',
+                prompt: `<span class="bb-math">计算：${expression} = ?</span>`,
+                mode: 'choice',
+                options: shuffle([answer].concat(Array.from(wrongs)).map(value => ({
+                    html: `${value === 1 ? '' : value === -1 ? '−' : value}√${m}`,
+                    correct: value === answer
+                })))
+            };
+        }
+
+        /* ---------- 题型 8：两条一次函数图像的交点（积木） ---------- */
+        function qLinearIntersection() {
+            const k1 = randInt(-5, 5) || 1;
+            let k2 = randInt(-5, 5);
+            while (k2 === k1 || k2 === 0) k2 = randInt(-5, 5);
+            const x = randInt(-4, 4);
+            const y = randInt(-6, 6);
+            const b1 = y - k1 * x, b2 = y - k2 * x;
+            const correctX = String(x), correctY = String(y);
+            const tokens = [makeToken(correctX), makeToken(correctY)];
+            const distractors = new Set();
+            while (distractors.size < 5) {
+                const value = randInt(-12, 12);
+                if (value !== x && value !== y) distractors.add(String(value));
+            }
+            distractors.forEach(value => tokens.push(makeToken(value)));
+
+            return {
+                type: '求图像交点', difficulty: 'medium',
+                prompt: `<span class="bb-math">求直线 y = ${linExpr(k1, b1)} 与 y = ${linExpr(k2, b2)} 的交点</span>`,
+                mode: 'build',
+                slots: [{ label: '交点横坐标 x =' }, { label: '纵坐标 y =' }],
+                tokens: shuffle(tokens),
+                check: function (placed) {
+                    const answerX = placed[0].map(normKey);
+                    const answerY = placed[1].map(normKey);
+                    return answerX.length === 1 && answerY.length === 1 &&
+                        answerX[0] === correctX && answerY[0] === correctY;
+                }
+            };
+        }
+
         function generateQuestion() {
-            const gens = [qArithmetic, qArithmetic, qFractionCompare, qFactorize, qFactorize, qFractionCalc, qLinearFunction, qRadical];
+            const gens = [
+                qArithmetic, qArithmetic, qFractionCompare,
+                qFactorize, qFactorize, qSpecialFactorize, qSpecialFactorize,
+                qFractionCalc, qLinearFunction, qRadical, qRadicalCalc, qLinearIntersection
+            ];
             const gen = gens[randInt(0, gens.length - 1)];
             const q = gen();
             q.tokens && (q.tokens.forEach(t => { t.place = -1; }));
