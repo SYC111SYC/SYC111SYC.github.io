@@ -1025,11 +1025,13 @@
     const remain = [];
     const failed = [];
     let credited = 0;
+    let needsLocalSync = false;
     for (const item of list) {
       try {
-        const data = await redeemOnServer(item.code);
+        const data = await redeemOnServer(item.code, item.requestId);
         if (data.success) {
           credited += Number(data.points) || 0;
+          if (!applyRedeemResult(data)) needsLocalSync = true;
         } else {
           // 无效或已兑换的礼品码不再重试，只提示用户
           failed.push(`${item.code}（${data.message || "无法兑换"}）`);
@@ -1039,22 +1041,37 @@
       }
     }
     writePendingGifts(remain);
-    if (credited > 0) creditPoints(credited);
+    if (needsLocalSync) {
+      creditPoints(credited);
+      const synced = await syncNow();
+      if (!synced) notify("礼品码已核销，但积分同步失败，请检查网络后刷新页面");
+    }
     if (failed.length) notify(`礼品码同步失败：${failed.join("；")}`);
     else if (credited > 0) notify(`本机礼品码已同步，共 +${credited} 积分`);
     else if (remain.length) notify(`还有 ${remain.length} 个礼品码等待同步`);
     return credited;
   }
 
-  // 调用独立的 redeem 函数：服务端只校验并核销礼品码，积分需要前端写入存档再同步
-  async function redeemOnServer(code) {
+  // 调用独立的 redeem 函数：新版服务端会直接入账并回传 state，旧版只回传 points
+  async function redeemOnServer(code, requestId) {
     const res = await fetch(REDEEM_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, email: session ? session.email : "" })
+      body: JSON.stringify({
+        code,
+        email: session ? session.email : "",
+        requestId: requestId || makeRequestId()
+      })
     });
     const data = await res.json().catch(() => ({}));
     return data && typeof data === "object" ? data : {};
+  }
+
+  // 服务端返回了最新存档时直接采用，避免本地加积分后再同步产生覆盖或延迟丢分
+  function applyRedeemResult(data) {
+    if (!data || !data.state || !Number.isSafeInteger(Number(data.revision))) return false;
+    applyRemoteState(data.state, Number(data.revision), "gift-redeemed");
+    return true;
   }
 
   // 兑换成功后把积分写入本地存档并触发云同步
@@ -1083,13 +1100,35 @@
       };
     }
     await ready;
+    // 云存档没就绪时先不要核销礼品码，否则服务端已烧码、本地却无法入账
+    if (!hydrated) {
+      try {
+        const loaded = await hydrate(true);
+        if (!loaded) return { ok: false, msg: "云端存档尚未就绪，请刷新页面后再兑换" };
+      } catch (error) {
+        console.error("礼品码兑换前云存档初始化失败", error);
+        return { ok: false, msg: "云端存档连接失败，请检查网络后刷新页面" };
+      }
+    }
     if (dirty && !await syncNow()) return { ok: false, msg: "请先让当前修改同步到云端，再兑换礼品码" };
     try {
-      const data = await redeemOnServer(normalized);
+      const data = await redeemOnServer(normalized, makeRequestId());
       if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
       const points = Number(data.points) || 0;
+      if (applyRedeemResult(data)) {
+        return { ok: true, msg: data.message || `兑换成功，获得 ${points} 积分`, points };
+      }
+      // 旧版兑换接口只核销、不带最新存档：本地入账后必须等待云同步完成再返回
       creditPoints(points);
-      return { ok: true, msg: data.message || `兑换成功，获得 ${points} 积分`, points };
+      const synced = await syncNow();
+      return {
+        ok: true,
+        msg: synced
+          ? (data.message || `兑换成功，获得 ${points} 积分`)
+          : `兑换成功，但积分同步失败，请检查网络后刷新页面（+${points} 积分）`,
+        points,
+        syncFailed: !synced
+      };
     } catch (error) {
       console.error("礼品码兑换失败", error);
       return { ok: false, msg: networkMessage(error) };
