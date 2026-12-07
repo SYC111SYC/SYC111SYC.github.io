@@ -265,6 +265,34 @@
             to { background-position: 250% 0; }
         }
 
+        .pet-lucky-lamp {
+            top: 2px;
+            left: 50%;
+            z-index: 4;
+            padding: 3px 9px;
+            border: 2px solid #fff3b0;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #fff6c9 0%, #ffd85b 45%, #e7a51e 100%);
+            color: #6a4100;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+            transform: translateX(-50%);
+            box-shadow: 0 0 0 2px rgba(190, 138, 15, 0.22), 0 0 16px rgba(255, 203, 63, 0.9);
+            animation: lucky-lamp-glow 1.8s ease-in-out infinite;
+        }
+
+        .pet-lucky-lamp::before {
+            content: "✦";
+            margin-right: 3px;
+            color: #fff8d5;
+        }
+
+        @keyframes lucky-lamp-glow {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(190, 138, 15, 0.22), 0 0 12px rgba(255, 203, 63, 0.7); }
+            50% { box-shadow: 0 0 0 2px rgba(190, 138, 15, 0.3), 0 0 22px rgba(255, 219, 92, 1); }
+        }
+
         .pet-ingot {
             top: -10px;
             left: 50%;
@@ -683,6 +711,345 @@
             color: #c53030;
         }
 
+        /* ---------- 每月大抽奖 ---------- */
+        .lottery-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border: 1px solid #e2bd4f;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #fffbea 0%, #ffe9a6 55%, #ffd97a 100%);
+            color: #6b4700;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #e8cd7a, 0 5px 14px rgba(210, 165, 45, 0.18);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .lottery-entry:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 0 #e8cd7a, 0 8px 18px rgba(210, 165, 45, 0.25);
+        }
+
+        .lottery-entry .lottery-entry-lamp {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .lottery-panel {
+            flex: 1 0 100%;
+            position: relative;
+            z-index: 10001;
+            padding: 16px;
+            border: 1px solid #ead28a;
+            border-radius: 14px;
+            background:
+                radial-gradient(circle at 88% 0%, rgba(255, 210, 82, 0.22), transparent 38%),
+                linear-gradient(180deg, #fffdf5 0%, #fffaf0 100%);
+            box-shadow: 0 10px 28px rgba(120, 86, 10, 0.12);
+            color: #3f3524;
+            font-size: 13px;
+        }
+
+        .lottery-panel[hidden] {
+            display: none;
+        }
+
+        .lottery-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .lottery-head h2 {
+            margin: 0 0 3px;
+            font-size: 19px;
+            color: #6b4808;
+        }
+
+        .lottery-head p {
+            margin: 0;
+            color: #867255;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .lottery-close {
+            border: 0;
+            background: transparent;
+            color: #8f7954;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .lottery-hero {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 13px;
+            border: 1px solid #f0dfaa;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.78);
+            margin-bottom: 12px;
+        }
+
+        .lottery-phase {
+            font-weight: 800;
+            color: #6d4c0d;
+        }
+
+        .lottery-phase small {
+            display: block;
+            margin-top: 2px;
+            color: #8d7b60;
+            font-weight: 500;
+        }
+
+        .lottery-countdown {
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            color: #b77708;
+            font-size: 15px;
+        }
+
+        .lottery-prizes {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 7px;
+            margin-bottom: 13px;
+        }
+
+        .lottery-rules {
+            margin: -3px 0 11px;
+            color: #8b7657;
+            font-size: 11px;
+            line-height: 1.55;
+        }
+
+        .lottery-prize {
+            padding: 9px 8px;
+            border: 1px solid #eee2c7;
+            border-radius: 9px;
+            background: #fff;
+            text-align: center;
+            line-height: 1.35;
+        }
+
+        .lottery-prize strong {
+            display: block;
+            font-size: 12px;
+            color: #6f5217;
+            margin-bottom: 3px;
+        }
+
+        .lottery-prize span {
+            display: block;
+            color: #7d6a4e;
+            font-size: 10.5px;
+        }
+
+        .lottery-prize.special {
+            border-color: #e7c65d;
+            background: linear-gradient(180deg, #fffbe2, #fff2b8);
+        }
+
+        .lottery-prize.first {
+            border-color: #e9d6a3;
+            background: #fffdf3;
+        }
+
+        .lottery-number-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            border: 1px dashed #dcc589;
+            border-radius: 10px;
+            background: #fffdf7;
+            margin-bottom: 10px;
+        }
+
+        .lottery-number-box label {
+            font-weight: 800;
+            color: #6f5217;
+        }
+
+        .lottery-digit {
+            width: 54px;
+            height: 46px;
+            border: 1px solid #d8c58f;
+            border-radius: 8px;
+            background: #fff;
+            color: #5b4210;
+            font-size: 24px;
+            font-weight: 900;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .lottery-digit:focus {
+            outline: 2px solid #e3b83e;
+            outline-offset: 1px;
+        }
+
+        .lottery-draw-btn {
+            margin-left: auto;
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #ffd45e, #e8a61f);
+            color: #4d3300;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #c68a12;
+        }
+
+        .lottery-draw-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .lottery-message {
+            min-height: 18px;
+            margin: 2px 0 10px;
+            color: #7b674b;
+            font-size: 12px;
+        }
+
+        .lottery-message.error {
+            color: #b7372b;
+        }
+
+        .lottery-message.good {
+            color: #2f7b42;
+            font-weight: 700;
+        }
+
+        .lottery-win {
+            display: none;
+            margin-bottom: 11px;
+            padding: 11px 13px;
+            border: 1px solid #e7c96f;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fffbe6, #fff3c6);
+        }
+
+        .lottery-win.show {
+            display: block;
+        }
+
+        .lottery-win-title {
+            color: #8a5a00;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .lottery-win-number {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+
+        .lottery-win-digit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 31px;
+            height: 35px;
+            border-radius: 7px;
+            background: #fff;
+            border: 1px solid #ddc47c;
+            color: #7a5100;
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        .lottery-win small {
+            color: #806a49;
+            font-size: 11px;
+        }
+
+        .lottery-tickets {
+            margin-top: 4px;
+        }
+
+        .lottery-tickets h3 {
+            margin: 0 0 7px;
+            font-size: 13px;
+            color: #6f5217;
+        }
+
+        .lottery-ticket-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 6px;
+        }
+
+        .lottery-ticket {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 7px 9px;
+            border: 1px solid #eee4d0;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 11.5px;
+        }
+
+        .lottery-ticket strong {
+            color: #6d5218;
+            font-size: 14px;
+            letter-spacing: 1px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .lottery-ticket-tag {
+            color: #8a7759;
+            text-align: right;
+            line-height: 1.4;
+        }
+
+        .lottery-ticket-tag.win {
+            color: #2f7b42;
+            font-weight: 700;
+        }
+
+        .lottery-empty {
+            color: #98876b;
+            font-size: 12px;
+            padding: 8px 0;
+        }
+
+        @media (max-width: 760px) {
+            .lottery-prizes {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .lottery-draw-btn {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .lottery-digit {
+                width: 46px;
+                height: 42px;
+                font-size: 21px;
+            }
+        }
+
         .wardrobe-choices {
             display: flex;
             flex-wrap: wrap;
@@ -990,6 +1357,10 @@
             }
             .blackboard.bb-active {
                 width: 100%;
+            }
+            .lottery-entry {
+                width: 100%;
+                justify-content: center;
             }
             .economy-actions {
                 width: 100%;
@@ -1680,6 +2051,10 @@
                     <div class="bb-progress" id="bbProgress"></div>
                 </div>
             </div>
+            <button class="lottery-entry" id="lotteryToggle" type="button" aria-expanded="false" aria-controls="lotteryPanel">
+                <span class="lottery-entry-lamp">🏮</span>
+                <span id="lotteryEntryLabel">12月大抽奖</span>
+            </button>
             <div class="economy-actions">
                 <button class="economy-toggle" id="shopToggle" type="button" aria-expanded="false" aria-controls="economyPanel">
                     <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -1762,6 +2137,49 @@
                     <div class="wardrobe-choices" id="wardrobeChoices"></div>
                 </div>
                 <p class="economy-message" id="economyMessage" aria-live="polite"></p>
+            </section>
+            <section class="lottery-panel" id="lotteryPanel" hidden aria-label="每月大抽奖">
+                <div class="lottery-head">
+                    <div>
+                        <h2 id="lotteryTitle">12月大抽奖</h2>
+                        <p id="lotterySubtitle">选一个三位数，开奖后按命中位数领奖。每次 225 积分，可重复参与。</p>
+                    </div>
+                    <button class="lottery-close" id="lotteryClose" type="button" aria-label="关闭">×</button>
+                </div>
+
+                <div class="lottery-hero">
+                    <div class="lottery-phase" id="lotteryPhase">正在开奖倒计时</div>
+                    <div class="lottery-countdown" id="lotteryCountdown">--:--:--</div>
+                </div>
+
+                <div class="lottery-prizes">
+                    <div class="lottery-prize special"><strong>特等奖</strong><span>600积分<br>幸运灯牌永久</span></div>
+                    <div class="lottery-prize first"><strong>一等奖</strong><span>400积分<br>幸运灯牌10天</span></div>
+                    <div class="lottery-prize"><strong>二等奖</strong><span>180积分</span></div>
+                    <div class="lottery-prize"><strong>三等奖</strong><span>60积分</span></div>
+                    <div class="lottery-prize"><strong>参与奖</strong><span>10积分</span></div>
+                </div>
+                <p class="lottery-rules" id="lotteryRules">对奖规则：按位置命中。3位全中=特等；中2位=一等；仅中1位且个位正确=二等；仅中1位=三等；0位=参与奖。</p>
+
+                <div class="lottery-number-box">
+                    <label>选号（每位 0~5）</label>
+                    <select class="lottery-digit" id="lotteryDigit0" aria-label="第一位数字"></select>
+                    <select class="lottery-digit" id="lotteryDigit1" aria-label="第二位数字"></select>
+                    <select class="lottery-digit" id="lotteryDigit2" aria-label="第三位数字"></select>
+                    <button class="lottery-draw-btn" id="lotteryDrawBtn" type="button">抽这个号 · 225积分</button>
+                </div>
+                <p class="lottery-message" id="lotteryMessage" aria-live="polite"></p>
+
+                <div class="lottery-win" id="lotteryWin">
+                    <div class="lottery-win-title" id="lotteryWinTitle">本期开奖号码</div>
+                    <div class="lottery-win-number" id="lotteryWinNumber"></div>
+                    <small id="lotteryWinNote"></small>
+                </div>
+
+                <div class="lottery-tickets">
+                    <h3 id="lotteryTicketTitle">我的号码</h3>
+                    <div class="lottery-ticket-list" id="lotteryTicketList"></div>
+                </div>
             </section>
         </div>
         <nav>
@@ -1889,6 +2307,7 @@
         <div class="pet-name-label" id="petNameLabel">猫球</div>
         <div class="pet-away-sign" id="petAwaySign" hidden></div>
         <div class="pet-cosmetic pet-sign" id="petSign">最帅猫球</div>
+        <div class="pet-cosmetic pet-lucky-lamp" id="petLuckyLamp">运气之王</div>
         <svg class="pet-cosmetic pet-ingot" id="petIngot" viewBox="0 0 40 40" aria-hidden="true">
             <path d="m5 23 5-12h20l5 12-5 11H10L5 23Z" fill="#f6bd35" stroke="#a76b13" stroke-width="2"/>
             <path d="m10 11 5 8h10l5-8M15 19l-5 15m15-15 5 15M15 19h10" fill="none" stroke="#ffe98b" stroke-width="2"/>
@@ -2869,7 +3288,7 @@
                     Number.isFinite(inventory.magnifierUntil) ? inventory.magnifierUntil : 0,
                     fallback.until
                 );
-                const storedEquipped = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier'].includes(inventory.equipped)
+                const storedEquipped = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier', 'lucky'].includes(inventory.equipped)
                     ? inventory.equipped : '';
                 const equipped = storedEquipped ||
                     (fallback.equipped && magnifierUntil > Date.now() ? 'magnifier' : '');
@@ -2883,6 +3302,8 @@
                         glassesUntil: Number.isFinite(inventory.glassesUntil) ? inventory.glassesUntil : 0,
                         magnifierUntil,
                         vipUntil: Number.isFinite(inventory.vipUntil) ? inventory.vipUntil : 0,
+                        luckyUntil: Number.isFinite(inventory.luckyUntil) ? inventory.luckyUntil : 0,
+                        luckyPermanent: Boolean(inventory.luckyPermanent),
                         equipped,
                         pvpBag: Array.isArray(inventory.pvpBag) ? inventory.pvpBag : [],
                         pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : []
@@ -2892,7 +3313,7 @@
                 console.error('无法读取积分和商店库存：', e);
                 return {
                     points: 0,
-                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, equipped: '', pvpBag: [], pvpProfessions: [] }
+                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, equipped: '', pvpBag: [], pvpProfessions: [] }
                 };
             }
         }
@@ -2944,6 +3365,10 @@
             const until = Math.max(storeInventory.magnifierUntil || 0, fallback.until || 0);
             if (!(until > Date.now())) return false;
             return storeInventory.equipped === 'magnifier' || fallback.equipped;
+        }
+
+        function isLuckyLampActive() {
+            return storeInventory.luckyPermanent || (storeInventory.luckyUntil || 0) > Date.now();
         }
 
         // 云端存档可能不认新装扮字段（或被其它页面旧逻辑洗掉 equipped），
@@ -3728,6 +4153,9 @@
             );
             petGlasses.classList.toggle('active', glassesActive);
             document.getElementById('petMagnifier').classList.toggle('active', isMagnifierActive());
+            document.getElementById('petLuckyLamp').classList.toggle(
+                'active', equipped === 'lucky' && isLuckyLampActive()
+            );
             if (!isMagnifierActive() && petState.tour) endMagnifierTour();
             siteBrand.classList.toggle('vip-brand', isVipActive());
         }
@@ -3745,6 +4173,11 @@
                 { id: 'glasses', name: '给我怪的眼镜', until: storeInventory.glassesUntil },
                 { id: 'magnifier', name: '放大镜', until: storeInventory.magnifierUntil }
             ].filter(item => item.until > Date.now());
+            if (storeInventory.luckyPermanent) {
+                available.push({ id: 'lucky', name: '幸运灯牌', permanent: true });
+            } else if ((storeInventory.luckyUntil || 0) > Date.now()) {
+                available.push({ id: 'lucky', name: '幸运灯牌', until: storeInventory.luckyUntil });
+            }
             choices.innerHTML = '';
             const none = document.createElement('button');
             none.type = 'button';
@@ -3757,7 +4190,9 @@
                 button.type = 'button';
                 button.className = 'wardrobe-choice' + (storeInventory.equipped === item.id ? ' active' : '');
                 button.dataset.equip = item.id;
-                button.textContent = `${item.name}（剩余${remainingDays(item.until)}天）`;
+                button.textContent = item.permanent
+                    ? `${item.name}（永久）`
+                    : `${item.name}（剩余${remainingDays(item.until)}天）`;
                 choices.appendChild(button);
             });
         }
@@ -3775,7 +4210,12 @@
             if (nextInventory.glassesUntil <= now) nextInventory.glassesUntil = 0;
             if (nextInventory.magnifierUntil <= now) nextInventory.magnifierUntil = 0;
             if (nextInventory.vipUntil <= now) nextInventory.vipUntil = 0;
-            if (!nextInventory[`${nextInventory.equipped}Until`]) nextInventory.equipped = '';
+            if (nextInventory.luckyUntil <= now && !nextInventory.luckyPermanent) nextInventory.luckyUntil = 0;
+            if (nextInventory.equipped === 'lucky') {
+                if (!nextInventory.luckyPermanent && nextInventory.luckyUntil <= now) nextInventory.equipped = '';
+            } else if (!nextInventory[`${nextInventory.equipped}Until`]) {
+                nextInventory.equipped = '';
+            }
             if (JSON.stringify(nextInventory) !== JSON.stringify(storeInventory)) {
                 if (!saveInventory(nextInventory)) {
                     setEconomyMessage('限时物品状态保存失败，请检查浏览器存储空间。', true);
@@ -4035,6 +4475,475 @@
 
         renderEconomy();
         setInterval(renderEconomy, 60 * 1000);
+
+        /* =========================================================
+           每月大抽奖
+           ========================================================= */
+        const LOTTERY_COST = 225;
+        const LOTTERY_KEY_PREFIX = 'catball_monthly_lottery_v1_';
+        const LOTTERY_TEST_START = Date.parse('2026-12-07T00:00:00+08:00');
+        const LOTTERY_TEST_DRAW_AT = Date.parse('2026-12-07T21:30:00+08:00');
+        const LOTTERY_TEST_VISIBLE_END = Date.parse('2026-12-08T00:00:00+08:00');
+        const LOTTERY_TIERS = {
+            special: { name: '特等奖', reward: 600, lampDays: 0, permanent: true },
+            first: { name: '一等奖', reward: 400, lampDays: 10 },
+            second: { name: '二等奖', reward: 180 },
+            third: { name: '三等奖', reward: 60 },
+            participation: { name: '参与奖', reward: 10 }
+        };
+        const lotteryToggle = document.getElementById('lotteryToggle');
+        const lotteryEntryLabel = document.getElementById('lotteryEntryLabel');
+        const lotteryPanel = document.getElementById('lotteryPanel');
+        const lotteryClose = document.getElementById('lotteryClose');
+        const lotteryTitle = document.getElementById('lotteryTitle');
+        const lotterySubtitle = document.getElementById('lotterySubtitle');
+        const lotteryPhase = document.getElementById('lotteryPhase');
+        const lotteryCountdown = document.getElementById('lotteryCountdown');
+        const lotteryDrawBtn = document.getElementById('lotteryDrawBtn');
+        const lotteryMessage = document.getElementById('lotteryMessage');
+        const lotteryWin = document.getElementById('lotteryWin');
+        const lotteryWinTitle = document.getElementById('lotteryWinTitle');
+        const lotteryWinNumber = document.getElementById('lotteryWinNumber');
+        const lotteryWinNote = document.getElementById('lotteryWinNote');
+        const lotteryTicketTitle = document.getElementById('lotteryTicketTitle');
+        const lotteryTicketList = document.getElementById('lotteryTicketList');
+        const lotteryDigits = [
+            document.getElementById('lotteryDigit0'),
+            document.getElementById('lotteryDigit1'),
+            document.getElementById('lotteryDigit2')
+        ];
+        let currentLotteryRound = null;
+        let lotteryBusy = false;
+
+        lotteryDigits.forEach(function(select) {
+            for (let i = 0; i <= 5; i += 1) {
+                const option = document.createElement('option');
+                option.value = String(i);
+                option.textContent = String(i);
+                select.appendChild(option);
+            }
+        });
+
+        function pad2(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function beijingParts(ms) {
+            const shifted = new Date(ms + 8 * 60 * 60 * 1000);
+            return {
+                year: shifted.getUTCFullYear(),
+                month: shifted.getUTCMonth() + 1,
+                day: shifted.getUTCDate(),
+                hour: shifted.getUTCHours(),
+                minute: shifted.getUTCMinutes(),
+                second: shifted.getUTCSeconds()
+            };
+        }
+
+        function beijingDateLabel(ms, withTime) {
+            const p = beijingParts(ms);
+            const date = `${p.year}年${p.month}月${p.day}日`;
+            return withTime ? `${date} ${pad2(p.hour)}:${pad2(p.minute)}` : date;
+        }
+
+        function lotteryTestRound() {
+            return {
+                id: 'test-2026-12-07',
+                kind: 'test',
+                year: 2026,
+                month: 12,
+                label: '测试场',
+                title: '12月测试大抽奖',
+                startAt: LOTTERY_TEST_START,
+                drawAt: LOTTERY_TEST_DRAW_AT
+            };
+        }
+
+        function lotteryMonthlyRound(year, month) {
+            const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+            const monthText = pad2(month);
+            const startAt = Date.parse(`${year}-${monthText}-01T00:00:00+08:00`);
+            const drawAt = Date.parse(`${year}-${monthText}-${pad2(lastDay)}T19:00:00+08:00`);
+            return {
+                id: `monthly-${year}-${monthText}`,
+                kind: 'monthly',
+                year,
+                month,
+                label: `${month}月场`,
+                title: `${month}月大抽奖`,
+                startAt: year === 2026 && month === 12
+                    ? Math.max(startAt, Date.parse('2026-12-08T00:00:00+08:00'))
+                    : startAt,
+                drawAt
+            };
+        }
+
+        function activeLotteryRound(now = Date.now()) {
+            // 测试场当天一直保留，21:30 截止后展示开奖结果；第二天开始 12 月正式场。
+            if (now < LOTTERY_TEST_VISIBLE_END) return lotteryTestRound();
+            const p = beijingParts(now);
+            return lotteryMonthlyRound(p.year, p.month);
+        }
+
+        function lotteryUser() {
+            const acc = window.CatballAccount;
+            if (!acc || typeof acc.getUser !== 'function') return null;
+            return acc.getUser();
+        }
+
+        function lotteryStorageKey() {
+            const user = lotteryUser();
+            return LOTTERY_KEY_PREFIX + (user && user.email ? user.email.toLowerCase() : 'guest');
+        }
+
+        function readLotteryData() {
+            let parsed = {};
+            try {
+                parsed = JSON.parse(safeGet(lotteryStorageKey()) || '{}') || {};
+            } catch (error) {
+                console.error('无法读取大抽奖记录：', error);
+            }
+            const data = {
+                rounds: parsed && typeof parsed.rounds === 'object' && !Array.isArray(parsed.rounds)
+                    ? parsed.rounds
+                    : {}
+            };
+            Object.keys(data.rounds).forEach(function(id) {
+                const bucket = data.rounds[id];
+                if (!bucket || typeof bucket !== 'object') {
+                    data.rounds[id] = { tickets: [], settled: false };
+                    return;
+                }
+                if (!Array.isArray(bucket.tickets)) bucket.tickets = [];
+            });
+            return data;
+        }
+
+        function writeLotteryData(data) {
+            return safeSet(lotteryStorageKey(), JSON.stringify(data));
+        }
+
+        function lotteryBucket(data, round) {
+            if (!data.rounds[round.id]) {
+                data.rounds[round.id] = { tickets: [], settled: false };
+            }
+            const bucket = data.rounds[round.id];
+            if (!Array.isArray(bucket.tickets)) bucket.tickets = [];
+            return bucket;
+        }
+
+        // 所有客户端用同一套规则计算开奖号码，避免每个账号看到不同结果。
+        function lotteryWinningNumber(round) {
+            let hash = 2166136261;
+            const text = `catball-lucky|${round.id}|${round.drawAt}`;
+            for (let i = 0; i < text.length; i += 1) {
+                hash ^= text.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            const digits = [];
+            for (let i = 0; i < 3; i += 1) {
+                hash ^= hash >>> 15;
+                hash = Math.imul(hash, 0x2c1b3c6d);
+                hash ^= hash >>> 12;
+                digits.push((hash >>> 0) % 6);
+            }
+            return digits.join('');
+        }
+
+        function judgeLotteryTicket(number, winning) {
+            const ticketDigits = String(number).split('');
+            const winDigits = String(winning).split('');
+            let matched = 0;
+            for (let i = 0; i < 3; i += 1) {
+                if (ticketDigits[i] === winDigits[i]) matched += 1;
+            }
+            const lastMatched = ticketDigits[2] === winDigits[2];
+            if (matched === 3) return { tier: 'special', matched, label: '特等奖', reward: 600 };
+            if (matched === 2) return { tier: 'first', matched, label: '一等奖', reward: 400 };
+            if (matched === 1 && lastMatched) return { tier: 'second', matched, label: '二等奖', reward: 180 };
+            if (matched === 1) return { tier: 'third', matched, label: '三等奖', reward: 60 };
+            return { tier: 'participation', matched: 0, label: '参与奖', reward: 10 };
+        }
+
+        function formatLotteryTime(ms) {
+            const p = beijingParts(ms);
+            return `${p.month}月${p.day}日 ${pad2(p.hour)}:${pad2(p.minute)}`;
+        }
+
+        function setLotteryMessage(message, kind = '') {
+            lotteryMessage.textContent = message;
+            lotteryMessage.classList.toggle('error', kind === 'error');
+            lotteryMessage.classList.toggle('good', kind === 'good');
+        }
+
+        function settleLotteryRound(round, data) {
+            const bucket = lotteryBucket(data, round);
+            if (bucket.settled || Date.now() < round.drawAt) return;
+            const winning = lotteryWinningNumber(round);
+            const results = [];
+            let totalReward = 0;
+            let lampTenDayCount = 0;
+            let lampPermanent = false;
+
+            bucket.tickets.forEach(function(ticket) {
+                const outcome = judgeLotteryTicket(ticket.number, winning);
+                totalReward += outcome.reward;
+                if (outcome.tier === 'special') lampPermanent = true;
+                if (outcome.tier === 'first') lampTenDayCount += 1;
+                results.push({
+                    ticketId: ticket.id,
+                    number: ticket.number,
+                    matched: outcome.matched,
+                    tier: outcome.tier,
+                    label: outcome.label,
+                    reward: outcome.reward
+                });
+            });
+
+            if (results.length > 0) {
+                const nextInventory = { ...storeInventory };
+                if (lampPermanent) {
+                    nextInventory.luckyPermanent = true;
+                    nextInventory.luckyUntil = Math.max(nextInventory.luckyUntil || 0, Date.now() + 10 * 86400000);
+                } else if (lampTenDayCount > 0) {
+                    nextInventory.luckyUntil = Math.max(
+                        nextInventory.luckyUntil || 0,
+                        Date.now() + lampTenDayCount * 10 * 86400000
+                    );
+                }
+                if (lampPermanent || lampTenDayCount > 0) {
+                    const now = Date.now();
+                    const wearingOther = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier'].some(function(id) {
+                        return nextInventory.equipped === id && (nextInventory[`${id}Until`] || 0) > now;
+                    });
+                    if (!wearingOther) nextInventory.equipped = 'lucky';
+                }
+                if (!persistEconomy(pointsBalance + totalReward, nextInventory)) {
+                    setLotteryMessage('开奖结算保存失败，刷新后会再次尝试入账。', 'error');
+                    return;
+                }
+            }
+
+            bucket.winning = winning;
+            bucket.results = results;
+            bucket.settled = true;
+            bucket.settledAt = Date.now();
+            if (!writeLotteryData(data)) {
+                setLotteryMessage('开奖结果保存失败，请检查浏览器存储空间。', 'error');
+                return;
+            }
+            if (results.length > 0) {
+                setLotteryMessage(
+                    `开奖号码 ${winning}，已自动结算 ${results.length} 注，共 +${totalReward} 积分。`,
+                    'good'
+                );
+            }
+        }
+
+        function updateLotteryCountdown() {
+            const round = activeLotteryRound();
+            if (currentLotteryRound && currentLotteryRound.id !== round.id) {
+                renderLottery();
+                return;
+            }
+            const now = Date.now();
+            if (now < round.startAt) {
+                lotteryPhase.textContent = '活动尚未开始';
+                lotteryCountdown.textContent = '未开始';
+                return;
+            }
+            if (now < round.drawAt) {
+                lotteryPhase.textContent = round.kind === 'test' ? '测试场 · 距截止开奖' : '距本期开奖';
+                const left = round.drawAt - now;
+                const days = Math.floor(left / 86400000);
+                const hours = Math.floor((left % 86400000) / 3600000);
+                const minutes = Math.floor((left % 3600000) / 60000);
+                const seconds = Math.floor((left % 60000) / 1000);
+                lotteryCountdown.textContent = days > 0
+                    ? `${days}天 ${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`
+                    : `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+                return;
+            }
+            lotteryPhase.textContent = round.kind === 'test' ? '测试场 · 已开奖' : '本期已开奖';
+            lotteryCountdown.textContent = '已截止 · 结果已公布';
+        }
+
+        function renderLottery() {
+            const round = activeLotteryRound();
+            currentLotteryRound = round;
+            const now = Date.now();
+            const data = readLotteryData();
+            const bucket = lotteryBucket(data, round);
+            if (now >= round.drawAt && !bucket.settled) settleLotteryRound(round, data);
+
+            lotteryTitle.textContent = round.title;
+            if (round.kind === 'test') {
+                lotterySubtitle.textContent = `测试场：${beijingDateLabel(round.drawAt, true)} 截止开奖，奖励照发；12月8日 00:00 开启12月正式场。每次 ${LOTTERY_COST} 积分，可重复参与。`;
+                lotteryEntryLabel.textContent = now >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 21:30截止';
+            } else {
+                lotterySubtitle.textContent = `${round.year}年${round.month}月场 · ${beijingDateLabel(round.startAt)} 开始，${beijingDateLabel(round.drawAt, true)} 开奖。每次 ${LOTTERY_COST} 积分，可重复参与。`;
+                lotteryEntryLabel.textContent = `${round.month}月大抽奖`;
+            }
+
+            const open = now >= round.startAt && now < round.drawAt;
+            const loggedIn = Boolean(lotteryUser());
+            if (!open) {
+                lotteryDrawBtn.textContent = '本期已截止';
+            } else if (!loggedIn) {
+                lotteryDrawBtn.textContent = `登录后抽奖 · ${LOTTERY_COST}积分`;
+            } else if (pointsBalance < LOTTERY_COST) {
+                lotteryDrawBtn.textContent = `积分不足 · 需要 ${LOTTERY_COST}`;
+            } else {
+                lotteryDrawBtn.textContent = `抽这个号 · ${LOTTERY_COST}积分`;
+            }
+            lotteryDrawBtn.disabled = !open || lotteryBusy || (loggedIn && pointsBalance < LOTTERY_COST);
+
+            if (now >= round.drawAt) {
+                lotteryWin.classList.add('show');
+                lotteryWinTitle.textContent = `本期开奖号码 · ${round.label}`;
+                lotteryWinNumber.innerHTML = '';
+                String(bucket.winning || lotteryWinningNumber(round)).split('').forEach(function(digit) {
+                    const box = document.createElement('span');
+                    box.className = 'lottery-win-digit';
+                    box.textContent = digit;
+                    lotteryWinNumber.appendChild(box);
+                });
+                lotteryWinNote.textContent = `开奖时间：${beijingDateLabel(round.drawAt, true)} · 共 ${bucket.tickets.length} 注号码`;
+            } else {
+                lotteryWin.classList.remove('show');
+                lotteryWinNumber.innerHTML = '';
+            }
+
+            lotteryTicketTitle.textContent = `我的号码 · ${bucket.tickets.length} 注`;
+            lotteryTicketList.innerHTML = '';
+            if (bucket.tickets.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'lottery-empty';
+                empty.textContent = '还没投注。选好三位数后点上方按钮参与。';
+                lotteryTicketList.appendChild(empty);
+            } else {
+                const resultMap = {};
+                (bucket.results || []).forEach(function(result) {
+                    resultMap[result.ticketId] = result;
+                });
+                bucket.tickets.slice().reverse().forEach(function(ticket) {
+                    const result = resultMap[ticket.id];
+                    const item = document.createElement('div');
+                    item.className = 'lottery-ticket';
+                    const left = document.createElement('div');
+                    const number = document.createElement('strong');
+                    number.textContent = ticket.number;
+                    const time = document.createElement('div');
+                    time.className = 'lottery-ticket-tag';
+                    time.textContent = formatLotteryTime(ticket.at);
+                    left.appendChild(number);
+                    left.appendChild(time);
+                    const status = document.createElement('div');
+                    status.className = 'lottery-ticket-tag';
+                    if (result) {
+                        status.classList.add('win');
+                        status.textContent = `${result.label} · +${result.reward}${result.tier === 'special' ? ' · 灯牌永久' : result.tier === 'first' ? ' · 灯牌10天' : ''}`;
+                    } else if (now >= round.drawAt) {
+                        status.textContent = '待结算';
+                    } else {
+                        status.textContent = '待开奖';
+                    }
+                    item.appendChild(left);
+                    item.appendChild(status);
+                    lotteryTicketList.appendChild(item);
+                });
+            }
+
+            updateLotteryCountdown();
+        }
+
+        async function drawLotteryTicket() {
+            if (lotteryBusy) return;
+            lotteryBusy = true;
+            lotteryDrawBtn.disabled = true;
+            try {
+                const round = activeLotteryRound();
+                if (Date.now() < round.startAt || Date.now() >= round.drawAt) {
+                    setLotteryMessage('本期已截止，不能再投注。', 'error');
+                    return;
+                }
+                const loggedIn = Boolean(lotteryUser());
+                if (!loggedIn) {
+                    const acc = window.CatballAccount;
+                    if (!acc || typeof acc.ensureLogin !== 'function') {
+                        setLotteryMessage('当前页面无法登录，请刷新后重试。', 'error');
+                        return;
+                    }
+                    const ok = await acc.ensureLogin('登录后才能参加每月大抽奖。');
+                    if (!ok) {
+                        setLotteryMessage('登录后才能参加每月大抽奖。', 'error');
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+                if (pointsBalance < LOTTERY_COST) {
+                    setLotteryMessage(`积分不足，本次需要 ${LOTTERY_COST} 积分。`, 'error');
+                    return;
+                }
+                const number = lotteryDigits.map(select => select.value).join('');
+                if (!/^[0-5]{3}$/.test(number)) {
+                    setLotteryMessage('请选择三位 0~5 的数字。', 'error');
+                    return;
+                }
+                if (!persistEconomy(pointsBalance - LOTTERY_COST, storeInventory)) {
+                    setLotteryMessage('积分保存失败，投注未完成。', 'error');
+                    return;
+                }
+                const data = readLotteryData();
+                const bucket = lotteryBucket(data, round);
+                bucket.tickets.push({
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                    number,
+                    at: Date.now()
+                });
+                if (!writeLotteryData(data)) {
+                    persistEconomy(pointsBalance + LOTTERY_COST, storeInventory);
+                    setLotteryMessage('投注记录保存失败，积分已退回。', 'error');
+                    return;
+                }
+                setLotteryMessage(`投注成功：${number}，共 ${bucket.tickets.length} 注。开奖后自动结算。`, 'good');
+                renderLottery();
+            } catch (error) {
+                console.error('大抽奖投注失败：', error);
+                setLotteryMessage('投注失败，请稍后重试。', 'error');
+            } finally {
+                lotteryBusy = false;
+                renderLottery();
+            }
+        }
+
+        lotteryToggle.addEventListener('click', function() {
+            const willOpen = lotteryPanel.hidden;
+            lotteryPanel.hidden = !willOpen;
+            lotteryToggle.setAttribute('aria-expanded', String(willOpen));
+            if (willOpen) renderLottery();
+        });
+        lotteryClose.addEventListener('click', function() {
+            lotteryPanel.hidden = true;
+            lotteryToggle.setAttribute('aria-expanded', 'false');
+        });
+        lotteryDrawBtn.addEventListener('click', drawLotteryTicket);
+
+        window.addEventListener('catball:account-state', function() {
+            if (!lotteryPanel.hidden) renderLottery();
+            else {
+                const round = activeLotteryRound();
+                lotteryEntryLabel.textContent = round.kind === 'test'
+                    ? (Date.now() >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 21:30截止')
+                    : `${round.month}月大抽奖`;
+            }
+        });
+
+        setInterval(updateLotteryCountdown, 1000);
+        setInterval(function() {
+            if (!lotteryPanel.hidden) renderLottery();
+        }, 30 * 1000);
+        renderLottery();
 
         /* =========================================================
            黑板答题系统
