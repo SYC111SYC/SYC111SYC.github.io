@@ -1,28 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script>
-(async function () {
-  const targetHash = "90b2d42c68056189003b4b887157092829800183421609978046f33030810208";
-  const params = new URLSearchParams(location.search);
-  const inputPwd = params.get("password");
-
-  if (!inputPwd) {
-    location.replace("maintenance.html");
-    return;
-  }
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(inputPwd);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-
-  if (hashHex !== targetHash) {
-    location.replace("maintenance.html");
-  }
-})();
-</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f7fa">
@@ -4409,7 +4387,8 @@
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
     // 积分奖励规则
     const ROYALE_ECONOMY_KEY = "catball_economy_v1";
-    const ROYALE_WIN_POINTS = 30;       // 获胜基础奖励
+    const ROYALE_WIN_POINTS = 30;       // 皇室战争获胜基础奖励
+    const SUPER_WIN_POINTS = 15;        // 超标战争获胜基础奖励（下调）
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
@@ -5025,6 +5004,20 @@
     }
 
     // ---------- 出牌 ----------
+    function spawnSuperMinis(team, x, y, opts = {}) {
+      const group = (G.seaGroupSeq = (G.seaGroupSeq || 0) + 1);
+      for (let i = 0; i < 25; i++) {
+        const angle = i / 25 * Math.PI * 2;
+        const ring = 24 + (i % 5) * 8;
+        spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * ring, y + Math.sin(angle) * ring, {
+          hp: 45, damage: 14, scale: 0.42, radius: 7, speed: 88,
+          cardId: "superminis", superminis: true, seaGroup: group,
+          unclamped: !!opts.unclamped
+        });
+      }
+      return group;
+    }
+
     function castCard(team, id, x, y) {
       const def = CARD_DEFS[id];
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
@@ -5040,13 +5033,7 @@
         });
         addEffect("arrows", { x: 360, y: 480, r: 720, life: 1.1, maxLife: 1.1, team });
       } else if (id === "superminis") {
-        for (let i = 0; i < 25; i++) {
-          const angle = i / 25 * Math.PI * 2;
-          const ring = 24 + (i % 5) * 8;
-          spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * ring, y + Math.sin(angle) * ring, {
-            hp: 45, damage: 14, scale: 0.42, radius: 7, speed: 88
-          });
-        }
+        spawnSuperMinis(team, x, y);
       } else if (id === "flyingelephant") {
         spawnFlyingElephant(team, x, y);
       } else if (def.type === "unit") {
@@ -5109,6 +5096,7 @@
         buildingsOnly: !!def.buildingsOnly,
         kind: opts.kind || def.kind || null,
         cardId: opts.cardId || CARD_ID_BY_DEF.get(def) || null,
+        superminis: !!opts.superminis, seaGroup: opts.seaGroup || 0,
         superVolleyCd: def.kind === "superarcher" ? rand(2.5, 4.5) : 0,
         superBombCd: def.kind === "superflamedog" ? rand(3, 6) : 0,
         minerPhase: def.kind === "minerteam" ? "bury" : "",
@@ -5364,7 +5352,9 @@
     function grantRoyaleReward(outcome, score) {
       if (!G || G.rewarded) return "";
       G.rewarded = true;
-      const base = outcome === "draw" ? ROYALE_DRAW_POINTS : (outcome ? ROYALE_WIN_POINTS : 0);
+      const base = outcome === "draw"
+        ? ROYALE_DRAW_POINTS
+        : (outcome ? (battleMode === "super" ? SUPER_WIN_POINTS : ROYALE_WIN_POINTS) : 0);
       const towerBonus = score.mine * ROYALE_TOWER_POINTS;
       const total = base + towerBonus;
       if (total <= 0) return "本局没有积分奖励。";
@@ -6556,10 +6546,27 @@
         }
         if (building.kind === "biocatapult") {
           building.loaded = building.loaded || [];
+          if (!building.seaGroups) building.seaGroups = new Set();
           for (const unit of G.units) {
             if (building.loaded.length >= 3) break;
             if (unit.dead || unit.team !== building.team || unit.flying || unit.kind === "biocatapult") continue;
             if (dist(unit, building) > building.r + unit.r + 10) continue;
+            if (unit.superminis) {
+              // 迷你小猫海是整组特殊弹药：投石机一次只吃一整组，发射时也只还原一组，不再 ×3
+              if (building.loaded.includes("superminis") || building.seaGroups.has(unit.seaGroup)) continue;
+              // 整组海一次占满剩余装填格，避免只占一格导致投石机卡住不发射
+              const slots = Math.max(1, 3 - building.loaded.length);
+              for (let i = 0; i < slots; i++) building.loaded.push("superminis");
+              building.seaGroups.add(unit.seaGroup);
+              for (const mate of G.units) {
+                if (mate.dead || mate.team !== building.team || !mate.superminis || mate.seaGroup !== unit.seaGroup) continue;
+                mate.dead = true;
+                mate.hp = 0;
+                addEffect("spawn", { x: mate.x, y: mate.y, r: 14, life: 0.2, maxLife: 0.2, team: building.team });
+              }
+              addEffect("spawn", { x: unit.x, y: unit.y, r: 42, life: 0.4, maxLife: 0.4, team: building.team });
+              continue;
+            }
             const cardId = unit.cardId && CARD_DEFS[unit.cardId]
               ? unit.cardId
               : (unit.zombie ? "zombiecat" : (unit.bombDog ? "bombdog" : (unit.sprite === "dog" ? "dog" : "cat")));
@@ -6570,7 +6577,17 @@
           }
           if (building.loaded.length >= 3) {
             const payload = building.loaded.splice(0, 3);
+            let seaThrown = false;
             payload.forEach(cardId => {
+              if (cardId === "superminis") {
+                // 迷你小猫海整组投掷：一次只还原 25 只，不做 3 倍复制
+                if (seaThrown) return;
+                seaThrown = true;
+                const x = clamp(building.x + rand(-58, 58), 34, W - 34);
+                const y = building.team === 0 ? rand(120, 390) : rand(570, 840);
+                spawnSuperMinis(building.team, x, y, { unclamped: true });
+                return;
+              }
               for (let i = 0; i < 3; i++) {
                 const x = clamp(building.x + rand(-58, 58), 34, W - 34);
                 const y = building.team === 0 ? rand(120, 390) : rand(570, 840);
