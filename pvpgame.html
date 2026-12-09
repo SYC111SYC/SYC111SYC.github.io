@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>13 张超标兵种 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4381,16 +4381,48 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "biocatapult", "sportscat", "zombiecat", "vampirehospital"];
+    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "bombmaster", "doctorstrange"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
     // 积分奖励规则
     const ROYALE_ECONOMY_KEY = "catball_economy_v1";
     const ROYALE_WIN_POINTS = 30;       // 皇室战争获胜基础奖励
-    const SUPER_WIN_POINTS = 15;        // 超标战争获胜基础奖励（下调）
     const ROYALE_DRAW_POINTS = 10;      // 平局奖励
     const ROYALE_TOWER_POINTS = 6;      // 每摧毁 1 座皇家塔
+    // 超标战争三档难度：简单无奖励、中等少量、困难中多量
+    const SUPER_DIFFICULTY_KEY = "catball_super_difficulty_v1";
+    const SUPER_DIFFICULTY = {
+      easy: {
+        label: "简单", win: 0, draw: 0, tower: 0,
+        startEnergy: 14, regen: 0.42, cooldown: 1.7, energyCap: 70,
+        thinkMin: 1.05, thinkMax: 1.55, retry: 0.82, style: "easy"
+      },
+      medium: {
+        label: "中等", win: 16, draw: 6, tower: 2,
+        startEnergy: 62, regen: 1.18, cooldown: 0.85,
+        thinkMin: 0.32, thinkMax: 0.58, retry: 0.24, style: "normal"
+      },
+      hard: {
+        label: "困难", win: 40, draw: 15, tower: 4,
+        startEnergy: 96, regen: 1.55, cooldown: 0.62,
+        thinkMin: 0.16, thinkMax: 0.30, retry: 0.14, style: "hard"
+      }
+    };
+    const AI_ROYALE_PROFILE = {
+      label: "皇室战争", win: ROYALE_WIN_POINTS, draw: ROYALE_DRAW_POINTS, tower: ROYALE_TOWER_POINTS,
+      startEnergy: 8, regen: 1.18, cooldown: 0.85,
+      thinkMin: 0.32, thinkMax: 0.58, retry: 0.24, style: "normal"
+    };
+    let superDifficulty = (() => {
+      try {
+        const saved = localStorage.getItem(SUPER_DIFFICULTY_KEY);
+        return SUPER_DIFFICULTY[saved] ? saved : "medium";
+      } catch (error) { return "medium"; }
+    })();
+    function activeAiProfile() {
+      return battleMode === "super" ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
+    }
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
     const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
 
@@ -4433,10 +4465,11 @@
       superflamedog: { name: "超级火王狗球", cost: 120, cooldown: 14, type: "unit", icon: "dog", sprite: "dog", hp: 2100, damage: 150, interval: 1.2, range: 300, speed: 72, radius: 19, cone: true, kind: "superflamedog" },
       elephantdoghouse: { name: "象兵狗屋", cost: 80, cooldown: 20, type: "unit", icon: "elephant", sprite: "elephant", hp: 2600, damage: 170, interval: 2, range: 52, speed: 38, radius: 28, kind: "elephantdoghouse", doghouseInterval: 3.5 },
       animalgun: { name: "动物枪猫球", cost: 85, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 1700, damage: 90, interval: 2.8, range: 240, speed: 48, radius: 17, ranged: true, kind: "animalgun", animalGun: true },
-      biocatapult: { name: "生物投石机", cost: 60, cooldown: 20, type: "building", icon: "doghouse", hp: 1500, radius: 32, duration: 60, kind: "biocatapult" },
       sportscat: { name: "运动达人猫球", cost: 30, cooldown: 12, type: "unit", icon: "cat", sprite: "cat", hp: 820, damage: 90, interval: 3.2, range: 240, speed: 52, radius: 17, ranged: true, kind: "sportscat", sportsCat: true },
       zombiecat: { name: "丧尸猫", cost: 70, cooldown: 16, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 68, interval: 1.1, range: 30, speed: 46, radius: 18, kind: "zombiecat", zombie: true },
       vampirehospital: { name: "雨蚊学校", cost: 80, cooldown: 28, type: "building", icon: "hospital", hp: 1100, radius: 30, duration: 55, spawnInterval: 1.6, spawnCount: 2, waves: 5, healRadius: 250, kind: "vampirehospital" },
+      bombmaster: { name: "炸弹大师猫球", cost: 100, cooldown: 28, type: "unit", icon: "bombmaster", sprite: "cat", hp: 1900, damage: 0, interval: 0, range: 320, speed: 50, radius: 18, kind: "bombmaster", bombMaster: true, bombInterval: 4.0, value: "100" },
+      doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.5, value: "110" },
       vampiremosquito: { name: "吸血鬼雨蚊", cost: 0, cooldown: 0, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 650, damage: 0, interval: 1.1, range: 40, speed: 190, radius: 14, kind: "vampiremosquito", mosquito: true, vampireMosquito: true },
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
@@ -4481,6 +4514,18 @@
       collector: SVG_COLLECTOR,
       tornado: SVG_TORNADO,
       spike: SVG_SPIKE,
+      doctorstrange: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:4px;bottom:1px;width:35px;height:35px;border:2px solid #f59e0b;border-radius:50%;box-shadow:0 0 8px rgba(245,158,11,.35);transform:rotate(-10deg)"></span>
+        <span style="position:absolute;left:1px;bottom:0;width:34px;height:34px;background:#b91c1c;clip-path:polygon(0 30%,22% 6%,36% 28%,50% 0,64% 28%,78% 6%,100% 30%,86% 100%,14% 100%);opacity:.92"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:4px;bottom:0;width:34px;height:34px;object-fit:contain">
+        <span style="position:absolute;right:0;top:0;width:17px;height:17px;border-radius:50%;background:#fbbf24;color:#7c2d12;font-size:12px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 4px #b4530966">✦</span>
+      </span>`,
+      bombmaster: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:1px;bottom:1px;width:37px;height:37px;border:2px solid #f97316;border-radius:50%;box-shadow:0 0 7px #f9731666;transform:rotate(8deg)"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:3px;bottom:0;width:34px;height:34px;object-fit:contain">
+        <span style="position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;background:#1f2937;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #0006">💣</span>
+        <span style="position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#f97316;color:#fff;font-size:10px;font-weight:800;line-height:15px;text-align:center">✹</span>
+      </span>`,
       petrifier: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="data:image/png;base64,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" style="position:absolute;left:0;bottom:0;width:37px;height:37px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:19px;height:19px;border-radius:50%;background:#78716c;color:#fafaf9;font-size:10px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 1px 4px #44403c66">石</span></span>`,
       slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
       timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`,
@@ -4569,6 +4614,14 @@
       .cb-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
       .cb-mode-tab{padding:11px 8px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:700 13px inherit;color:#475569;cursor:pointer}
       .cb-mode-tab.active{border-color:#6b5cff;background:#f1efff;color:#4c1d95;box-shadow:0 0 0 2px #6b5cff33}
+      .cb-diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+      .cb-diff{padding:12px 8px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.12s}
+      .cb-diff strong{font-size:15px}
+      .cb-diff span{font-size:10px;color:#64748b;line-height:1.35}
+      .cb-diff:hover{border-color:#6b5cff}
+      .cb-diff.active{border-color:#6b5cff;background:#f1efff;color:#4c1d95;box-shadow:0 0 0 2px #6b5cff33}
+      .cb-diff.active span{color:#5b21b6}
+      @media (max-width:520px){.cb-diff-grid{grid-template-columns:1fr}.cb-diff{flex-direction:row;justify-content:space-between;padding:9px 12px;text-align:left}}
       .cb-hand.all-cards{max-height:58vh;overflow-y:auto;padding-right:3px}
       .cb-deck-sub{margin:0 0 12px;font-size:12px;color:#64748b}
       .cb-deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
@@ -4651,6 +4704,14 @@
         <div class="cb-deck-pick" id="cbDeckPick" hidden>
           <div class="cb-deck-card">
             <h3>选择对战玩法</h3>
+            <section id="cbSuperDiff" hidden>
+              <p class="cb-deck-sub">超标战争：先选难度。难度越高，AI 越强，获胜积分也越多。</p>
+              <div class="cb-diff-grid">
+                <button class="cb-diff" type="button" data-superdiff="easy"><strong>简单</strong><span>AI 较弱 · 无积分奖励</span></button>
+                <button class="cb-diff" type="button" data-superdiff="medium"><strong>中等</strong><span>AI 标准 · 少量积分奖励</span></button>
+                <button class="cb-diff" type="button" data-superdiff="hard"><strong>困难</strong><span>AI 强化 · 中多量积分奖励</span></button>
+              </div>
+            </section>
             <div class="cb-mode-tabs">
               <button class="cb-mode-tab" type="button" id="cbPickAll">全卡任选</button>
               <button class="cb-mode-tab" type="button" id="cbPickDeck">12 卡轮换</button>
@@ -4686,6 +4747,7 @@
     const deckConfirmEl = el("#cbDeckConfirm");
     const pickAllEl = el("#cbPickAll");
     const pickDeckEl = el("#cbPickDeck");
+    const superDiffEl = el("#cbSuperDiff");
 
     const MODE_KEY = "catball_royale_mode_v1";
     let royaleMode = (() => {
@@ -4703,6 +4765,16 @@
     })();
     let pendingDeck = playerDeck.slice();
     let deckStartCallback = null;
+
+    root.querySelectorAll("[data-superdiff]").forEach(button => {
+      button.addEventListener("click", () => {
+        const value = button.dataset.superdiff;
+        if (!SUPER_DIFFICULTY[value]) return;
+        superDifficulty = value;
+        try { localStorage.setItem(SUPER_DIFFICULTY_KEY, value); } catch (error) {}
+        renderDeckPicker();
+      });
+    });
 
     function randomDeck() {
       return CARD_ORDER.slice().sort(() => Math.random() - 0.5).slice(0, 12);
@@ -4753,9 +4825,14 @@
       const allMode = royaleMode === "all";
       pickAllEl.classList.toggle("active", superMode || allMode);
       pickDeckEl.classList.toggle("active", !superMode && !allMode);
+      superDiffEl.hidden = !superMode;
       if (superMode) {
         pickAllEl.hidden = true;
         pickDeckEl.hidden = true;
+        const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
+        root.querySelectorAll("[data-superdiff]").forEach(button => {
+          button.classList.toggle("active", button.dataset.superdiff === superDifficulty);
+        });
       } else {
         pickAllEl.hidden = false;
         pickDeckEl.hidden = false;
@@ -4763,10 +4840,13 @@
       deckGridEl.hidden = superMode || allMode;
       el("#cbDeckRandom").hidden = superMode || allMode;
       if (superMode) {
-        deckCountEl.textContent = "超标卡池：13 张超标兵种，全部卡牌可直接使用。";
-        deckConfirmEl.textContent = "进入超标战争";
+        const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
+        deckCountEl.textContent = profile.win > 0
+          ? `当前难度：${profile.label} · 获胜 +${profile.win}，平局 +${profile.draw}，每座皇家塔 +${profile.tower}。`
+          : `当前难度：${profile.label} · AI 较弱，但本难度没有任何积分奖励。`;
+        deckConfirmEl.textContent = `以${profile.label}难度开战`;
         deckConfirmEl.disabled = false;
-        el("#cbDeckPick").querySelector("h3").textContent = "超标战争";
+        el("#cbDeckPick").querySelector("h3").textContent = "超标战争 · 选择难度";
         return;
       }
       el("#cbDeckPick").querySelector("h3").textContent = "选择对战玩法";
@@ -4877,12 +4957,18 @@
 
     function newGame(opts = {}) {
       const allCards = (opts.mode || royaleMode) === "all";
+      const aiProfile = activeAiProfile();
       G = {
         running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false,
-        energy: battleMode === "super" ? [30, 30] : [5, 5], cd: [{}, {}],
+        superDifficulty,
+        aiProfile,
+        energy: battleMode === "super"
+          ? [30, (isOnline() ? 30 : aiProfile.startEnergy)]
+          : [5, (isOnline() ? 5 : aiProfile.startEnergy)],
+        cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
-        aiTimer: 1.5, aiGoal: null, hudClock: 0,
+        aiTimer: aiProfile.thinkMin + 0.18, aiGoal: null, hudClock: 0,
         decks: [[], []], hands: [[], []], queues: [[], []], allCards
       };
       activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
@@ -4890,6 +4976,9 @@
       const enemyDeck = (fallback && fallback.length === 12) ? fallback.slice() : aiRandomDeck();
       const localDeck = playerDeck.slice();
       if (battleMode === "super") {
+        const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
+        root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
+        root.querySelector(".cb-sub").textContent = `14 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5023,7 +5112,7 @@
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       G.energy[team] -= def.cost;
-      G.cd[team][id] = def.cooldown;
+      G.cd[team][id] = def.cooldown * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
       if (id === "superarrows") {
         G.units.forEach(unit => {
           if (!unit.dead && unit.team !== team) damage(unit, 700);
@@ -5116,6 +5205,9 @@
         homeBuilding: null, oneShot: false,
         timeMage: !!def.timeMage, timeBomb: !!def.timeBomb, reviveTime: def.reviveTime || 20,
         petrifyMage: !!def.petrifyMage, petrified: false, petrifiedAt: 0,
+        bombMaster: !!def.bombMaster, bombCd: def.bombMaster ? 0.9 : 0, bombCycle: 0,
+        doctorStrange: !!def.doctorStrange, spellCd: def.doctorStrange ? 2.2 : 0, spellCycle: 0,
+        shield: 0, shieldUntil: 0, frozenUntil: 0,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
@@ -5236,6 +5328,13 @@
 
     function damage(target, amount) {
       if (!target || target.hp <= 0 || target.invulnerable || target.petrified) return;
+      if (target.shieldUntil && target.shieldUntil <= G.time) target.shield = 0;
+      if (target.shield > 0) {
+        const absorbed = Math.min(target.shield, amount);
+        target.shield -= absorbed;
+        amount -= absorbed;
+        addEffect("shieldHit", { x: target.x, y: target.y, r: (target.r || 18) + 10, life: 0.28, maxLife: 0.28, team: target.team });
+      }
       target.hp = Math.max(0, target.hp - amount);
       target.hitFlash = 0.12;
       if (amount > 0) triggerEnergyCollectors(target.x, target.y);
@@ -5352,10 +5451,16 @@
     function grantRoyaleReward(outcome, score) {
       if (!G || G.rewarded) return "";
       G.rewarded = true;
+      const profile = battleMode === "super"
+        ? (SUPER_DIFFICULTY[G.superDifficulty] || SUPER_DIFFICULTY.medium)
+        : AI_ROYALE_PROFILE;
+      if (battleMode === "super" && profile.win === 0) {
+        return outcome === "draw" ? "简单难度平局，本局没有积分奖励。" : "简单难度没有积分奖励。";
+      }
       const base = outcome === "draw"
-        ? ROYALE_DRAW_POINTS
-        : (outcome ? (battleMode === "super" ? SUPER_WIN_POINTS : ROYALE_WIN_POINTS) : 0);
-      const towerBonus = score.mine * ROYALE_TOWER_POINTS;
+        ? profile.draw
+        : (outcome ? profile.win : 0);
+      const towerBonus = score.mine * profile.tower;
       const total = base + towerBonus;
       if (total <= 0) return "本局没有积分奖励。";
       const parts = [];
@@ -5423,10 +5528,10 @@
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
-      elephantdoghouse: 94, animalgun: 96, biocatapult: 70, sportscat: 72, zombiecat: 92, vampirehospital: 94,
+      elephantdoghouse: 94, animalgun: 96, doctorstrange: 122, bombmaster: 116, sportscat: 72, zombiecat: 92, vampirehospital: 94,
       superarcher: 88, airtank: 96, minerteam: 86, rocketcat: 91, superminis: 68, superflamedog: 98, superarrows: 100
     };
-    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog"];
+    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster"];
 
     function aiAffordable(id) {
       if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
@@ -5451,12 +5556,19 @@
     }
 
     function aiCardScore(id, threats, cluster) {
+      const profile = G.aiProfile || AI_ROYALE_PROFILE;
       let score = AI_VALUE[id] || 20;
       const strongestThreat = threats.reduce((best, unit) => !best || unit.hp > best.hp ? unit : best, null);
       if (AI_DEFENDERS.includes(id) || (battleMode === "super" && ["superminis", "superflamedog", "airtank"].includes(id))) {
-        score += Math.min(150, threats.length * 38);
-        if (strongestThreat) score += Math.min(60, strongestThreat.hp / 18);
-        if (threats.some(unit => unit.y < H * 0.36)) score += 45;
+        const defenseMult = profile.style === "easy" ? 0.55 : (profile.style === "hard" ? 1.35 : 1);
+        score += Math.min(150, threats.length * 38) * defenseMult;
+        if (strongestThreat) score += Math.min(60, strongestThreat.hp / 18) * defenseMult;
+        if (threats.some(unit => unit.y < H * 0.36)) score += profile.style === "easy" ? 18 : 45;
+      }
+      if (id === "bombmaster") {
+        score += threats.length ? Math.min(92, threats.length * 26) : -22;
+        if (strongestThreat && strongestThreat.hp >= 900) score += 36;
+        if (profile.style === "hard" && threats.length >= 2) score += 28;
       }
       if (strongestThreat && strongestThreat.hp >= 900 && ["tank", "fourcat", "bombdog"].includes(id)) score += 55;
       if (threats.length >= 3 && ["lightning", "grenadecat", "flamedog", "superminis"].includes(id)) score += 45;
@@ -5466,6 +5578,18 @@
         const finishingTower = G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= CARD_DEFS.superarrows.damage);
         score += threats.length >= 2 ? 110 : 0;
         if (finishingTower) score += 220;
+      }
+      if (id === "doctorstrange") {
+        score += threats.length >= 2 ? 85 : 18;
+        if (strongestThreat && strongestThreat.hp >= 800) score += 30;
+      }
+      const aiPushCount = G.units.filter(unit => !unit.dead && unit.team === 1 && unit.y > H * 0.5).length;
+      if (aiPushCount > 0 && (CARD_DEFS[id].type === "unit" || id === "superminis")) {
+        score += Math.min(65, aiPushCount * 22);
+      }
+      const supportOnly = ["bombmaster", "doctorstrange", "hospital", "vampirehospital", "collector", "tornado", "spike"];
+      if (profile.style === "hard" && aiPushCount === 0 && CARD_DEFS[id].type === "unit" && !supportOnly.includes(id)) {
+        score += 46;
       }
       if (id === "biocatapult") {
         const allies = G.units.filter(unit => !unit.dead && unit.team === 1 && !unit.flying).length;
@@ -5489,8 +5613,14 @@
 
     // 选择本轮的攒能量目标：优先瞄准最强的可用高费卡
     function aiPickGoal() {
+      const profile = G.aiProfile || AI_ROYALE_PROFILE;
+      if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
+        const aggressive = ["superflamedog", "airtank", "rocketcat", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse"];
+        const readyAggressive = aggressive.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
+        if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
+      }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital"]
+        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "bombmaster", "doctorstrange"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -5503,6 +5633,7 @@
     function aiChooseCard() {
       const ready = activeCardOrder().filter(aiAffordable);
       if (!ready.length) return { wait: true };
+      const profile = G.aiProfile || AI_ROYALE_PROFILE;
       const ownStatue = G.units.find(unit => !unit.dead && unit.petrified && unit.team === 1);
       const activeRescuer = G.units.find(unit => !unit.dead && !unit.petrified && unit.petrifyMage && unit.team === 1);
       if (ownStatue && ready.includes("petrifier") && !activeRescuer) {
@@ -5510,9 +5641,33 @@
       }
       const threats = aiThreats();
       const cluster = aiCluster();
-      // 只有真正有威胁时才放弃攒能量（多个单位、高血量单位或已经压到塔前）
-      const urgent = threats.length >= 2 ||
-        threats.some(unit => unit.hp >= 700 || unit.y < H * 0.47);
+
+      // 简单 AI：反应慢、防守松散，经常随机丢一张牌，明显弱于中等
+      if (profile.style === "easy") {
+        const easyUrgent = threats.length >= 3 || threats.some(unit => unit.hp >= 800 && unit.y < H * 0.4);
+        if (easyUrgent) {
+          const defenders = ready.filter(id => AI_DEFENDERS.includes(id) && CARD_DEFS[id].type !== "spell");
+          if (defenders.length) {
+            const id = defenders[Math.floor(Math.random() * defenders.length)];
+            return { id, ...aiDefensePoint(threats, cluster) };
+          }
+        }
+        const easyPool = ready.filter(id => id !== "superarrows");
+        if (!easyPool.length) return { wait: true };
+        if (Math.random() < 0.32) {
+          return { id: easyPool[Math.floor(Math.random() * easyPool.length)] };
+        }
+        if (threats.length >= 2 && cluster && ready.includes("superarrows") && Math.random() < 0.25) {
+          return { id: "superarrows", x: cluster.x, y: cluster.y };
+        }
+        const id = easyPool.slice().sort((a, b) => aiCardScore(b, threats, cluster) - aiCardScore(a, threats, cluster))[0];
+        return { id };
+      }
+
+      // 困难 AI：只要有单位压过中线或高血量单位出现，就立刻响应
+      const urgent = profile.style === "hard"
+        ? (threats.length >= 2 || threats.some(unit => unit.y < H * 0.60 || unit.hp >= 450))
+        : (threats.length >= 2 || threats.some(unit => unit.hp >= 700 || unit.y < H * 0.47));
 
       // 1) 敌方推进时优先防守，避免被一路推平
       if (urgent) {
@@ -5524,7 +5679,7 @@
           return { id: sweepSpell, x: cluster ? cluster.x : 360, y: cluster ? cluster.y : 300 };
         }
         const defenseCards = battleMode === "super"
-          ? AI_DEFENDERS.concat(["superminis", "superflamedog", "airtank"])
+          ? AI_DEFENDERS.concat(["superminis", "superflamedog", "airtank", "doctorstrange"])
           : AI_DEFENDERS;
         const defenders = ready.filter(id => defenseCards.includes(id));
         if (defenders.length) {
@@ -5534,8 +5689,14 @@
         }
       }
 
-      // 2) 选定并坚持攒能量目标，攒够再出，不再把能量随手花掉
-      if (!G.aiGoal || (G.cd[1][G.aiGoal] || 0) > 0) G.aiGoal = aiPickGoal();
+      // 2) 选定并坚持攒能量目标；困难 AI 会攒得更满，再用核心卡一波推进
+      const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+      const holdRatio = profile.style === "hard" ? 0.58 : 0.64;
+      if (G.energy[1] >= maxEnergy * holdRatio) {
+        G.aiGoal = null;
+      } else if (!G.aiGoal || (G.cd[1][G.aiGoal] || 0) > 0) {
+        G.aiGoal = aiPickGoal();
+      }
       const goal = G.aiGoal;
       if (goal) {
         if (aiAffordable(goal)) {
@@ -5560,11 +5721,12 @@
       G.aiTimer -= dt;
       if (G.aiTimer > 0) return;
       const choice = aiChooseCard();
+      const profile = G.aiProfile || AI_ROYALE_PROFILE;
       if (!choice || choice.wait) {
-        G.aiTimer = 0.35; // 攒能量期间快速复查，能量到位立刻出牌
+        G.aiTimer = profile.retry; // 攒能量期间复查，能量到位立刻出牌
         return;
       }
-      G.aiTimer = 0.55 + Math.random() * 0.4;
+      G.aiTimer = profile.thinkMin + Math.random() * (profile.thinkMax - profile.thinkMin);
       const def = CARD_DEFS[choice.id];
       let x = choice.x;
       let y = choice.y;
@@ -5583,6 +5745,22 @@
             y = clamp(frontline.y - rand(45, 90), 70, H * 0.47);
           }
         }
+        // 己方部队已经过河时，继续往同一路补兵，形成连续推进
+        const aiPushUnits = G.units.filter(unit => !unit.dead && unit.team === 1 && unit.y > H * 0.5);
+        if (def.type === "unit" && aiPushUnits.length >= 1 && !playerUnits.length) {
+          const lead = aiPushUnits.slice().sort((a, b) => b.y - a.y)[0];
+          x = clamp(lead.x + rand(-30, 30), 70, W - 70);
+          y = clamp(Math.min(H * 0.46, lead.y - rand(75, 125)), 70, H * 0.47);
+        }
+      }
+      if (def.bombMaster) {
+        const royal = G.towers.filter(tower => tower.team === 0 && tower.kind === "royal")
+          .sort((a, b) => a.hp - b.hp)[0];
+        x = clamp((royal ? royal.x : 360) + rand(-20, 20), 70, W - 70);
+        y = rand(96, H * 0.38);
+      } else if (profile.style === "easy") {
+        x = rand(70, W - 70);
+        y = def.type === "building" ? rand(90, H * 0.3) : rand(100, H * 0.42);
       }
       castCard(1, choice.id, clamp(x, 40, W - 40), clamp(y, 50, H - 50));
     }
@@ -5592,10 +5770,13 @@
       G.time += dt;
       G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // 皇室战争每 1.5 秒回复 1 格；超标战争每 0.2 秒回复 1 格
+        // 皇室战争每 1.5 秒回复 1 格；超标战争每 0.05 秒回复 1 格
         const regenSeconds = battleMode === "super" ? 0.05 : 1.5;
         const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
-        G.energy[team] = Math.min(maxEnergy, G.energy[team] + dt / regenSeconds);
+        const aiSide = !isOnline() && team === 1;
+        const regenMult = aiSide ? (G.aiProfile.regen || 1) : 1;
+        const energyCap = aiSide ? Math.min(maxEnergy, G.aiProfile.energyCap || maxEnergy) : maxEnergy;
+        G.energy[team] = Math.min(energyCap, G.energy[team] + dt / regenSeconds * regenMult);
         activeCardOrder().forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
         });
@@ -5667,6 +5848,8 @@
           }
         }
         if (unit.petrified) continue;
+        if (unit.shieldUntil && unit.shieldUntil <= G.time) unit.shield = 0;
+        if (unit.frozenUntil && unit.frozenUntil > G.time) continue;
         if (unit.kind === "elephantdoghouse") {
           unit.doghouseCd -= dt;
           if (unit.doghouseCd <= 0) {
@@ -5726,6 +5909,14 @@
         }
         if (unit.kind === "flyingelephant") {
           updateFlyingElephant(unit, dt);
+          continue;
+        }
+        if (unit.bombMaster) {
+          updateBombMaster(unit, dt);
+          continue;
+        }
+        if (unit.doctorStrange) {
+          updateDoctorStrange(unit, dt);
           continue;
         }
         if (unit.mosquito && !unit.vampireMosquito && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
@@ -5922,6 +6113,257 @@
         caster.illusionsList.push(shadow);
       }
       addEffect("spawn", { x: caster.x, y: caster.y, r: 34, life: 0.45, maxLife: 0.45, team: caster.team });
+    }
+
+    // 炸弹大师猫球：手雷包 / 地雷阵 / 炸弹雨 / 冰桶弹，四种投掷循环
+    function updateBombMaster(unit, dt) {
+      if (!Number.isFinite(unit.bombCd)) unit.bombCd = 1.2;
+      if (!Number.isFinite(unit.bombCycle)) unit.bombCycle = 0;
+      let focus = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.petrified) continue;
+        const d = dist(unit, other);
+        if (d < best) { best = d; focus = other; }
+      }
+      if (!focus) {
+        G.towers.concat(G.buildings).forEach(structure => {
+          if (structure.team === unit.team || structure.hp <= 0) return;
+          const d = dist(unit, structure);
+          if (d < best) { best = d; focus = structure; }
+        });
+      }
+      if (focus) {
+        const d = dist(unit, focus);
+        if (d > 330) {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else if (d < 175) {
+          const a = Math.atan2(unit.y - focus.y, unit.x - focus.x);
+          unit.x += Math.cos(a) * unit.speed * 0.9 * dt;
+          unit.y += Math.sin(a) * unit.speed * 0.9 * dt;
+        } else {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x) + Math.PI / 2;
+          unit.x += Math.cos(a) * unit.speed * 0.28 * dt;
+          unit.y += Math.sin(a) * unit.speed * 0.28 * dt;
+        }
+      }
+      unit.x = clamp(unit.x, 46, W - 46);
+      // 炸弹大师留在己方后场投掷，不越过中线
+      unit.y = unit.team === 0 ? clamp(unit.y, H * 0.58, H - 48) : clamp(unit.y, 48, H * 0.42);
+
+      unit.bombCd -= dt;
+      if (unit.bombCd > 0 || !focus) return;
+      unit.bombCd = unit.bombInterval || CARD_DEFS.bombmaster.bombInterval;
+      const cycle = unit.bombCycle % 4;
+      unit.bombCycle += 1;
+      if (cycle === 0) bombMasterPack(unit, focus);
+      else if (cycle === 1) bombMasterMines(unit, focus);
+      else if (cycle === 2) bombMasterBarrage(unit, focus);
+      else bombMasterIceBucket(unit, focus);
+    }
+
+    function bombMasterText(unit, text) {
+      addEffect("spellText", { x: unit.x, y: unit.y - 50, text, color: "#f97316", life: 1.05, maxLife: 1.05 });
+    }
+
+    function bombMasterPack(unit, focus) {
+      for (let i = 0; i < 4; i++) {
+        G.projectiles.push({
+          type: "grenade", team: unit.team, x: unit.x, y: unit.y,
+          tx: clamp(focus.x + rand(-46, 46), 20, W - 20),
+          ty: clamp(focus.y + rand(-46, 46), 20, H - 20),
+          t: -i * 0.06, duration: rand(0.46, 0.62),
+          damage: 270, radius: 52, source: "bombmaster", dead: false
+        });
+      }
+      addEffect("shot", { x1: unit.x, y1: unit.y, x2: focus.x, y2: focus.y, team: unit.team, life: 0.22, maxLife: 0.22 });
+      bombMasterText(unit, "手雷包");
+      return true;
+    }
+
+    function bombMasterMines(unit, focus) {
+      const frontY = unit.team === 0 ? H * 0.56 : H * 0.44;
+      const baseX = clamp(unit.x, 90, W - 90);
+      [-120, 0, 120].forEach((offset, index) => {
+        placeBombMine(unit.team,
+          clamp(baseX + offset + rand(-18, 18), 50, W - 50),
+          clamp(frontY + rand(-34, 34), 50, H - 50));
+      });
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 36, life: 0.45, maxLife: 0.45, team: unit.team });
+      bombMasterText(unit, "地雷阵");
+      return true;
+    }
+
+    function bombMasterBarrage(unit, focus) {
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        const ring = 38 + (i % 3) * 34;
+        G.projectiles.push({
+          type: "grenade", team: unit.team, x: unit.x, y: unit.y,
+          tx: clamp(focus.x + Math.cos(a) * ring + rand(-16, 16), 20, W - 20),
+          ty: clamp(focus.y + Math.sin(a) * ring + rand(-16, 16), 20, H - 20),
+          t: -i * 0.035, duration: rand(0.5, 0.78),
+          damage: 210, radius: 43, source: "bombmaster", dead: false
+        });
+      }
+      addEffect("grenade", { x: focus.x, y: focus.y, r: 130, life: 0.55, maxLife: 0.55, team: unit.team });
+      bombMasterText(unit, "炸弹雨");
+      return true;
+    }
+
+    function bombMasterIceBucket(unit, focus) {
+      G.projectiles.push({
+        type: "icebucket", team: unit.team, x: unit.x, y: unit.y,
+        tx: clamp(focus.x, 20, W - 20), ty: clamp(focus.y, 20, H - 20),
+        t: 0, duration: 0.62, damage: 280, radius: 118, dead: false
+      });
+      bombMasterText(unit, "冰桶弹");
+      return true;
+    }
+
+    function placeBombMine(team, x, y) {
+      G.buildings.push({
+        type: "building", team, kind: "bombmine",
+        x: clamp(x, 40, W - 40), y: clamp(ownHalfSpawnY(team, y), 40, H - 40),
+        r: 11, hp: 1, maxHp: 1, duration: 20,
+        armedAt: G.time + 0.55, triggerRadius: 52, blastRadius: 82, damage: 420,
+        invulnerable: true, untargetable: true
+      });
+    }
+
+    // 奇异博士：传送门 / 护盾 / 时间停止 / 空间坍缩，四种法术循环施放
+    function updateDoctorStrange(unit, dt) {
+      if (!Number.isFinite(unit.spellCd)) unit.spellCd = 2.2;
+      if (!Number.isFinite(unit.spellCycle)) unit.spellCycle = 0;
+      let focus = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.petrified) continue;
+        const d = dist(unit, other);
+        if (d < best) { best = d; focus = other; }
+      }
+      if (!focus) {
+        for (const structure of G.towers.concat(G.buildings)) {
+          if (structure.team === unit.team || structure.hp <= 0) continue;
+          const d = dist(unit, structure);
+          if (d < best) { best = d; focus = structure; }
+        }
+      }
+      if (focus) {
+        const d = dist(unit, focus);
+        if (d > 300) {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else if (d < 155) {
+          const a = Math.atan2(unit.y - focus.y, unit.x - focus.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x) + Math.PI / 2;
+          unit.x += Math.cos(a) * unit.speed * 0.32 * dt;
+          unit.y += Math.sin(a) * unit.speed * 0.32 * dt;
+        }
+      }
+      unit.x = clamp(unit.x, 42, W - 42);
+      // 奇异博士留在己方后场施法，不主动越过中线送人头
+      unit.y = unit.team === 0 ? clamp(unit.y, H * 0.68, H - 42) : clamp(unit.y, 42, H * 0.32);
+
+      unit.spellCd -= dt;
+      if (unit.spellCd > 0) return;
+      unit.spellCd = unit.spellInterval || CARD_DEFS.doctorstrange.spellInterval;
+      const cycle = unit.spellCycle % 4;
+      unit.spellCycle += 1;
+      let cast = false;
+      if (cycle === 0) cast = doctorPortal(unit, focus);
+      else if (cycle === 1) cast = doctorShield(unit);
+      else if (cycle === 2) cast = doctorTimeStop(unit, focus);
+      else cast = doctorSpaceRift(unit, focus);
+      if (!cast) unit.spellCd = Math.max(0.8, unit.spellCd - 1.8);
+    }
+
+    function doctorSpellText(unit, text, color) {
+      addEffect("spellText", { x: unit.x, y: unit.y - 48, text, color, life: 1.05, maxLife: 1.05 });
+    }
+
+    function doctorPortal(unit, focus) {
+      const enemies = G.units.filter(other =>
+        !other.dead && other.team !== unit.team && !other.petrified &&
+        (!focus || dist(other, focus) <= 300)
+      ).sort((a, b) => dist(unit, a) - dist(unit, b)).slice(0, 3);
+      if (!enemies.length) return false;
+      const enemyTeam = 1 - unit.team;
+      const backY = enemyTeam === 1 ? 112 : H - 112;
+      enemies.forEach(enemy => {
+        const fromX = enemy.x, fromY = enemy.y;
+        const toX = clamp(enemy.x + rand(-130, 130), 58, W - 58);
+        const toY = clamp(backY + rand(-70, 70), 58, H - 58);
+        enemy.x = toX;
+        enemy.y = toY;
+        enemy.tx = undefined;
+        enemy.ty = undefined;
+        enemy.target = null;
+        enemy.history = [];
+        enemy.cd = Math.max(enemy.cd || 0, 0.8);
+        addEffect("portal", {
+          x: fromX, y: fromY, x2: toX, y2: toY, r: 34,
+          life: 1.15, maxLife: 1.15, team: unit.team
+        });
+      });
+      doctorSpellText(unit, "传送门", "#f59e0b");
+      return true;
+    }
+
+    function doctorShield(unit) {
+      const allies = G.units.filter(other =>
+        !other.dead && other.team === unit.team && !other.petrified && dist(unit, other) <= 340
+      );
+      if (!allies.includes(unit)) allies.push(unit);
+      allies.forEach(ally => {
+        ally.shield = Math.max(ally.shield || 0, 500);
+        ally.shieldUntil = Math.max(ally.shieldUntil || 0, G.time + 7);
+      });
+      addEffect("shield", { x: unit.x, y: unit.y, r: 340, life: 1.05, maxLife: 1.05, team: unit.team });
+      doctorSpellText(unit, "护盾", "#60a5fa");
+      return true;
+    }
+
+    function doctorTimeStop(unit, focus) {
+      if (!focus) return false;
+      const enemies = G.units.filter(other =>
+        !other.dead && other.team !== unit.team && !other.petrified && dist(other, focus) <= 290
+      );
+      if (!enemies.length) return false;
+      enemies.forEach(enemy => {
+        enemy.frozenUntil = Math.max(enemy.frozenUntil || 0, G.time + 2.35);
+      });
+      addEffect("timewarp", { x: focus.x, y: focus.y, r: 290, life: 1.15, maxLife: 1.15, team: unit.team });
+      doctorSpellText(unit, "时间停止", "#c4b5fd");
+      return true;
+    }
+
+    function doctorSpaceRift(unit, focus) {
+      if (!focus) return false;
+      const enemies = G.units.filter(other =>
+        !other.dead && other.team !== unit.team && !other.petrified && dist(other, focus) <= 260
+      );
+      if (!enemies.length) return false;
+      enemies.forEach(enemy => {
+        const d = dist(enemy, focus) || 1;
+        const pull = Math.min(105, d * 0.55);
+        enemy.x += (focus.x - enemy.x) / d * pull;
+        enemy.y += (focus.y - enemy.y) / d * pull;
+        enemy.slowUntil = Math.max(enemy.slowUntil || 0, G.time + 2.4);
+        enemy.slowFactor = 0.45;
+        damage(enemy, 430);
+      });
+      G.towers.concat(G.buildings).forEach(structure => {
+        if (structure.team === unit.team || structure.hp <= 0) return;
+        if (dist(structure, focus) <= 190) damage(structure, 300);
+      });
+      addEffect("space", { x: focus.x, y: focus.y, r: 260, life: 1.2, maxLife: 1.2, team: unit.team });
+      doctorSpellText(unit, "空间坍缩", "#a78bfa");
+      return true;
     }
 
     function updateSuperArcher(unit, dt) {
@@ -6503,6 +6945,26 @@
         if (building.hp <= 0) continue;
         building.hitFlash = Math.max(0, (building.hitFlash || 0) - dt);
         building.duration -= dt;
+        if (building.kind === "bombmine") {
+          if (G.time < (building.armedAt || 0)) continue;
+          const trigger = G.units.find(unit =>
+            !unit.dead && unit.team !== building.team && !unit.petrified && !unit.flying &&
+            dist(unit, building) <= building.triggerRadius + unit.r * 0.6
+          );
+          if (!trigger) continue;
+          for (const unit of G.units) {
+            if (unit.dead || unit.team === building.team || unit.petrified) continue;
+            if (unit.flying) continue;
+            if (dist(unit, building) > building.blastRadius + unit.r) continue;
+            damage(unit, building.damage);
+            unit.slowUntil = Math.max(unit.slowUntil || 0, G.time + 1.2);
+            unit.slowFactor = Math.min(unit.slowFactor || 1, 0.55);
+          }
+          addEffect("bombmine", { x: building.x, y: building.y, r: building.blastRadius, life: 0.55, maxLife: 0.55, team: building.team });
+          building.hp = 0;
+          building.duration = 0;
+          continue;
+        }
         if (building.kind === "spike") {
           const def = CARD_DEFS.spike;
           building.spin = (building.spin || 0) + dt * 1.2;
@@ -6664,6 +7126,25 @@
           if (p.t >= p.duration) hitSportsProjectile(p);
           continue;
         }
+        if (p.type === "icebucket") {
+          p.t += dt;
+          if (p.t < p.duration) continue;
+          p.dead = true;
+          for (const unit of G.units) {
+            if (unit.dead || unit.team === p.team) continue;
+            if (dist(unit, { x: p.tx, y: p.ty }) > p.radius + unit.r) continue;
+            damage(unit, p.damage);
+            unit.frozenUntil = Math.max(unit.frozenUntil || 0, G.time + 1.45);
+            unit.slowUntil = Math.max(unit.slowUntil || 0, G.time + 2.6);
+            unit.slowFactor = Math.min(unit.slowFactor || 1, 0.42);
+          }
+          G.buildings.forEach(structure => {
+            if (structure.team === p.team || structure.hp <= 0) return;
+            if (dist(structure, { x: p.tx, y: p.ty }) <= p.radius) damage(structure, p.damage * 0.7);
+          });
+          addEffect("iceNova", { x: p.tx, y: p.ty, r: p.radius, life: 0.6, maxLife: 0.6, team: p.team });
+          continue;
+        }
         if (p.type === "grenade") {
           p.t += dt;
           if (p.t < p.duration) continue;
@@ -6671,6 +7152,13 @@
           for (const unit of G.units) {
             if (unit.dead || unit.team === p.team) continue;
             if (dist(unit, { x: p.tx, y: p.ty }) <= p.radius + unit.r) damage(unit, p.damage);
+          }
+          if (p.source === "bombmaster") {
+            G.towers.concat(G.buildings).forEach(structure => {
+              if (structure.team === p.team || structure.hp <= 0) return;
+              if (dist(structure, { x: p.tx, y: p.ty }) > p.radius + (structure.r || 0)) return;
+              damage(structure, p.damage * 0.32);
+            });
           }
           addEffect("grenade", { x: p.tx, y: p.ty, r: p.radius, life: 0.4, maxLife: 0.4, team: p.team });
           continue;
@@ -6851,6 +7339,46 @@
 
     function drawBuilding(building) {
       const size = building.r * 2.4;
+      if (building.kind === "bombmine") {
+        const blink = 0.55 + 0.45 * Math.sin((G.time || 0) * 9 + building.x);
+        ctx.save();
+        ctx.fillStyle = "rgba(249,115,22,.12)";
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.triggerRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(249,115,22,.4)";
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.triggerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#292524";
+        ctx.strokeStyle = TEAM_COLOR[building.team];
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          ctx.strokeStyle = "#78716c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(building.x + Math.cos(a) * building.r, building.y + Math.sin(a) * building.r);
+          ctx.lineTo(building.x + Math.cos(a) * (building.r + 5), building.y + Math.sin(a) * (building.r + 5));
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(239,68,68,${blink})`;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f97316";
+        ctx.font = "700 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("地雷", building.x, building.y + building.r + 15);
+        ctx.restore();
+        return;
+      }
       if (building.kind === "spike") {
         const def = CARD_DEFS.spike;
         const r = def.spikeRadius;
@@ -7177,6 +7705,46 @@
         ctx.ellipse(unit.x, unit.y + size * 0.32, size * 0.5, size * 0.17, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (unit.doctorStrange) {
+        const spin = (G.time || 0) * 0.85;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(spin);
+        ctx.strokeStyle = "rgba(251,191,36,.82)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(245,158,11,.5)";
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.86, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 8; i += 1) {
+          const a = i * Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * size * 0.72, Math.sin(a) * size * 0.72);
+          ctx.lineTo(Math.cos(a) * size * 0.9, Math.sin(a) * size * 0.9);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillStyle = "#991b1b";
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.34, cy - size * 0.2);
+        ctx.quadraticCurveTo(cx - size * 0.96, cy + size * 0.12, cx - size * 0.72, cy + size * 0.72);
+        ctx.lineTo(cx - size * 0.18, cy + size * 0.4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.34, cy - size * 0.2);
+        ctx.quadraticCurveTo(cx + size * 0.96, cy + size * 0.12, cx + size * 0.72, cy + size * 0.72);
+        ctx.lineTo(cx + size * 0.18, cy + size * 0.4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
       ctx.strokeStyle = TEAM_COLOR[unit.team];
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -7206,6 +7774,32 @@
         ctx.beginPath();
         ctx.ellipse(cx + size * 0.52, cy - 2, size * 0.22, size * 0.12, 0.5, 0, Math.PI * 2);
         ctx.fill();
+      }
+      if (unit.doctorStrange) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(cx, cy - size * 0.54, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7ed";
+        ctx.font = "700 7px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✶", cx, cy - size * 0.54 + 0.5);
+      }
+      if (unit.shield > 0 && unit.shieldUntil > G.time) {
+        const shieldR = size / 2 + 9;
+        ctx.fillStyle = "rgba(96,165,250,.08)";
+        ctx.strokeStyle = "rgba(96,165,250,.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          const a = -Math.PI / 2 + i * Math.PI / 3;
+          const px = cx + Math.cos(a) * shieldR;
+          const py = cy + Math.sin(a) * shieldR;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
       }
       if (unit.slashMarks > 0) {
         const total = 4;
@@ -7309,6 +7903,17 @@
           ctx.fillText("狗屋", cx, cy + size * 0.2);
         }
       }
+      if (unit.bombMaster) {
+        const spin = (G.time || 0) * 1.6;
+        ctx.strokeStyle = "rgba(249,115,22,.7)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 9, spin, spin + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawMageBadge(cx, cy, size, "#f97316", "bomb");
+      }
       if (unit.animalGun) drawMageBadge(cx, cy, size, "#f59e0b", "bolt");
       if (unit.sportsCat) drawMageBadge(cx, cy, size, "#22c55e", "ball");
       if (unit.zombie) {
@@ -7336,6 +7941,21 @@
         ctx.arc(cx, cy, size / 2 + 7, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+      }
+      if (unit.frozenUntil > G.time) {
+        ctx.strokeStyle = "#c4b5fd";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(139,92,246,.16)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ede9fe";
+        ctx.font = "700 10px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("Ⅱ", cx, cy - size / 2 - 14);
       }
       if (unit.charmedUntil > G.time) {
         ctx.strokeStyle = "#ec4899";
@@ -7396,17 +8016,39 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("♥", bx, by + 0.5);
+      } else if (symbol === "bomb") {
+        ctx.fillStyle = "#292524";
+        ctx.beginPath(); ctx.arc(bx, by + 0.6, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fed7aa"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(bx + 2, by - 2); ctx.lineTo(bx + 4, by - 4); ctx.stroke();
+        ctx.fillStyle = "#fb923c";
+        ctx.beginPath(); ctx.arc(bx + 4.3, by - 4.3, 1.1, 0, Math.PI * 2); ctx.fill();
       }
     }
 
     function drawProjectile(p) {
       let x, y;
-      if (p.type === "grenade") {
-        const progress = p.t / p.duration;
+      if (p.type === "grenade" || p.type === "icebucket") {
+        const progress = Math.max(0, Math.min(1, p.t / p.duration));
         x = p.x + (p.tx - p.x) * progress;
         y = p.y + (p.ty - p.y) * progress - Math.sin(Math.PI * progress) * 80;
       } else {
         x = p.x; y = p.y;
+      }
+      if (p.type === "icebucket") {
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 1.4;
+        for (let i = 0; i < 3; i++) {
+          const a = i * Math.PI / 3;
+          ctx.beginPath();
+          ctx.moveTo(x - Math.cos(a) * 4, y - Math.sin(a) * 4);
+          ctx.lineTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4);
+          ctx.stroke();
+        }
+        return;
       }
       if (p.type === "fireball") {
         const g = ctx.createRadialGradient(x, y, 1, x, y, 11);
@@ -7489,6 +8131,16 @@
         ctx.beginPath();
         ctx.arc(effect.x, effect.y, effect.r * (0.4 + progress), 0, Math.PI * 2);
         ctx.stroke();
+      } else if (effect.type === "shieldHit") {
+        ctx.strokeStyle = "rgba(96,165,250,.95)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.8 + progress * 0.45), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(96,165,250,.18)";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.7 + progress * 0.4), 0, Math.PI * 2);
+        ctx.fill();
       } else if (effect.type === "shot") {
         ctx.strokeStyle = effect.team === 0 ? "#7aa2ff" : "#f08a84";
         ctx.lineWidth = 2;
@@ -7534,6 +8186,44 @@
         ctx.arc(effect.x, effect.y, effect.r * (0.45 + progress * 0.8), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      } else if (effect.type === "bombmine") {
+        ctx.fillStyle = "rgba(249,115,22,.28)";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.35 + progress * 0.85), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fb923c";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.3 + progress * 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 10; i++) {
+          const a = i * Math.PI / 5;
+          ctx.beginPath();
+          ctx.moveTo(effect.x, effect.y);
+          ctx.lineTo(effect.x + Math.cos(a) * effect.r * (0.4 + progress), effect.y + Math.sin(a) * effect.r * (0.4 + progress));
+          ctx.stroke();
+        }
+      } else if (effect.type === "iceNova") {
+        ctx.fillStyle = "rgba(56,189,248,.2)";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.25 + progress * 0.85), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.2 + progress * 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(a) * effect.r * 0.3, effect.y + Math.sin(a) * effect.r * 0.3);
+          ctx.lineTo(effect.x + Math.cos(a) * effect.r * (0.55 + progress * 0.45), effect.y + Math.sin(a) * effect.r * (0.55 + progress * 0.45));
+          ctx.stroke();
+        }
       } else if (effect.type === "flame") {
         const spread = Math.PI / 3;
         const gradient = ctx.createRadialGradient(effect.x, effect.y, 8, effect.x, effect.y, effect.r);
@@ -7648,6 +8338,143 @@
           ctx.lineTo(effect.x + Math.cos(a) * r2, effect.y + Math.sin(a) * r2);
           ctx.stroke();
         }
+      } else if (effect.type === "shield") {
+        ctx.fillStyle = "rgba(96,165,250,.06)";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.55 + progress * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+        const shieldR = effect.r * (0.5 + progress * 0.42);
+        ctx.strokeStyle = "rgba(96,165,250,.9)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          const a = -Math.PI / 2 + i * Math.PI / 3;
+          const px = effect.x + Math.cos(a) * shieldR;
+          const py = effect.y + Math.sin(a) * shieldR;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(147,197,253,.7)";
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, shieldR * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (effect.type === "portal") {
+        const pr = effect.r * (0.7 + Math.sin(progress * Math.PI) * 0.35);
+        const drawRing = (x, y, r, phase) => {
+          const grd = ctx.createRadialGradient(x, y, Math.max(1, r * 0.12), x, y, r);
+          grd.addColorStop(0, "rgba(14,165,233,0)");
+          grd.addColorStop(0.55, "rgba(59,130,246,.18)");
+          grd.addColorStop(0.82, "rgba(251,191,36,.42)");
+          grd.addColorStop(1, "rgba(251,191,36,0)");
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 0.68, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(96,165,250,.95)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(x, y, r * 0.9, phase, phase + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          for (let i = 0; i < 9; i += 1) {
+            const a = phase * 1.2 + i * Math.PI * 2 / 9;
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(a) * r * 0.38, y + Math.sin(a) * r * 0.38);
+            ctx.lineTo(x + Math.cos(a) * r * 0.64, y + Math.sin(a) * r * 0.64);
+            ctx.stroke();
+          }
+        };
+        drawRing(effect.x, effect.y, pr, progress * Math.PI * 2);
+        drawRing(effect.x2, effect.y2, pr, -progress * Math.PI * 2);
+        ctx.strokeStyle = "rgba(251,191,36,.75)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(effect.x, effect.y);
+        ctx.quadraticCurveTo((effect.x + effect.x2) / 2, Math.min(effect.y, effect.y2) - 45, effect.x2, effect.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (effect.type === "timewarp") {
+        const tr = effect.r * (0.55 + progress * 0.42);
+        const grd = ctx.createRadialGradient(effect.x, effect.y, 8, effect.x, effect.y, tr);
+        grd.addColorStop(0, "rgba(139,92,246,.28)");
+        grd.addColorStop(0.65, "rgba(196,181,253,.08)");
+        grd.addColorStop(1, "rgba(139,92,246,0)");
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, tr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251,191,36,.9)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, tr * 0.74, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(196,181,253,.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, tr * 0.92, progress * 4, progress * 4 + Math.PI * 1.6);
+        ctx.stroke();
+        for (let i = 0; i < 12; i += 1) {
+          const a = -Math.PI / 2 + i * Math.PI / 6;
+          ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(a) * tr * 0.63, effect.y + Math.sin(a) * tr * 0.63);
+          ctx.lineTo(effect.x + Math.cos(a) * tr * 0.75, effect.y + Math.sin(a) * tr * 0.75);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(effect.x, effect.y);
+        ctx.lineTo(effect.x, effect.y - tr * 0.38);
+        ctx.moveTo(effect.x, effect.y);
+        ctx.lineTo(effect.x + tr * 0.3, effect.y + tr * 0.12);
+        ctx.stroke();
+      } else if (effect.type === "space") {
+        const sr = effect.r * (0.55 + progress * 0.35);
+        const grd = ctx.createRadialGradient(effect.x, effect.y, 4, effect.x, effect.y, sr);
+        grd.addColorStop(0, "rgba(3,7,18,.98)");
+        grd.addColorStop(0.38, "rgba(49,16,94,.8)");
+        grd.addColorStop(0.7, "rgba(124,58,237,.36)");
+        grd.addColorStop(1, "rgba(124,58,237,0)");
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(196,181,253,.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, sr * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.75)";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 10; i += 1) {
+          const a = progress * 5 + i * Math.PI * 2 / 10;
+          const r1 = sr * (0.2 + (i % 3) * 0.12);
+          const r2 = sr * 0.78;
+          ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(a) * r1, effect.y + Math.sin(a) * r1);
+          ctx.lineTo(effect.x + Math.cos(a) * r2, effect.y + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+      } else if (effect.type === "spellText") {
+        ctx.globalAlpha = Math.min(1, effect.life / effect.maxLife * 1.6);
+        ctx.font = "800 19px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(15,23,42,.75)";
+        ctx.strokeText(effect.text, effect.x, effect.y - progress * 24);
+        ctx.fillStyle = effect.color || "#f59e0b";
+        ctx.fillText(effect.text, effect.x, effect.y - progress * 24);
       }
       ctx.restore();
     }
@@ -7739,7 +8566,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "13 张超标兵种 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -8165,6 +8992,9 @@
         if (unit.sportsCat) flags |= 2097152;
         if (unit.zombie) flags |= 4194304;
         if (unit.vampireMosquito) flags |= 8388608;
+        if (unit.doctorStrange) flags |= 16777216;
+        if (unit.bombMaster) flags |= 67108864;
+        if (unit.shield > 0 && unit.shieldUntil > G.time) flags |= 33554432;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
           Math.round(unit.hp), unit.maxHp,
@@ -8185,7 +9015,7 @@
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
           Math.round(building.hp), building.maxHp, round1(building.duration || 0),
-          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : (building.kind === "vampirehospital" ? 5 : (building.kind === "biocatapult" ? 6 : 0))))),
+          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : (building.kind === "vampirehospital" ? 5 : (building.kind === "biocatapult" ? 6 : (building.kind === "bombmine" ? 7 : 0)))))),
           Math.round(building.blood || 0), (building.loaded || []).length
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
@@ -8221,10 +9051,13 @@
           charm: !!(flags & 64), flying: !!(flags & 128),
           animalGun: !!(flags & 1048576), sportsCat: !!(flags & 2097152),
           zombie: !!(flags & 4194304), vampireMosquito: !!(flags & 8388608),
+          doctorStrange: !!(flags & 16777216), doctor: !!(flags & 16777216),
+          bombMaster: !!(flags & 67108864),
+          shield: (flags & 33554432) ? 1 : 0, shieldUntil: (flags & 33554432) ? G.time + 0.2 : 0,
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
           petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
-          kind: (flags & 8388608) ? "vampiremosquito" : ((flags & 524288) ? "elephantdoghouse" : ((flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null))),
+          kind: (flags & 67108864) ? "bombmaster" : ((flags & 8388608) ? "vampiremosquito" : ((flags & 524288) ? "elephantdoghouse" : ((flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null)))),
           drops: row[11] || 0, dropCd: (flags & 262144) ? 0.8 : 0.5,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
@@ -8253,10 +9086,11 @@
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
-        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : (row[7] === 5 ? "vampirehospital" : (row[7] === 6 ? "biocatapult" : "doghouse"))))),
+        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : (row[7] === 5 ? "vampirehospital" : (row[7] === 6 ? "biocatapult" : (row[7] === 7 ? "bombmine" : "doghouse")))))),
         blood: row[8] || 0, loaded: Array(row[9] || 0).fill("cat"),
         bloodCap: row[7] === 1 || row[7] === 5 ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0,
-        untargetable: row[7] === 4, invulnerable: row[7] === 4
+        armedAt: G.time + 0.55, triggerRadius: 52, blastRadius: 82, damage: 420,
+        untargetable: row[7] === 4 || row[7] === 7, invulnerable: row[7] === 4 || row[7] === 7
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
       G.projectiles = (snapshot.p || []).map(row => ({
