@@ -387,6 +387,10 @@
             </div>
             <button class="cb-account-secondary cb-account-wide-action cb-transfer-back" type="button">返回</button>
             <p class="cb-account-message cb-transfer-message" role="status"></p>
+            <details class="cb-transfer-history" hidden>
+              <summary>转移记录<span class="cb-transfer-history-count"></span><small>仅站长可见</small></summary>
+              <div class="cb-transfer-history-list" role="status">正在加载转移记录…</div>
+            </details>
           </div>
           <div class="cb-account-import" hidden>
             <p class="cb-account-description">这个邮箱还没有云端存档。是否把当前浏览器的猫球数据作为初始存档？不会与云端数据相加。</p>
@@ -484,6 +488,9 @@
       guestClaimCode: root.querySelector("input[name=guestClaimCode]"),
       guestAgreeClaim: root.querySelector("input[name=guestAgreeClaim]"),
       guestClaim: root.querySelector(".cb-guest-claim"),
+      transferHistory: root.querySelector(".cb-transfer-history"),
+      transferHistoryList: root.querySelector(".cb-transfer-history-list"),
+      transferHistoryCount: root.querySelector(".cb-transfer-history-count"),
       toast: root.querySelector(".cb-account-toast")
     };
     bindUi();
@@ -706,6 +713,7 @@
       transferInitialized = true;
     }
     openPanel("transfer");
+    loadTransferHistory();
   }
 
   function startTransferCountdown() {
@@ -891,6 +899,56 @@
     }
   }
 
+  async function loadTransferHistory() {
+    if (!ui.transferHistory) return;
+    ui.transferHistory.hidden = true;
+    if (!session) return;
+    try {
+      const data = await request("transfer-history", { token: session.token });
+      if (!data.ok || !Array.isArray(data.records)) return;
+      const records = data.records;
+      ui.transferHistoryList.textContent = "";
+      ui.transferHistoryCount.textContent = records.length ? `（${records.length}）` : "";
+      if (!records.length) {
+        ui.transferHistoryList.textContent = "暂无转移记录。";
+      } else {
+        const statusLabels = {
+          pending: "待领取",
+          completed: "已完成",
+          cancelled: "已取消",
+          expired: "已过期",
+          failed: "失败"
+        };
+        for (const record of records) {
+          const item = document.createElement("article");
+          item.className = "cb-transfer-history-item";
+          const head = document.createElement("div");
+          head.className = "cb-transfer-history-item-head";
+          const route = document.createElement("strong");
+          route.textContent = `${record.type === "guest" ? "本机设备" : (record.from || "未知")} → ${record.to || "未知"}`;
+          const status = document.createElement("span");
+          status.className = `cb-transfer-history-status ${record.status || ""}`;
+          status.textContent = statusLabels[record.status] || record.status || "未知";
+          head.append(route, status);
+          const meta = document.createElement("div");
+          meta.className = "cb-transfer-history-meta";
+          const created = record.createdAt ? new Date(record.createdAt).toLocaleString("zh-CN") : "未知时间";
+          const amountText = record.status === "pending"
+            ? "待领取，完成后记录实际数额"
+            : `+${Number(record.points || 0)} 积分 / +${Number(record.food || 0)} 猫粮`;
+          let text = `${record.code || ""} · ${created} · ${amountText}`;
+          if (record.type === "guest" && record.deviceId) text += ` · 设备 ${record.deviceId}`;
+          meta.textContent = text;
+          item.append(head, meta);
+          ui.transferHistoryList.appendChild(item);
+        }
+      }
+      ui.transferHistory.hidden = false;
+    } catch (error) {
+      console.error("读取转移记录失败", error);
+    }
+  }
+
   async function claimGuestTransfer() {
     if (!session) {
       setTransferMessage("请先登录接收财产的账户，再回来领取。", true);
@@ -942,6 +1000,7 @@
       ui.guestClaimCode.value = "";
       ui.guestAgreeClaim.checked = false;
       notify("本机资产已并入当前账户");
+      loadTransferHistory();
     } catch (error) {
       setTransferMessage(networkMessage(error), true);
     } finally {
@@ -1001,6 +1060,7 @@
       ui.transferClaimCode.value = "";
       ui.transferAgreeClaim.checked = false;
       notify("财产转移成功，旧账户已清零");
+      loadTransferHistory();
     } catch (error) {
       setTransferMessage(networkMessage(error), true);
     } finally {
