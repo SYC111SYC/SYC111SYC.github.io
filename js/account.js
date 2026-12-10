@@ -9,6 +9,7 @@
   const ECONOMY_KEY = "catball_economy_v1";
   const FOOD_KEY = "catball_food_v1";
   const NAME_KEY = "catball_pet_name_v1";
+  const DEVICE_KEY = "catball_device_id_v1";
   const DEFAULT_INVENTORY = {
     signUntil: 0,
     scooterUntil: 0,
@@ -67,6 +68,17 @@
 
   function storageRemove(key) {
     try { localStorage.removeItem(key); } catch { /* 浏览器禁用存储时忽略 */ }
+  }
+
+  function getDeviceId() {
+    let id = storageGet(DEVICE_KEY);
+    if (id && /^[A-Za-z0-9_-]{16,64}$/.test(id)) return id;
+    id = (typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`).replace(/[^A-Za-z0-9_-]/g, "");
+    if (id.length < 16) id = `${id}${Math.random().toString(36).slice(2, 12)}`.slice(0, 64);
+    storageSet(DEVICE_KEY, id);
+    return id;
   }
 
   function readSession() {
@@ -179,6 +191,10 @@
     if (ui.nicknameInput && document.activeElement !== ui.nicknameInput) ui.nicknameInput.value = nickname;
     ui.sync.textContent = syncStatus;
     if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? session.email : "未登录";
+    if (ui.guestCreateBlock) ui.guestCreateBlock.hidden = Boolean(session);
+    if (ui.guestClaimBlock) ui.guestClaimBlock.hidden = !session;
+    if (ui.guestClaimDivider) ui.guestClaimDivider.hidden = !session;
+    if (ui.guestSummary && !session) updateGuestSummary();
   }
 
   function buildUi() {
@@ -325,6 +341,25 @@
                 <p class="cb-transfer-expire"></p>
               </div>
             </div>
+            <div class="cb-transfer-block cb-transfer-guest-create" hidden>
+              <h3 class="cb-transfer-title">没有登录账户的设备？</h3>
+              <p class="cb-account-description">这台设备上的猫球数据还没有绑定账号，也可以直接转给一个账户。生成本机资产转移码后，在目标账户登录的设备上领取即可。</p>
+              <div class="cb-transfer-guest-summary"></div>
+              <label class="cb-account-field">目标账户邮箱
+                <input class="cb-account-input" name="guestTargetEmail" type="email" inputmode="email" maxlength="254" placeholder="接收本机财产的账户邮箱">
+              </label>
+              <label class="cb-account-consent">
+                <input type="checkbox" name="guestAgreeCreate">
+                <span>我确认这台设备上的积分、猫粮、装扮和 PVP 物品属于本人，并同意把它们并入上方目标账户；转移码只能使用一次。</span>
+              </label>
+              <button class="cb-account-primary cb-guest-create" type="button">生成本机资产转移码</button>
+              <div class="cb-transfer-result cb-guest-result" hidden>
+                <strong>本机资产转移码</strong>
+                <code class="cb-guest-code"></code>
+                <button class="cb-account-secondary cb-guest-copy" type="button">复制转移码</button>
+                <p class="cb-guest-expire"></p>
+              </div>
+            </div>
             <div class="cb-transfer-divider"><span>然后在新设备登录新账户领取</span></div>
             <div class="cb-transfer-block">
               <h3 class="cb-transfer-title">第二步 · 在新设备领取</h3>
@@ -337,6 +372,18 @@
                 <span>我已阅读并同意上方《账号财产转移同意书》，确认由当前登录的新账户接收这些财产，并承诺不存在刷分、作弊或规避风控的意图；旧账户资产在领取后立即清零。</span>
               </label>
               <button class="cb-account-primary cb-transfer-claim" type="button">领取财产并清零旧账户</button>
+            </div>
+            <div class="cb-transfer-divider cb-transfer-guest-claim-divider"><span>或者领取没有账号设备的财产</span></div>
+            <div class="cb-transfer-block cb-transfer-guest-claim" hidden>
+              <h3 class="cb-transfer-title">领取本机游客资产</h3>
+              <label class="cb-account-field">本机资产转移码
+                <input class="cb-account-input" name="guestClaimCode" type="text" maxlength="13" placeholder="GT-XXXX-XXXX" autocomplete="off">
+              </label>
+              <label class="cb-account-consent">
+                <input type="checkbox" name="guestAgreeClaim">
+                <span>我确认由当前登录账户接收这台设备的本机资产，并同意该转移码领取后立即失效。</span>
+              </label>
+              <button class="cb-account-primary cb-guest-claim" type="button">领取到当前账户</button>
             </div>
             <button class="cb-account-secondary cb-account-wide-action cb-transfer-back" type="button">返回</button>
             <p class="cb-account-message cb-transfer-message" role="status"></p>
@@ -423,6 +470,20 @@
       transferClaim: root.querySelector(".cb-transfer-claim"),
       transferBack: root.querySelector(".cb-transfer-back"),
       transferMessage: root.querySelector(".cb-transfer-message"),
+      guestCreateBlock: root.querySelector(".cb-transfer-guest-create"),
+      guestSummary: root.querySelector(".cb-transfer-guest-summary"),
+      guestTargetEmail: root.querySelector("input[name=guestTargetEmail]"),
+      guestAgreeCreate: root.querySelector("input[name=guestAgreeCreate]"),
+      guestCreate: root.querySelector(".cb-guest-create"),
+      guestResult: root.querySelector(".cb-guest-result"),
+      guestCodeOutput: root.querySelector(".cb-guest-code"),
+      guestExpire: root.querySelector(".cb-guest-expire"),
+      guestCopy: root.querySelector(".cb-guest-copy"),
+      guestClaimBlock: root.querySelector(".cb-transfer-guest-claim"),
+      guestClaimDivider: root.querySelector(".cb-transfer-guest-claim-divider"),
+      guestClaimCode: root.querySelector("input[name=guestClaimCode]"),
+      guestAgreeClaim: root.querySelector("input[name=guestAgreeClaim]"),
+      guestClaim: root.querySelector(".cb-guest-claim"),
       toast: root.querySelector(".cb-account-toast")
     };
     bindUi();
@@ -506,6 +567,12 @@
     });
     ui.transferClaimCode.addEventListener("input", () => {
       ui.transferClaimCode.value = ui.transferClaimCode.value.toUpperCase().replace(/[^A-Z2-9-]/g, "").slice(0, 13);
+    });
+    ui.guestCreate.addEventListener("click", createGuestTransferCode);
+    ui.guestCopy.addEventListener("click", copyGuestTransferCode);
+    ui.guestClaim.addEventListener("click", claimGuestTransfer);
+    ui.guestClaimCode.addEventListener("input", () => {
+      ui.guestClaimCode.value = ui.guestClaimCode.value.toUpperCase().replace(/[^A-Z2-9-]/g, "").slice(0, 13);
     });
     window.addEventListener("online", () => {
       if (session && hydrated) {
@@ -604,6 +671,18 @@
     ui.transferMessage.classList.toggle("error", error);
   }
 
+  function updateGuestSummary() {
+    if (!ui.guestSummary) return;
+    const state = readLocalState();
+    const gearCount = Object.keys(state.inventory || {}).filter((key) => {
+      if (key === "equipped") return false;
+      if (key === "luckyPermanent") return state.inventory[key] === true;
+      return key.endsWith("Until") && Number(state.inventory[key]) > 0;
+    }).length;
+    ui.guestSummary.textContent =
+      `本机待转移：${state.points} 积分、${state.food} 份猫粮、${gearCount} 项装扮或权益、${(state.inventory.pvpBag || []).length} 件 PVP 物品。`;
+  }
+
   function openTransferPanel() {
     if (!transferInitialized) {
       ui.transferOldEmail.value = "";
@@ -612,6 +691,13 @@
       ui.transferClaimCode.value = "";
       ui.transferAgreeCreate.checked = false;
       ui.transferAgreeClaim.checked = false;
+      ui.guestTargetEmail.value = "";
+      ui.guestAgreeCreate.checked = false;
+      ui.guestResult.hidden = true;
+      ui.guestCodeOutput.textContent = "";
+      ui.guestExpire.textContent = "";
+      ui.guestClaimCode.value = "";
+      ui.guestAgreeClaim.checked = false;
       ui.transferResult.hidden = true;
       ui.transferCodeOutput.textContent = "";
       ui.transferExpire.textContent = "";
@@ -740,6 +826,126 @@
       setTransferMessage("转移码已复制。");
     } catch {
       setTransferMessage("当前浏览器不允许自动复制，请长按转移码手动复制。", true);
+    }
+  }
+
+  async function createGuestTransferCode() {
+    if (session) {
+      setTransferMessage("当前设备已登录账户，不需要本机资产转移。", true);
+      return;
+    }
+    const target = ui.guestTargetEmail.value.trim().toLowerCase();
+    if (!validEmail(target)) {
+      setTransferMessage("请输入正确的目标账户邮箱。", true);
+      ui.guestTargetEmail.focus();
+      return;
+    }
+    if (!ui.guestAgreeCreate.checked) {
+      setTransferMessage("请先勾选并同意本机资产转移条款。", true);
+      return;
+    }
+    const state = readLocalState();
+    if (state.points === 0 && state.food === 0 &&
+      !(state.inventory.pvpBag || []).length &&
+      !Object.keys(state.inventory).some((key) =>
+        key === "luckyPermanent" ? state.inventory[key] === true
+          : key.endsWith("Until") && Number(state.inventory[key]) > 0)) {
+      setTransferMessage("本机没有可转移的积分、猫粮或装扮。", true);
+      return;
+    }
+    ui.guestCreate.disabled = true;
+    setTransferMessage("正在生成资产快照和转移码…");
+    try {
+      const data = await request("guest-transfer-create", {
+        toEmail: target,
+        state,
+        deviceId: getDeviceId(),
+        agreed: true,
+        agreementVersion: "2026-12-10-v1"
+      });
+      if (!data.ok || !data.code) {
+        setTransferMessage(data.msg || "本机资产转移码生成失败", true);
+        return;
+      }
+      ui.guestCodeOutput.textContent = data.code;
+      const expires = data.expiresAt ? new Date(data.expiresAt).toLocaleString("zh-CN") : "24 小时后";
+      ui.guestExpire.textContent = `有效期至 ${expires}，只能领取一次；领取后本机数据不会自动删除，请自行清理。`;
+      ui.guestResult.hidden = false;
+      setTransferMessage(`已生成 ${data.code}，可在目标账户登录的设备上领取。`);
+      notify("本机资产转移码已生成");
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      ui.guestCreate.disabled = false;
+    }
+  }
+
+  async function copyGuestTransferCode() {
+    const code = ui.guestCodeOutput.textContent.trim();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setTransferMessage("本机资产转移码已复制。");
+    } catch {
+      setTransferMessage("当前浏览器不允许自动复制，请长按转移码手动复制。", true);
+    }
+  }
+
+  async function claimGuestTransfer() {
+    if (!session) {
+      setTransferMessage("请先登录接收财产的账户，再回来领取。", true);
+      return;
+    }
+    const code = ui.guestClaimCode.value.trim().toUpperCase();
+    if (!/^GT-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code)) {
+      setTransferMessage("请输入正确的本机资产转移码，例如 GT-ABCD-2345。", true);
+      ui.guestClaimCode.focus();
+      return;
+    }
+    if (!ui.guestAgreeClaim.checked) {
+      setTransferMessage("请先勾选并同意接收条款。", true);
+      return;
+    }
+    if (!hydrated) {
+      const loaded = await refresh();
+      if (!loaded) {
+        setTransferMessage("当前账户云端存档读取失败，请刷新后重试。", true);
+        return;
+      }
+    }
+    if (dirty && !await syncNow()) {
+      setTransferMessage("当前设备还有修改未同步，请联网同步后再领取。", true);
+      return;
+    }
+    ui.guestClaim.disabled = true;
+    setTransferMessage("正在领取本机资产…");
+    try {
+      const data = await request("guest-transfer-claim", {
+        token: session.token,
+        code,
+        agreed: true,
+        agreementVersion: "2026-12-10-v1"
+      });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        setTransferMessage("登录已过期，请重新登录账户。", true);
+        return;
+      }
+      if (!data.ok) {
+        setTransferMessage(data.msg || "领取本机资产失败", true);
+        return;
+      }
+      if (data.state) applyRemoteState(data.state, data.revision, "guest-transfer-claimed");
+      const points = Number(data.transferredPoints || 0);
+      const food = Number(data.transferredFood || 0);
+      setTransferMessage(`领取成功：本机设备的 ${points} 积分和 ${food} 份猫粮已并入当前账户。`);
+      ui.guestClaimCode.value = "";
+      ui.guestAgreeClaim.checked = false;
+      notify("本机资产已并入当前账户");
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      ui.guestClaim.disabled = false;
     }
   }
 
@@ -1500,6 +1706,7 @@
     signOut,
     redeem,
     getPendingGiftCount,
+    openTransfer: openTransferPanel,
     hasSession: () => Boolean(session && session.token)
   };
 
