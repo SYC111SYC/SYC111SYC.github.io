@@ -711,6 +711,34 @@
             color: #c53030;
         }
 
+        /* ---------- 账号财产转移入口 ---------- */
+        .account-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border: 1px solid #c7d5ef;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #f7fbff 0%, #e7f0ff 60%, #dbe8ff 100%);
+            color: #3d4f7a;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #cfdcf1, 0 5px 14px rgba(90, 120, 180, 0.14);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .account-entry:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 0 #cfdcf1, 0 8px 18px rgba(90, 120, 180, 0.22);
+        }
+
+        .account-entry .account-entry-icon {
+            font-size: 16px;
+            line-height: 1;
+        }
+
         /* ---------- 每月大抽奖 ---------- */
         .lottery-entry {
             display: inline-flex;
@@ -1359,6 +1387,10 @@
                 width: 100%;
             }
             .lottery-entry {
+                width: 100%;
+                justify-content: center;
+            }
+            .account-entry {
                 width: 100%;
                 justify-content: center;
             }
@@ -2051,6 +2083,10 @@
                     <div class="bb-progress" id="bbProgress"></div>
                 </div>
             </div>
+            <button class="account-entry" id="accountTransferEntry" type="button" aria-haspopup="dialog" title="账号财产转移：旧账户 → 新账户">
+                <span class="account-entry-icon" aria-hidden="true">🔑</span>
+                <span>账号 · 财产转移</span>
+            </button>
             <button class="lottery-entry" id="lotteryToggle" type="button" aria-expanded="false" aria-controls="lotteryPanel" style="display:none">
                 <span class="lottery-entry-lamp">🏮</span>
                 <span id="lotteryEntryLabel">12月大抽奖</span>
@@ -7656,6 +7692,20 @@
 })();
 
 /* CHAT_SCRIPT_END */
+</script>
+<script>
+(function () {
+  var entry = document.getElementById('accountTransferEntry');
+  if (!entry) return;
+  entry.addEventListener('click', function () {
+    var acc = window.CatballAccount;
+    if (acc && typeof acc.openTransfer === 'function') {
+      acc.openTransfer();
+      return;
+    }
+    alert('账号系统还在加载，请稍后再试喵~');
+  });
+})();
 </script>
 
 </body>
