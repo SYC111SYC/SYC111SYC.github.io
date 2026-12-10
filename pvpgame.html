@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4381,7 +4381,7 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "bombmaster", "doctorstrange"];
+    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "bombmaster", "legendarycat", "doctorstrange", "aiassistant"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
@@ -4428,6 +4428,10 @@
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
+    // 箭雨类法术对皇家塔只保留 15% 伤害，避免远程法术直接磨塔
+    const ARROW_TOWER_DAMAGE_RATIO = 0.15;
+    const arrowTowerDamage = damage => Math.max(1, Math.round(damage * ARROW_TOWER_DAMAGE_RATIO));
+
     const CARD_DEFS = {
       cat:        { name: "猫球", cost: 3, cooldown: 4, type: "unit", icon: "cat", hp: 270, damage: 52, interval: 1.5, range: 190, speed: 62, radius: 15, ranged: true },
       arrows:     { name: "万箭齐发", cost: 3, cooldown: 16, type: "spell", icon: "arrows", radius: 110, damage: 200 },
@@ -4469,7 +4473,9 @@
       zombiecat: { name: "丧尸猫", cost: 70, cooldown: 16, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 68, interval: 1.1, range: 30, speed: 46, radius: 18, kind: "zombiecat", zombie: true },
       vampirehospital: { name: "雨蚊学校", cost: 80, cooldown: 28, type: "building", icon: "hospital", hp: 1100, radius: 30, duration: 55, spawnInterval: 1.6, spawnCount: 2, waves: 5, healRadius: 250, kind: "vampirehospital" },
       bombmaster: { name: "炸弹大师猫球", cost: 100, cooldown: 28, type: "unit", icon: "bombmaster", sprite: "cat", hp: 1900, damage: 0, interval: 0, range: 320, speed: 50, radius: 18, kind: "bombmaster", bombMaster: true, bombInterval: 4.0, value: "100" },
+      legendarycat: { name: "传奇猫屋", cost: 125, cooldown: 30, type: "building", icon: "legendarycat", hp: 1150, radius: 30, duration: 28, spawnInterval: 5, spawnCount: 1, kind: "legendarycat" },
       doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.5, value: "110" },
+      aiassistant: { name: "智能AI小助手", cost: 115, cooldown: 38, type: "unit", icon: "aiassistant", sprite: "cat", hp: 2300, damage: 0, interval: 0, range: 0, speed: 0, radius: 20, kind: "aiassistant", value: "115" },
       vampiremosquito: { name: "吸血鬼雨蚊", cost: 0, cooldown: 0, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 650, damage: 0, interval: 1.1, range: 40, speed: 190, radius: 14, kind: "vampiremosquito", mosquito: true, vampireMosquito: true },
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
@@ -4478,6 +4484,7 @@
     // 内联 SVG（不引入外部图片）
     const SVG_ARROWS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eaf1ff"/><g stroke="#4a6cf7" stroke-width="4" stroke-linecap="round" fill="none"><path d="M14 50 50 14"/><path d="M42 14h8v8"/><path d="M22 50 50 22"/><path d="M44 22h6v6"/><path d="M30 50 50 30"/><path d="M44 30h6v6"/></g></svg>`;
     const SVG_HOUSE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fdf3e3"/><path d="M8 32 32 10l24 22" fill="#c98a4b"/><rect x="14" y="30" width="36" height="26" rx="4" fill="#e8c188"/><rect x="26" y="38" width="12" height="18" rx="6" fill="#6b4423"/><circle cx="32" cy="48" r="2.2" fill="#e8c188"/></svg>`;
+    const SVG_LEGENDARYCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M7 32 32 8l25 24" fill="#7c3aed"/><path d="M12 30 32 14l20 16" fill="#a78bfa"/><rect x="13" y="30" width="38" height="27" rx="5" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/><path d="M22 30 25 20l7 6 7-6 3 10" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/><circle cx="27" cy="40" r="2" fill="#1f2937"/><circle cx="37" cy="40" r="2" fill="#1f2937"/><path d="M31 45q2 2 4 0" stroke="#9a3412" stroke-width="1.5" fill="none"/><text x="32" y="59" text-anchor="middle" font-size="8" font-weight="700" fill="#6d28d9" font-family="sans-serif">传奇猫屋</text></svg>`;
     const SVG_TANK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eef2ff"/><rect x="6" y="40" width="52" height="14" rx="4" fill="#475569"/><circle cx="32" cy="34" r="16" fill="#94a3b8" stroke="#334155" stroke-width="3"/><circle cx="32" cy="34" r="8" fill="#cbd5e1"/><rect x="44" y="30" width="16" height="7" rx="2" fill="#334155"/></svg>`;
     const SVG_LIGHTNING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fffbeb"/><path d="M36 8 20 36h11l-5 20 20-30H32z" fill="#f59e0b" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const SVG_ICE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><g stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M32 12v40M14 22l36 20M50 22 14 42"/><path d="M32 12l-5 6M32 12l5 6M32 52l-5-6M32 52l5-6"/></g></svg>`;
@@ -4495,11 +4502,18 @@
     const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
     const SVG_FOURCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fef2f2"/><path d="M18 22 14 8l12 8M46 22l4-14-12 8" fill="#fca5a5" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M14 44 4 40M14 49 3 48M50 44l10-4M50 49l11-1" stroke="#ffe4e6" stroke-width="3" stroke-linecap="round"/><text x="32" y="60" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" font-family="sans-serif">4刀</text></svg>`;
     const ICON_HTML = {
+      aiassistant: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:1px;bottom:0;width:36px;height:36px;border:2px solid #38bdf8;border-radius:50%;box-shadow:0 0 10px #38bdf866"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:3px;bottom:0;width:33px;height:33px;object-fit:contain">
+        <span style="position:absolute;left:0;top:0;width:20px;height:14px;border-radius:4px;background:#0ea5e9;color:#fff;font-size:9px;font-weight:800;line-height:14px;text-align:center;box-shadow:0 1px 3px #0369a166">AI</span>
+        <span style="position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;background:#fbbf24;color:#7c2d12;font-size:11px;font-weight:800;line-height:15px;text-align:center">✦</span>
+      </span>`,
       cat: `<img alt="" src="images/catball.png">`,
       dog: `<img alt="" src="images/dogball.png">`,
       elephant: `<img alt="" src="images/elephantball.png">`,
       arrows: SVG_ARROWS,
       doghouse: SVG_HOUSE,
+      legendarycat: SVG_LEGENDARYCAT,
       tank: SVG_TANK,
       lightning: SVG_LIGHTNING,
       ice: SVG_ICE,
@@ -4978,7 +4992,7 @@
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `14 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-sub").textContent = `16 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5034,6 +5048,7 @@
     function selectCard(id) {
       if (!G || !G.running) return;
       const def = CARD_DEFS[id];
+      if (id === "aiassistant" && hasAiAssistant(myTeam)) { hint("智能AI小助手场上只能有一个，等它被摧毁后再部署。"); return; }
       if (G.energy[myTeam] < def.cost) { hint("能量不足，暂时无法使用这张卡。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
       G.selected = G.selected === id ? null : id;
@@ -5065,6 +5080,7 @@
       const id = G.selected;
       if (!id) { hint("先点击右侧卡牌选择要部署的卡牌。"); return; }
       const def = CARD_DEFS[id];
+      if (id === "aiassistant" && hasAiAssistant(myTeam)) { hint("智能AI小助手场上只能有一个，等它被摧毁后再部署。"); return; }
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === myTeam && building.kind === id && building.hp > 0 && building.duration > 0)) {
         hint("同一时间只能有一座同类蚊子建筑，等它结束或被摧毁后再部署。");
         return;
@@ -5107,9 +5123,14 @@
       return group;
     }
 
+    function hasAiAssistant(team) {
+      return Boolean(G && G.units.some(unit => !unit.dead && unit.team === team && unit.kind === "aiassistant"));
+    }
+
     function castCard(team, id, x, y) {
       const def = CARD_DEFS[id];
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
+      if (id === "aiassistant" && hasAiAssistant(team)) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       G.energy[team] -= def.cost;
       G.cd[team][id] = def.cooldown * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
@@ -5117,8 +5138,11 @@
         G.units.forEach(unit => {
           if (!unit.dead && unit.team !== team) damage(unit, 700);
         });
-        G.towers.concat(G.buildings).forEach(structure => {
-          if (structure.team !== team && structure.hp > 0) damage(structure, 700);
+        G.buildings.forEach(building => {
+          if (building.team !== team && building.hp > 0) damage(building, 700);
+        });
+        G.towers.forEach(tower => {
+          if (tower.team !== team && tower.hp > 0) damage(tower, arrowTowerDamage(700));
         });
         addEffect("arrows", { x: 360, y: 480, r: 720, life: 1.1, maxLife: 1.1, team });
       } else if (id === "superminis") {
@@ -5143,6 +5167,8 @@
         castArrows(team, x, y);
       } else if (id === "doghouse") {
         placeDoghouse(team, x, y);
+      } else if (id === "legendarycat") {
+        placeLegendaryCat(team, x, y);
       } else if (id === "hospital") {
         placeHospital(team, x, y);
       } else if (id === "vampirehospital") {
@@ -5207,6 +5233,9 @@
         petrifyMage: !!def.petrifyMage, petrified: false, petrifiedAt: 0,
         bombMaster: !!def.bombMaster, bombCd: def.bombMaster ? 0.9 : 0, bombCycle: 0,
         doctorStrange: !!def.doctorStrange, spellCd: def.doctorStrange ? 2.2 : 0, spellCycle: 0,
+        aiassistant: def.kind === "aiassistant",
+        aiEnergy: def.kind === "aiassistant" ? 0 : 0,
+        oldRoyaleBadge: opts.oldRoyaleBadge || "",
         shield: 0, shieldUntil: 0, frozenUntil: 0,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
@@ -5239,6 +5268,18 @@
         r: def.radius,
         hp: def.hp, maxHp: def.hp,
         duration: def.duration, spawnCd: def.spawnInterval, kind: "doghouse"
+      });
+    }
+
+    function placeLegendaryCat(team, x, y) {
+      const def = CARD_DEFS.legendarycat;
+      G.buildings.push({
+        type: "building", team, kind: "legendarycat",
+        x: clamp(x, 34, W - 34),
+        y: clamp(ownHalfSpawnY(team, y), 34, H - 34),
+        r: def.radius,
+        hp: def.hp, maxHp: def.hp,
+        duration: def.duration, spawnCd: def.spawnInterval
       });
     }
 
@@ -5301,6 +5342,141 @@
         duration: def.duration, tickCd: 0, spin: 0,
         untargetable: true, invulnerable: true
       });
+    }
+
+    // 传奇猫屋：只召唤封面使用 Catball 的猫球单位；高费单位权重更低
+    const LEGENDARY_CAT_POOL = [
+      ["cat", 20], ["grenadecat", 12], ["minis", 10], ["legion", 7],
+      ["fourcat", 6], ["jetcat", 7], ["illusionist", 4], ["timemage", 4],
+      ["petrifier", 4], ["slime", 4], ["zombiecat", 4], ["sportscat", 5],
+      ["superarcher", 5], ["minerteam", 3], ["rocketcat", 3], ["animalgun", 3],
+      ["superminis", 3], ["bombmaster", 1], ["doctorstrange", 1]
+    ];
+    function randomLegendaryCatId() {
+      const total = LEGENDARY_CAT_POOL.reduce((sum, [, weight]) => sum + weight, 0);
+      let roll = Math.random() * total;
+      for (const [id, weight] of LEGENDARY_CAT_POOL) {
+        roll -= weight;
+        if (roll <= 0) return id;
+      }
+      return "cat";
+    }
+
+    function spawnLegendaryCat(team, building) {
+      const id = randomLegendaryCatId();
+      const x = building.x + rand(-24, 24);
+      const y = building.y + rand(8, 30);
+      if (id === "legion") {
+        [[0, -24], [24, 0], [0, 24], [-24, 0]].forEach(([dx, dy]) => {
+          spawnUnit(team, CARD_DEFS.cat, x + dx, y + dy, { hp: 210, scale: 0.8, cardId: "cat" });
+        });
+        spawnUnit(team, CARD_DEFS.cat, x, y, { hp: 650, damage: 62, scale: 1.2, general: true, cardId: "cat" });
+      } else if (id === "minis") {
+        for (let i = 0; i < 6; i++) {
+          const angle = i / 6 * Math.PI * 2;
+          spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * 24, y + Math.sin(angle) * 24, {
+            hp: 30, damage: 10, scale: 0.5, radius: 8, speed: 82, cardId: "cat"
+          });
+        }
+      } else if (id === "superminis") {
+        for (let i = 0; i < 9; i++) {
+          const angle = i / 9 * Math.PI * 2;
+          spawnUnit(team, CARD_DEFS.cat, x + Math.cos(angle) * 25, y + Math.sin(angle) * 25, {
+            hp: 45, damage: 14, scale: 0.42, radius: 7, speed: 88, cardId: "cat"
+          });
+        }
+      } else {
+        spawnUnit(team, CARD_DEFS[id], x, y, { cardId: id });
+      }
+      addEffect("spawn", { x: building.x, y: building.y + 12, r: 34, life: 0.45, maxLife: 0.45, team });
+      return id;
+    }
+
+    // 智能AI小助手：独立能量条，自动召唤老皇室战争角色
+    const AI_ASSISTANT_ENERGY_MAX = 100;
+    const AI_ASSISTANT_REGEN = 8;
+    const AI_OLD_ROYALE_BADGES = ["皮", "王", "龙", "猪", "法", "骷"];
+    const AI_OLD_ROYALE_SUMMONS = [
+      {
+        id: "aipekka", name: "皮卡超人", badge: "皮",
+        hp: 1350, damage: 130, interval: 1.8, range: 42, speed: 48, radius: 21,
+        sprite: "cat", scale: 1.2
+      },
+      {
+        id: "aiprince", name: "王子", badge: "王",
+        hp: 920, damage: 105, interval: 1.4, range: 42, speed: 96, radius: 18,
+        sprite: "dog", scale: 1.05
+      },
+      {
+        id: "aibabydragon", name: "飞龙宝宝", badge: "龙",
+        hp: 720, damage: 72, interval: 1.6, range: 165, speed: 62, radius: 18,
+        sprite: "dog", scale: 1.02, ranged: true, flying: true, cone: true
+      },
+      {
+        id: "aihogrider", name: "野猪骑士", badge: "猪",
+        hp: 860, damage: 110, interval: 1.5, range: 40, speed: 112, radius: 17,
+        sprite: "elephant", scale: 0.95, buildingsOnly: true
+      },
+      {
+        id: "aiwizard", name: "法师", badge: "法",
+        hp: 480, damage: 86, interval: 1.5, range: 215, speed: 56, radius: 15,
+        sprite: "cat", scale: 0.95, ranged: true
+      },
+      {
+        id: "aiskeletonarmy", name: "骷髅军团", badge: "骷",
+        group: 5, hp: 105, damage: 22, interval: 1.0, range: 32, speed: 100, radius: 8,
+        sprite: "cat", scale: 0.5
+      }
+    ];
+
+    function randomAiOldRoyaleSummon() {
+      return AI_OLD_ROYALE_SUMMONS[Math.floor(Math.random() * AI_OLD_ROYALE_SUMMONS.length)];
+    }
+
+    function spawnAiOldRoyale(team, origin, summon) {
+      const baseX = clamp(origin.x + rand(-18, 18), 34, W - 34);
+      const baseY = ownHalfSpawnY(team, origin.y + (team === 0 ? -34 : 34));
+      if (summon.group) {
+        for (let i = 0; i < summon.group; i++) {
+          const angle = i / summon.group * Math.PI * 2;
+          spawnUnit(team, {
+            ...summon,
+            kind: null
+          }, baseX + Math.cos(angle) * 20, baseY + Math.sin(angle) * 20, {
+            cardId: summon.id,
+            oldRoyaleBadge: summon.badge,
+            hp: summon.hp,
+            damage: summon.damage,
+            scale: summon.scale,
+            radius: summon.radius,
+            unclamped: true
+          });
+        }
+      } else {
+        spawnUnit(team, {
+          ...summon,
+          kind: null
+        }, baseX, baseY, {
+          cardId: summon.id,
+          oldRoyaleBadge: summon.badge,
+          scale: summon.scale,
+          unclamped: true
+        });
+      }
+      addEffect("spawn", { x: baseX, y: baseY, r: 42, life: 0.55, maxLife: 0.55, team });
+      addEffect("spellText", {
+        x: baseX, y: baseY - 8, text: summon.name,
+        color: team === 0 ? "#38bdf8" : "#fb7185",
+        life: 1.1, maxLife: 1.1
+      });
+    }
+
+    function updateAiAssistant(unit, dt) {
+      unit.aiEnergy = Math.min(AI_ASSISTANT_ENERGY_MAX, (unit.aiEnergy || 0) + dt * AI_ASSISTANT_REGEN);
+      if (unit.aiEnergy < AI_ASSISTANT_ENERGY_MAX) return;
+      unit.aiEnergy = 0;
+      const summon = randomAiOldRoyaleSummon();
+      spawnAiOldRoyale(unit.team, unit, summon);
     }
 
     function spawnHospitalMosquito(team, building) {
@@ -5523,18 +5699,20 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "aiassistant"];
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
-      elephantdoghouse: 94, animalgun: 96, doctorstrange: 122, bombmaster: 116, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      superarcher: 88, airtank: 96, minerteam: 86, rocketcat: 91, superminis: 68, superflamedog: 98, superarrows: 100
+      elephantdoghouse: 94, animalgun: 96, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
+      superarcher: 88, airtank: 96, minerteam: 86, rocketcat: 91, superminis: 68, superflamedog: 98, superarrows: 100,
+      aiassistant: 132
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster"];
 
     function aiAffordable(id) {
       if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
+      if (id === "aiassistant" && hasAiAssistant(1)) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === 1 && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       return true;
     }
@@ -5575,7 +5753,7 @@
       if (id === "arrows") {
         score += cluster && cluster.near.length >= 3 ? 150 : -1000;
       } else if (id === "superarrows") {
-        const finishingTower = G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= CARD_DEFS.superarrows.damage);
+        const finishingTower = G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= arrowTowerDamage(CARD_DEFS.superarrows.damage));
         score += threats.length >= 2 ? 110 : 0;
         if (finishingTower) score += 220;
       }
@@ -5620,7 +5798,7 @@
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "bombmaster", "doctorstrange"]
+        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "bombmaster", "legendarycat", "doctorstrange", "aiassistant"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -5673,7 +5851,7 @@
       if (urgent) {
         const sweepSpell = battleMode === "super" ? "superarrows" : "arrows";
         const canSweep = battleMode === "super"
-          ? threats.length >= 2 || G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= CARD_DEFS.superarrows.damage)
+          ? threats.length >= 2 || G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= arrowTowerDamage(CARD_DEFS.superarrows.damage))
           : cluster && cluster.near.length >= 3;
         if (ready.includes(sweepSpell) && canSweep) {
           return { id: sweepSpell, x: cluster ? cluster.x : 360, y: cluster ? cluster.y : 300 };
@@ -5753,7 +5931,11 @@
           y = clamp(Math.min(H * 0.46, lead.y - rand(75, 125)), 70, H * 0.47);
         }
       }
-      if (def.bombMaster) {
+      if (def.kind === "aiassistant") {
+        const king = G.towers.find(tower => tower.team === 1 && tower.kind === "king");
+        x = clamp((king ? king.x : W / 2) + rand(-16, 16), 90, W - 90);
+        y = rand(92, 150);
+      } else if (def.bombMaster) {
         const royal = G.towers.filter(tower => tower.team === 0 && tower.kind === "royal")
           .sort((a, b) => a.hp - b.hp)[0];
         x = clamp((royal ? royal.x : 360) + rand(-20, 20), 70, W - 70);
@@ -5917,6 +6099,10 @@
         }
         if (unit.doctorStrange) {
           updateDoctorStrange(unit, dt);
+          continue;
+        }
+        if (unit.kind === "aiassistant") {
+          updateAiAssistant(unit, dt);
           continue;
         }
         if (unit.mosquito && !unit.vampireMosquito && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
@@ -6384,7 +6570,7 @@
         if (dist(other, target) <= radius + other.r) damage(other, damageAmount);
       });
       G.towers.forEach(tower => {
-        if (tower.team !== unit.team && tower.hp > 0 && dist(tower, target) <= radius + tower.r) damage(tower, damageAmount);
+        if (tower.team !== unit.team && tower.hp > 0 && dist(tower, target) <= radius + tower.r) damage(tower, arrowTowerDamage(damageAmount));
       });
       G.buildings.forEach(building => {
         if (building.team !== unit.team && building.hp > 0 && dist(building, target) <= radius + building.r) damage(building, damageAmount);
@@ -7104,6 +7290,14 @@
           }
           continue;
         }
+        if (building.kind === "legendarycat") {
+          building.spawnCd -= dt;
+          if (building.spawnCd <= 0) {
+            building.spawnCd += CARD_DEFS.legendarycat.spawnInterval;
+            spawnLegendaryCat(building.team, building);
+          }
+          continue;
+        }
         if (building.kind !== "doghouse") continue;
         building.spawnCd -= dt;
         if (building.spawnCd <= 0) {
@@ -7601,6 +7795,51 @@
         ctx.fillText(vampire ? "雨蚊学校" : "雨蚊医院", building.x, building.y + building.r + 20);
         return;
       }
+      if (building.kind === "legendarycat") {
+        ctx.save();
+        ctx.strokeStyle = TEAM_COLOR[building.team];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, building.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        // 与狗屋同款结构，屋顶换成传奇紫色
+        ctx.fillStyle = "#e8c188";
+        roundRectPath(building.x - size / 2, building.y - size * 0.22, size, size * 0.6, 5);
+        ctx.fill();
+        ctx.fillStyle = "#7c3aed";
+        ctx.beginPath();
+        ctx.moveTo(building.x - size / 2 - 4, building.y - size * 0.2);
+        ctx.lineTo(building.x, building.y - size * 0.6);
+        ctx.lineTo(building.x + size / 2 + 4, building.y - size * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(building.x - size / 2 + 2, building.y - size * 0.19);
+        ctx.lineTo(building.x, building.y - size * 0.53);
+        ctx.lineTo(building.x + size / 2 - 2, building.y - size * 0.19);
+        ctx.stroke();
+        ctx.fillStyle = "#6b4423";
+        roundRectPath(building.x - size * 0.13, building.y + size * 0.06, size * 0.26, size * 0.32, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "700 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("★", building.x, building.y - size * 0.25);
+        ctx.restore();
+        drawHpBar(building.x, building.y - building.r - 16, building.r * 2, building.hp / building.maxHp);
+        ctx.fillStyle = "#6d28d9";
+        ctx.font = "700 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("传奇猫屋", building.x, building.y + building.r + 20);
+        const ratio = Math.max(0, Math.min(1, building.duration / CARD_DEFS.legendarycat.duration));
+        ctx.fillStyle = "rgba(124,58,237,.2)";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2, 4);
+        ctx.fillStyle = "#7c3aed";
+        ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2 * ratio, 4);
+        return;
+      }
       ctx.save();
       ctx.strokeStyle = TEAM_COLOR[building.team];
       ctx.lineWidth = 3;
@@ -7976,6 +8215,66 @@
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
+      }
+      if (unit.kind === "aiassistant") {
+        const ratio = clamp((unit.aiEnergy || 0) / AI_ASSISTANT_ENERGY_MAX, 0, 1);
+        const spin = (G.time || 0) * 1.25;
+        ctx.strokeStyle = "rgba(56,189,248,.72)";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 9, spin, spin + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const barW = Math.max(62, size * 1.5);
+        const barY = cy - size / 2 - 34;
+        ctx.fillStyle = "rgba(15,23,42,.82)";
+        roundRectPath(cx - barW / 2, barY, barW, 10, 5);
+        ctx.fill();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.5;
+        roundRectPath(cx - barW / 2, barY, barW, 10, 5);
+        ctx.stroke();
+        const fill = ctx.createLinearGradient(cx - barW / 2, 0, cx + barW / 2, 0);
+        fill.addColorStop(0, "#0ea5e9");
+        fill.addColorStop(0.75, "#38bdf8");
+        fill.addColorStop(1, "#fbbf24");
+        ctx.fillStyle = fill;
+        roundRectPath(cx - barW / 2 + 1.5, barY + 1.5, Math.max(0, (barW - 3) * ratio), 7, 3.5);
+        ctx.fill();
+        ctx.fillStyle = "rgba(15,23,42,.9)";
+        roundRectPath(cx - barW / 2 - 1, barY - 13, 23, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "800 9px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("AI", cx - barW / 2 + 10.5, barY - 7);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 8px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText(`${Math.floor(unit.aiEnergy || 0)}%`, cx + barW / 2 - 3, barY + 5);
+        ctx.fillStyle = "#0ea5e9";
+        ctx.beginPath();
+        ctx.arc(cx + size * 0.46, cy - size * 0.46, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 8px system-ui";
+        ctx.fillText("AI", cx + size * 0.46, cy - size * 0.46 + 0.5);
+      }
+      if (unit.oldRoyaleBadge) {
+        ctx.fillStyle = unit.team === 0 ? "#0369a1" : "#9f1239";
+        ctx.beginPath();
+        ctx.arc(cx - size * 0.46, cy - size * 0.46, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.9)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 9px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(unit.oldRoyaleBadge, cx - size * 0.46, cy - size * 0.46 + 0.5);
       }
       ctx.restore();
       drawHpBar(cx, cy - size / 2 - 11, Math.max(28, size * 0.9), unit.hp / unit.maxHp);
@@ -8566,7 +8865,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -8994,6 +9293,8 @@
         if (unit.vampireMosquito) flags |= 8388608;
         if (unit.doctorStrange) flags |= 16777216;
         if (unit.bombMaster) flags |= 67108864;
+        if (unit.kind === "aiassistant") flags |= 134217728;
+        if (unit.oldRoyaleBadge) flags |= 268435456;
         if (unit.shield > 0 && unit.shieldUntil > G.time) flags |= 33554432;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
@@ -9002,7 +9303,9 @@
           round1(unit.scale || 1), flags,
           unit.slashMarks || 0,
           unit.slimeTier || 0,
-          unit.drops || 0
+          unit.drops || 0,
+          round1(unit.aiEnergy || 0),
+          unit.oldRoyaleBadge ? AI_OLD_ROYALE_BADGES.indexOf(unit.oldRoyaleBadge) : -1
         ];
       };
       return {
@@ -9015,7 +9318,7 @@
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
           Math.round(building.hp), building.maxHp, round1(building.duration || 0),
-          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : (building.kind === "vampirehospital" ? 5 : (building.kind === "biocatapult" ? 6 : (building.kind === "bombmine" ? 7 : 0)))))),
+          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : (building.kind === "vampirehospital" ? 5 : (building.kind === "biocatapult" ? 6 : (building.kind === "bombmine" ? 7 : (building.kind === "legendarycat" ? 8 : 0))))))),
           Math.round(building.blood || 0), (building.loaded || []).length
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
@@ -9057,7 +9360,9 @@
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
           petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
-          kind: (flags & 67108864) ? "bombmaster" : ((flags & 8388608) ? "vampiremosquito" : ((flags & 524288) ? "elephantdoghouse" : ((flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null)))),
+          kind: (flags & 134217728) ? "aiassistant" : ((flags & 67108864) ? "bombmaster" : ((flags & 8388608) ? "vampiremosquito" : ((flags & 524288) ? "elephantdoghouse" : ((flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null))))),
+          aiassistant: !!(flags & 134217728), aiEnergy: row[12] || 0,
+          oldRoyaleBadge: (flags & 268435456) && row[13] >= 0 ? (AI_OLD_ROYALE_BADGES[row[13]] || "★") : "",
           drops: row[11] || 0, dropCd: (flags & 262144) ? 0.8 : 0.5,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
@@ -9086,7 +9391,7 @@
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
-        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : (row[7] === 5 ? "vampirehospital" : (row[7] === 6 ? "biocatapult" : (row[7] === 7 ? "bombmine" : "doghouse")))))),
+        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : (row[7] === 5 ? "vampirehospital" : (row[7] === 6 ? "biocatapult" : (row[7] === 7 ? "bombmine" : (row[7] === 8 ? "legendarycat" : "doghouse"))))))),
         blood: row[8] || 0, loaded: Array(row[9] || 0).fill("cat"),
         bloodCap: row[7] === 1 || row[7] === 5 ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0,
         armedAt: G.time + 0.55, triggerRadius: 52, blastRadius: 82, damage: 420,
