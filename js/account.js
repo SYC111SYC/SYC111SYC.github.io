@@ -10,6 +10,8 @@
   const FOOD_KEY = "catball_food_v1";
   const NAME_KEY = "catball_pet_name_v1";
   const DEVICE_KEY = "catball_device_id_v1";
+  const GUEST_TRANSFER_KEY = "catball_guest_transfer_pending_v1";
+  const GUEST_TRANSFER_BACKUP_KEY = "catball_guest_transfer_backup_v1";
   const DEFAULT_INVENTORY = {
     signUntil: 0,
     scooterUntil: 0,
@@ -79,6 +81,71 @@
     if (id.length < 16) id = `${id}${Math.random().toString(36).slice(2, 12)}`.slice(0, 64);
     storageSet(DEVICE_KEY, id);
     return id;
+  }
+
+  function readGuestTransferPending() {
+    try {
+      const value = JSON.parse(storageGet(GUEST_TRANSFER_KEY) || "null");
+      return value && typeof value.code === "string" ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveGuestTransferPending(value) {
+    if (value) storageSet(GUEST_TRANSFER_KEY, JSON.stringify(value));
+    else storageRemove(GUEST_TRANSFER_KEY);
+  }
+
+  function clearGuestAssets() {
+    if (session) return;
+    const current = readLocalState();
+    applyLocalState({ petName: current.petName, points: 0, food: 0, inventory: {} });
+    emit("guest-transfer-cleared");
+  }
+
+  function restoreGuestTransferBackup() {
+    if (session) return false;
+    const raw = storageGet(GUEST_TRANSFER_BACKUP_KEY);
+    if (!raw) return false;
+    try {
+      const backup = normalizeState(JSON.parse(raw));
+      const current = readLocalState();
+      const inventory = { ...backup.inventory };
+      for (const key of [
+        "signUntil",
+        "scooterUntil",
+        "speedPotionUntil",
+        "ingotUntil",
+        "glassesUntil",
+        "vipUntil",
+        "magnifierUntil",
+        "luckyUntil"
+      ]) {
+        inventory[key] = Math.max(Number(backup.inventory[key]) || 0, Number(current.inventory[key]) || 0);
+      }
+      inventory.luckyPermanent = Boolean(backup.inventory.luckyPermanent || current.inventory.luckyPermanent);
+      inventory.equipped = current.inventory.equipped || backup.inventory.equipped || "";
+      const bag = [...(current.inventory.pvpBag || []), ...(backup.inventory.pvpBag || [])];
+      const uniqueBag = [];
+      for (const item of bag) {
+        if (!uniqueBag.some((existing) => existing.id === item.id)) uniqueBag.push(item);
+      }
+      inventory.pvpBag = uniqueBag.slice(0, 8);
+      applyLocalState({
+        petName: current.petName || backup.petName,
+        points: current.points + backup.points,
+        food: current.food + backup.food,
+        inventory
+      });
+      storageRemove(GUEST_TRANSFER_BACKUP_KEY);
+      emit("guest-transfer-restored");
+      notify("转移码未成功领取，本机资产已恢复");
+      return true;
+    } catch {
+      storageRemove(GUEST_TRANSFER_BACKUP_KEY);
+      return false;
+    }
   }
 
   function readSession() {
@@ -589,6 +656,8 @@
     window.addEventListener("focus", () => {
       if (session && hydrated) {
         (dirty ? syncNow() : refresh()).then(() => flushPendingGifts());
+      } else if (!session && readGuestTransferPending()) {
+        checkGuestTransferStatus(true);
       }
     });
     window.addEventListener("storage", event => {
@@ -714,6 +783,10 @@
     }
     openPanel("transfer");
     loadTransferHistory();
+    if (!session) {
+      checkGuestTransferStatus(true);
+      if (readGuestTransferPending()) startGuestStatusPolling();
+    }
   }
 
   function startTransferCountdown() {
@@ -861,6 +934,14 @@
       setTransferMessage("本机没有可转移的积分、猫粮或装扮。", true);
       return;
     }
+    const confirmed = window.confirm(
+      "生成转移码后，本机积分、猫粮、装扮和 PVP 物品会立即清零，用来转入目标账户。\n\n" +
+      "请先保存好转移码；如果转移码过期且没有被领取，本机资产会自动恢复。\n\n确定继续生成吗？"
+    );
+    if (!confirmed) {
+      setTransferMessage("已取消生成转移码，本机资产没有变化。");
+      return;
+    }
     ui.guestCreate.disabled = true;
     setTransferMessage("正在生成资产快照和转移码…");
     try {
@@ -877,10 +958,20 @@
       }
       ui.guestCodeOutput.textContent = data.code;
       const expires = data.expiresAt ? new Date(data.expiresAt).toLocaleString("zh-CN") : "24 小时后";
-      ui.guestExpire.textContent = `有效期至 ${expires}，只能领取一次；领取后本机数据不会自动删除，请自行清理。`;
+      storageSet(GUEST_TRANSFER_BACKUP_KEY, JSON.stringify(state));
+      saveGuestTransferPending({
+        code: data.code,
+        deviceId: getDeviceId(),
+        expiresAt: data.expiresAt || "",
+        points: state.points,
+        food: state.food
+      });
+      clearGuestAssets();
+      ui.guestExpire.textContent = `有效期至 ${expires}，只能领取一次；本机资产已清零。`;
       ui.guestResult.hidden = false;
-      setTransferMessage(`已生成 ${data.code}，可在目标账户登录的设备上领取。`);
+      setTransferMessage(`已生成 ${data.code}，本机资产已清零，请在目标账户登录的设备上领取。`);
       notify("本机资产转移码已生成");
+      startGuestStatusPolling();
     } catch (error) {
       setTransferMessage(networkMessage(error), true);
     } finally {
@@ -896,6 +987,62 @@
       setTransferMessage("本机资产转移码已复制。");
     } catch {
       setTransferMessage("当前浏览器不允许自动复制，请长按转移码手动复制。", true);
+    }
+  }
+
+  let guestStatusTimer = null;
+
+  function startGuestStatusPolling() {
+    clearInterval(guestStatusTimer);
+    guestStatusTimer = setInterval(() => checkGuestTransferStatus(false), 20000);
+  }
+
+  async function checkGuestTransferStatus(showMessage = false) {
+    const pending = readGuestTransferPending();
+    if (!pending) return;
+    try {
+      const data = await request("guest-transfer-status", {
+        code: pending.code,
+        deviceId: getDeviceId()
+      });
+      if (!data.ok) {
+        if (showMessage) setTransferMessage(data.msg || "读取本机资产转移状态失败", true);
+        return;
+      }
+      if (data.status === "completed") {
+        saveGuestTransferPending(null);
+        // 清除登录时备份的游客数据，避免退出登录后又把已转走的资产恢复出来
+        storageRemove(GUEST_BACKUP_KEY);
+        storageRemove(GUEST_TRANSFER_BACKUP_KEY);
+        clearGuestAssets();
+        ui.guestResult.hidden = true;
+        ui.guestCodeOutput.textContent = "";
+        ui.guestExpire.textContent = "";
+        setTransferMessage(`本机资产已成功转入目标账户，本机积分和猫粮已清零。`);
+        notify("本机资产转移完成，已清零");
+        clearInterval(guestStatusTimer);
+        guestStatusTimer = null;
+        return;
+      }
+      if (["expired", "cancelled", "failed"].includes(data.status)) {
+        saveGuestTransferPending(null);
+        const restored = restoreGuestTransferBackup();
+        clearInterval(guestStatusTimer);
+        guestStatusTimer = null;
+        if (showMessage) {
+          const label = data.status === "expired" ? "已过期" : data.status === "cancelled" ? "已被取消" : "转移失败";
+          setTransferMessage(
+            `本机资产转移码${label}，${restored ? "本机资产已恢复，可以重新生成。" : "本机资产未发生变化。"}`,
+            true
+          );
+        }
+        return;
+      }
+      if (showMessage) {
+        setTransferMessage(`转移码 ${pending.code} 还在等待目标账户领取，领取成功后本机会自动清零。`);
+      }
+    } catch (error) {
+      if (showMessage) setTransferMessage(networkMessage(error), true);
     }
   }
 
@@ -1001,6 +1148,7 @@
       ui.guestAgreeClaim.checked = false;
       notify("本机资产已并入当前账户");
       loadTransferHistory();
+      checkGuestTransferStatus(false);
     } catch (error) {
       setTransferMessage(networkMessage(error), true);
     } finally {
@@ -1729,6 +1877,8 @@
       updateUi();
       emit("ready");
       readyResolve(true);
+      checkGuestTransferStatus(false);
+      if (readGuestTransferPending()) startGuestStatusPolling();
       return;
     }
     try {
