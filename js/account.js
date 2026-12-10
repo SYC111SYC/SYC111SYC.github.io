@@ -35,6 +35,11 @@
   let resetOrigin = "login";
   let resetCountdown = 0;
   let resetCountdownTimer = null;
+  let transferCountdown = 0;
+  let transferCountdownTimer = null;
+  let transferToken = "";
+  let transferVerifiedEmail = "";
+  let transferInitialized = false;
   let syncStatus = session ? "正在检查登录状态" : "未登录";
   let loginPromise = null;
   let resolveLogin = null;
@@ -173,6 +178,7 @@
     ui.accountEmail.textContent = session ? session.email : "";
     if (ui.nicknameInput && document.activeElement !== ui.nicknameInput) ui.nicknameInput.value = nickname;
     ui.sync.textContent = syncStatus;
+    if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? session.email : "未登录";
   }
 
   function buildUi() {
@@ -218,6 +224,7 @@
             </div>
             <button class="cb-account-primary cb-account-login-submit" type="submit">验证并登录</button>
             <p class="cb-account-message" role="status"></p>
+            <button class="cb-account-link cb-account-open-transfer" type="button">账号财产转移 · 旧账户 → 新账户</button>
           </form>
           <div class="cb-account-profile" hidden>
             <div class="cb-account-profile-head">
@@ -241,6 +248,7 @@
               <button class="cb-account-primary cb-account-logout" type="button">退出登录</button>
             </div>
             <button class="cb-account-secondary cb-account-wide-action cb-account-open-set-password" type="button">设置 / 修改密码</button>
+            <button class="cb-account-secondary cb-account-wide-action cb-account-open-transfer" type="button">账号财产转移</button>
             <p class="cb-account-message cb-account-profile-message" role="status"></p>
           </div>
           <form class="cb-account-reset" novalidate hidden>
@@ -277,6 +285,62 @@
             <button class="cb-account-secondary cb-account-wide-action cb-account-set-back" type="button">返回个人中心</button>
             <p class="cb-account-message cb-account-set-message" role="status"></p>
           </form>
+          <div class="cb-account-transfer" hidden>
+            <p class="cb-account-description">把旧账户的积分、猫粮、装扮和 PVP 物品一次性转移到新账户。旧账户必须完成邮箱验证，双方都要签署转移同意书；领取成功后旧账户资产立即清零，不能撤回。转移以旧账户的云端存档为准，发起前请先在旧设备刷新云端。</p>
+            <section class="cb-transfer-agreement" aria-labelledby="cbTransferAgreementTitle">
+              <h3 class="cb-transfer-agreement-title" id="cbTransferAgreementTitle">账号财产转移同意书</h3>
+              <div class="cb-transfer-agreement-body" tabindex="0">
+                <p><strong>一、转移目的</strong><br>本人确认，本次账号财产转移仅用于将本人名下旧账户的积分、猫粮、装扮及 PVP 物品迁移至本人控制的新账户，属于正常的个人资产整理，不涉及任何交易、代持、出租或变现行为。</p>
+                <p><strong>二、真实性承诺</strong><br>本人承诺：旧账户与新账户均为本人所有，或本人已取得账户所有人的明确授权；转移过程中的邮箱验证均由本人亲自完成，不代替他人操作；所转移的积分、猫粮及物品均通过站内正常途径获得，来源合法合规。</p>
+                <p><strong>三、禁止作弊</strong><br>本人保证不存在且不会实施刷分、刷猫粮、利用漏洞重复领取、脚本批量注册、盗用他人账号、洗积分、倒卖资产等任何作弊或违规行为，也不会借账号转移规避风控、封禁或核查。</p>
+                <p><strong>四、违约后果</strong><br>一经发现本人存在上述作弊、欺诈或违规行为，站方有权立即取消本次转移、追回已转移的资产、冻结或永久封禁相关账户，并保留进一步追究责任的权利；由此产生的一切损失由本人自行承担。</p>
+                <p><strong>五、不可撤回与风险自担</strong><br>本人已了解：转移码一经使用即失效，旧账户的积分、猫粮、装扮及 PVP 物品将立即清零且无法恢复；转移码泄露、误填新账户邮箱、设备丢失等风险由本人承担。</p>
+                <p><strong>六、记录留存</strong><br>本人同意站方记录本次转移的旧账户邮箱、新账户邮箱、同意书版本及签署时间，用于安全审计与争议处理。</p>
+              </div>
+            </section>
+            <div class="cb-transfer-block">
+              <h3 class="cb-transfer-title">第一步 · 在旧设备生成转移码</h3>
+              <label class="cb-account-field">旧账户邮箱
+                <span class="cb-account-input-row">
+                  <input class="cb-account-input" name="transferOldEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="旧账户邮箱">
+                  <button class="cb-account-send cb-transfer-send" type="button">发送验证</button>
+                </span>
+              </label>
+              <label class="cb-account-field">旧账户邮箱验证码
+                <input class="cb-account-input" name="transferCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码">
+              </label>
+              <button class="cb-account-secondary cb-transfer-verify" type="button">验证旧账户邮箱</button>
+              <label class="cb-account-field cb-transfer-target-field">新账户邮箱
+                <input class="cb-account-input" name="transferTargetEmail" type="email" inputmode="email" maxlength="254" placeholder="接收财产的新账户邮箱">
+              </label>
+              <label class="cb-account-consent">
+                <input type="checkbox" name="transferAgreeCreate">
+                <span>我已阅读并同意上方《账号财产转移同意书》，确认本次转移仅用于本人资产整理，并保证上述承诺真实有效；转移成功后，旧账户的积分、猫粮、装扮和 PVP 物品全部清零，资产归新账户所有，操作不可撤回。</span>
+              </label>
+              <button class="cb-account-primary cb-transfer-create" type="button">签署同意书并生成转移码</button>
+              <div class="cb-transfer-result" hidden>
+                <strong>转移码</strong>
+                <code class="cb-transfer-code"></code>
+                <button class="cb-account-secondary cb-transfer-copy" type="button">复制转移码</button>
+                <p class="cb-transfer-expire"></p>
+              </div>
+            </div>
+            <div class="cb-transfer-divider"><span>然后在新设备登录新账户领取</span></div>
+            <div class="cb-transfer-block">
+              <h3 class="cb-transfer-title">第二步 · 在新设备领取</h3>
+              <p class="cb-transfer-current">当前登录：<strong class="cb-transfer-current-email">未登录</strong></p>
+              <label class="cb-account-field">转移码
+                <input class="cb-account-input" name="transferClaimCode" type="text" maxlength="13" placeholder="TR-XXXX-XXXX" autocomplete="off">
+              </label>
+              <label class="cb-account-consent">
+                <input type="checkbox" name="transferAgreeClaim">
+                <span>我已阅读并同意上方《账号财产转移同意书》，确认由当前登录的新账户接收这些财产，并承诺不存在刷分、作弊或规避风控的意图；旧账户资产在领取后立即清零。</span>
+              </label>
+              <button class="cb-account-primary cb-transfer-claim" type="button">领取财产并清零旧账户</button>
+            </div>
+            <button class="cb-account-secondary cb-account-wide-action cb-transfer-back" type="button">返回</button>
+            <p class="cb-account-message cb-transfer-message" role="status"></p>
+          </div>
           <div class="cb-account-import" hidden>
             <p class="cb-account-description">这个邮箱还没有云端存档。是否把当前浏览器的猫球数据作为初始存档？不会与云端数据相加。</p>
             <div class="cb-account-import-summary"></div>
@@ -340,6 +404,25 @@
       importLocal: root.querySelector(".cb-account-import-local"),
       importEmpty: root.querySelector(".cb-account-import-empty"),
       importCancel: root.querySelector(".cb-account-cancel"),
+      transferPanel: root.querySelector(".cb-account-transfer"),
+      openTransferButtons: [...root.querySelectorAll(".cb-account-open-transfer")],
+      transferOldEmail: root.querySelector("input[name=transferOldEmail]"),
+      transferSend: root.querySelector(".cb-transfer-send"),
+      transferCodeInput: root.querySelector("input[name=transferCode]"),
+      transferVerify: root.querySelector(".cb-transfer-verify"),
+      transferTargetEmail: root.querySelector("input[name=transferTargetEmail]"),
+      transferAgreeCreate: root.querySelector("input[name=transferAgreeCreate]"),
+      transferCreate: root.querySelector(".cb-transfer-create"),
+      transferResult: root.querySelector(".cb-transfer-result"),
+      transferCodeOutput: root.querySelector(".cb-transfer-code"),
+      transferExpire: root.querySelector(".cb-transfer-expire"),
+      transferCopy: root.querySelector(".cb-transfer-copy"),
+      transferCurrentEmail: root.querySelector(".cb-transfer-current-email"),
+      transferClaimCode: root.querySelector("input[name=transferClaimCode]"),
+      transferAgreeClaim: root.querySelector("input[name=transferAgreeClaim]"),
+      transferClaim: root.querySelector(".cb-transfer-claim"),
+      transferBack: root.querySelector(".cb-transfer-back"),
+      transferMessage: root.querySelector(".cb-transfer-message"),
       toast: root.querySelector(".cb-account-toast")
     };
     bindUi();
@@ -401,6 +484,29 @@
     ui.importLocal.addEventListener("click", () => finishImport("import"));
     ui.importEmpty.addEventListener("click", () => finishImport("empty"));
     ui.importCancel.addEventListener("click", () => finishImport("cancel"));
+    ui.openTransferButtons.forEach(button => button.addEventListener("click", openTransferPanel));
+    ui.transferSend.addEventListener("click", sendTransferVerification);
+    ui.transferVerify.addEventListener("click", verifyTransferOldEmail);
+    ui.transferCreate.addEventListener("click", createTransferCode);
+    ui.transferClaim.addEventListener("click", claimTransfer);
+    ui.transferCopy.addEventListener("click", copyTransferCode);
+    ui.transferBack.addEventListener("click", () => {
+      if (session) openPanel("profile");
+      else openPanel("login");
+    });
+    ui.transferOldEmail.addEventListener("input", () => {
+      const email = ui.transferOldEmail.value.trim().toLowerCase();
+      if (email !== transferVerifiedEmail) {
+        transferToken = "";
+        transferVerifiedEmail = "";
+      }
+    });
+    ui.transferCodeInput.addEventListener("input", () => {
+      ui.transferCodeInput.value = ui.transferCodeInput.value.replace(/\D/g, "").slice(0, 6);
+    });
+    ui.transferClaimCode.addEventListener("input", () => {
+      ui.transferClaimCode.value = ui.transferClaimCode.value.toUpperCase().replace(/[^A-Z2-9-]/g, "").slice(0, 13);
+    });
     window.addEventListener("online", () => {
       if (session && hydrated) {
         (dirty ? syncNow() : refresh()).then(() => flushPendingGifts());
@@ -447,11 +553,13 @@
     ui.reset.hidden = panel !== "reset";
     ui.setPassword.hidden = panel !== "set-password";
     ui.importPanel.hidden = panel !== "import";
+    ui.transferPanel.hidden = panel !== "transfer";
     const titles = {
       profile: "个人中心",
       import: "初始化云存档",
       reset: "重置密码",
       "set-password": "设置密码",
+      transfer: "账号财产转移",
       login: "登录 / 注册"
     };
     ui.title.textContent = titles[panel] || "猫球账号";
@@ -460,12 +568,14 @@
     ui.profileMessage.textContent = "";
     ui.resetMessage.textContent = "";
     ui.setMessage.textContent = "";
+    ui.transferMessage.textContent = "";
     ui.overlay.hidden = false;
     updateUi();
     setAuthMode(authMode);
     if (panel === "login") setTimeout(() => (authMode === "password" ? ui.passwordEmail : ui.email).focus(), 0);
     if (panel === "reset") setTimeout(() => ui.resetEmail.focus(), 0);
     if (panel === "set-password") setTimeout(() => ui.setPasswordInput.focus(), 0);
+    if (panel === "transfer") setTimeout(() => ui.transferOldEmail.focus(), 0);
   }
 
   function closeModal() {
@@ -487,6 +597,209 @@
     const resolve = importResolver;
     importResolver = null;
     resolve(choice);
+  }
+
+  function setTransferMessage(message, error = false) {
+    ui.transferMessage.textContent = message || "";
+    ui.transferMessage.classList.toggle("error", error);
+  }
+
+  function openTransferPanel() {
+    if (!transferInitialized) {
+      ui.transferOldEmail.value = "";
+      ui.transferCodeInput.value = "";
+      ui.transferTargetEmail.value = "";
+      ui.transferClaimCode.value = "";
+      ui.transferAgreeCreate.checked = false;
+      ui.transferAgreeClaim.checked = false;
+      ui.transferResult.hidden = true;
+      ui.transferCodeOutput.textContent = "";
+      ui.transferExpire.textContent = "";
+      transferToken = "";
+      transferVerifiedEmail = "";
+      transferInitialized = true;
+    }
+    openPanel("transfer");
+  }
+
+  function startTransferCountdown() {
+    clearInterval(transferCountdownTimer);
+    transferCountdown = 60;
+    ui.transferSend.disabled = true;
+    ui.transferSend.textContent = `${transferCountdown}s 后重发`;
+    transferCountdownTimer = setInterval(() => {
+      transferCountdown -= 1;
+      ui.transferSend.textContent = transferCountdown > 0 ? `${transferCountdown}s 后重发` : "发送验证";
+      if (transferCountdown <= 0) {
+        clearInterval(transferCountdownTimer);
+        ui.transferSend.disabled = false;
+      }
+    }, 1000);
+  }
+
+  async function sendTransferVerification() {
+    const email = ui.transferOldEmail.value.trim().toLowerCase();
+    if (!validEmail(email)) {
+      setTransferMessage("请输入正确的旧账户邮箱。", true);
+      ui.transferOldEmail.focus();
+      return;
+    }
+    if (transferCountdown > 0) return;
+    ui.transferSend.disabled = true;
+    setTransferMessage("正在向旧账户邮箱发送验证码…");
+    try {
+      const data = await request("transfer-send-code", { email });
+      setTransferMessage(data.msg || (data.ok ? "验证码已发送" : "发送失败"), !data.ok);
+      if (data.ok) startTransferCountdown();
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      if (transferCountdown <= 0) ui.transferSend.disabled = false;
+    }
+  }
+
+  async function verifyTransferOldEmail() {
+    const email = ui.transferOldEmail.value.trim().toLowerCase();
+    const code = ui.transferCodeInput.value.trim();
+    if (!validEmail(email) || !/^\d{6}$/.test(code)) {
+      setTransferMessage("请输入旧账户邮箱和 6 位验证码。", true);
+      return;
+    }
+    ui.transferVerify.disabled = true;
+    setTransferMessage("正在验证旧账户邮箱…");
+    try {
+      const data = await request("transfer-verify", { email, code });
+      if (!data.ok || !data.transferToken) {
+        setTransferMessage(data.msg || "旧账户邮箱验证失败", true);
+        return;
+      }
+      transferToken = data.transferToken;
+      transferVerifiedEmail = email;
+      setTransferMessage("旧账户邮箱验证成功，可以生成转移码。");
+      ui.transferTargetEmail.focus();
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      ui.transferVerify.disabled = false;
+    }
+  }
+
+  async function createTransferCode() {
+    const email = ui.transferOldEmail.value.trim().toLowerCase();
+    const target = ui.transferTargetEmail.value.trim().toLowerCase();
+    if (!transferToken || transferVerifiedEmail !== email) {
+      setTransferMessage("请先完成旧账户邮箱验证。", true);
+      return;
+    }
+    if (!validEmail(target)) {
+      setTransferMessage("请输入正确的新账户邮箱。", true);
+      ui.transferTargetEmail.focus();
+      return;
+    }
+    if (target === email) {
+      setTransferMessage("不能把账户转移给自己。", true);
+      return;
+    }
+    if (!ui.transferAgreeCreate.checked) {
+      setTransferMessage("请先勾选并同意财产转移条款。", true);
+      return;
+    }
+    ui.transferCreate.disabled = true;
+    setTransferMessage("正在生成转移码…");
+    try {
+      const data = await request("transfer-create", {
+        transferToken,
+        toEmail: target,
+        agreed: true,
+        agreementVersion: "2026-12-10-v1"
+      });
+      if (!data.ok || !data.code) {
+        setTransferMessage(data.msg || "转移码生成失败", true);
+        return;
+      }
+      ui.transferCodeOutput.textContent = data.code;
+      const expires = data.expiresAt ? new Date(data.expiresAt).toLocaleString("zh-CN") : "24 小时后";
+      ui.transferExpire.textContent = `有效期至 ${expires}，只能领取一次。`;
+      ui.transferResult.hidden = false;
+      const points = Number(data.fromPoints || 0);
+      const food = Number(data.fromFood || 0);
+      setTransferMessage(`转移码已生成：本次将转出 ${points} 积分和 ${food} 份猫粮，实际以领取时云端为准。`);
+      notify("转移码已生成，24 小时内有效");
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      ui.transferCreate.disabled = false;
+    }
+  }
+
+  async function copyTransferCode() {
+    const code = ui.transferCodeOutput.textContent.trim();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setTransferMessage("转移码已复制。");
+    } catch {
+      setTransferMessage("当前浏览器不允许自动复制，请长按转移码手动复制。", true);
+    }
+  }
+
+  async function claimTransfer() {
+    if (!session) {
+      setTransferMessage("请先登录接收财产的新账户，再回来领取。", true);
+      notify("请先登录新账户");
+      return;
+    }
+    const code = ui.transferClaimCode.value.trim().toUpperCase();
+    if (!/^TR-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code)) {
+      setTransferMessage("请输入正确的转移码，例如 TR-ABCD-2345。", true);
+      ui.transferClaimCode.focus();
+      return;
+    }
+    if (!ui.transferAgreeClaim.checked) {
+      setTransferMessage("请先勾选并同意接收条款。", true);
+      return;
+    }
+    if (!hydrated) {
+      const loaded = await refresh();
+      if (!loaded) {
+        setTransferMessage("新账户云端存档读取失败，请刷新后重试。", true);
+        return;
+      }
+    }
+    if (dirty && !await syncNow()) {
+      setTransferMessage("当前设备还有修改未同步，请联网同步后再领取。", true);
+      return;
+    }
+    ui.transferClaim.disabled = true;
+    setTransferMessage("正在领取并合并财产…");
+    try {
+      const data = await request("transfer-claim", {
+        token: session.token,
+        code,
+        agreed: true,
+        agreementVersion: "2026-12-10-v1"
+      });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        setTransferMessage("登录已过期，请重新登录新账户。", true);
+        return;
+      }
+      if (!data.ok) {
+        setTransferMessage(data.msg || "转移失败", true);
+        return;
+      }
+      if (data.state) applyRemoteState(data.state, data.revision, "transfer-claimed");
+      const points = Number(data.transferredPoints || 0);
+      const food = Number(data.transferredFood || 0);
+      setTransferMessage(`转移成功：旧账户的 ${points} 积分和 ${food} 份猫粮已并入当前账户，旧账户资产已清零。`);
+      ui.transferClaimCode.value = "";
+      ui.transferAgreeClaim.checked = false;
+      notify("财产转移成功，旧账户已清零");
+    } catch (error) {
+      setTransferMessage(networkMessage(error), true);
+    } finally {
+      ui.transferClaim.disabled = false;
+    }
   }
 
   function setLoginMessage(message, error = false) {
@@ -590,6 +903,9 @@
     captureGuestState();
     session = { token: data.token, email: data.email || email };
     nickname = "";
+    transferInitialized = false;
+    transferToken = "";
+    transferVerifiedEmail = "";
     saveSession();
     hydrated = false;
     updateUi();
@@ -848,6 +1164,9 @@
     hydrated = false;
     dirty = false;
     nickname = "";
+    transferInitialized = false;
+    transferToken = "";
+    transferVerifiedEmail = "";
     saveSession();
     restoreGuestState();
     setSyncStatus("登录已过期");
@@ -973,6 +1292,9 @@
     hydrated = false;
     dirty = false;
     nickname = "";
+    transferInitialized = false;
+    transferToken = "";
+    transferVerifiedEmail = "";
     saveSession();
     restoreGuestState();
     setSyncStatus("未登录");
