@@ -440,6 +440,28 @@
   font-weight: 700;
 }
 
+.cb-transfer-guest-create {
+  border-style: dashed;
+  border-color: #b9cff0;
+  background: #f7fbff;
+}
+
+.cb-transfer-guest-summary {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #d8e4f7;
+  border-radius: 9px;
+  background: #fff;
+  color: #42506b;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cb-transfer-guest-claim {
+  border-color: #b9cff0;
+  background: #f7fbff;
+}
+
 .cb-transfer-block {
   padding: 15px;
   border: 1px solid #e2e8f0;
