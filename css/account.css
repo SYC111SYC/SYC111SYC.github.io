@@ -392,3 +392,163 @@
     padding: 21px 18px;
   }
 }
+
+/* 账号财产转移 */
+.cb-account-transfer {
+  margin-top: 2px;
+}
+
+.cb-transfer-agreement {
+  margin: 0 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.cb-transfer-agreement-title {
+  margin: 0;
+  padding: 10px 13px;
+  border-bottom: 1px solid #edf1f7;
+  background: #f7f9fd;
+  color: #3d335f;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cb-transfer-agreement-body {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 11px 13px;
+  color: #556074;
+  font-size: 12px;
+  line-height: 1.75;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cb-transfer-agreement-body p {
+  margin: 0 0 9px;
+}
+
+.cb-transfer-agreement-body p:last-child {
+  margin-bottom: 0;
+}
+
+.cb-transfer-agreement-body strong {
+  color: #3d335f;
+  font-weight: 700;
+}
+
+.cb-transfer-block {
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #fbfcff;
+}
+
+.cb-transfer-title {
+  margin: 0 0 12px;
+  color: #3d335f;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cb-transfer-target-field {
+  margin-top: 14px;
+}
+
+.cb-account-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 13px 0;
+  padding: 11px;
+  border: 1px solid #e5e9f2;
+  border-radius: 9px;
+  background: #fff;
+  color: #556074;
+  font-size: 12px;
+  line-height: 1.65;
+  cursor: pointer;
+}
+
+.cb-account-consent input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: #8fb0ff;
+}
+
+.cb-account-consent span {
+  min-width: 0;
+}
+
+.cb-transfer-result {
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid #bfe3cd;
+  border-radius: 10px;
+  background: #f0fff5;
+  color: #276749;
+}
+
+.cb-transfer-result strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.cb-transfer-code {
+  display: block;
+  margin-bottom: 9px;
+  padding: 9px 10px;
+  border: 1px dashed #86c9a1;
+  border-radius: 7px;
+  background: #fff;
+  color: #22543d;
+  font: 800 18px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 1px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cb-transfer-expire {
+  margin: 8px 0 0;
+  color: #4a7c5c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cb-transfer-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 17px 0;
+  color: #97a1b2;
+  font-size: 11px;
+  text-align: center;
+}
+
+.cb-transfer-divider::before,
+.cb-transfer-divider::after {
+  flex: 1;
+  height: 1px;
+  background: #e5e9f2;
+  content: "";
+}
+
+.cb-transfer-current {
+  margin: 0 0 13px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f1f4fa;
+  color: #657184;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cb-transfer-current strong {
+  color: #3d335f;
+}
