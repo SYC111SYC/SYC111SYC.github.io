@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>15 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4381,7 +4381,7 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["superarcher", "airtank", "minerteam", "rocketcat", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "bombmaster", "legendarycat", "doctorstrange"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
@@ -4461,17 +4461,21 @@
       timemage:   { name: "时间法师猫球", cost: 7, cooldown: 18, type: "unit", icon: "timemage", sprite: "cat", hp: 650, damage: 0, interval: 5, range: 250, speed: 56, radius: 16, ranged: true, kind: "timemage", timeMage: true, timeBomb: true, reviveTime: 20 },
       spike:      { name: "地刺", cost: 5, cooldown: 14, type: "building", icon: "spike", hp: 620, radius: 34, duration: 15, damage: 32, tickInterval: 0.55, spikeRadius: 62, kind: "spike", untargetable: true, invulnerable: true },
       petrifier:  { name: "石化法师毛球", cost: 5, cooldown: 15, type: "unit", icon: "petrifier", sprite: "cat", hp: 430, damage: 0, interval: 5, range: 245, speed: 56, radius: 15, ranged: true, kind: "petrifier", petrifyMage: true },
-      superarcher: { name: "超级弓箭手猫球", cost: 40, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 1800, damage: 0, interval: 0, range: 0, speed: 0, radius: 18, kind: "superarcher" },
       airtank: { name: "空军坦飞机", cost: 99, cooldown: 16, type: "unit", icon: "bomber", sprite: "bomber", hp: 1250, damage: 0, interval: 0, range: 0, speed: 205, radius: 22, kind: "airtank", flying: true, bomber: true },
       minerteam: { name: "矿工队", cost: 85, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 950, damage: 0, interval: 0, range: 0, speed: 95, radius: 22, kind: "minerteam" },
-      rocketcat: { name: "火箭军猫球", cost: 75, cooldown: 12, type: "unit", icon: "cat", sprite: "cat", hp: 1200, damage: 0, interval: 0, range: 0, speed: 0, radius: 20, kind: "rocketcat" },
       superminis: { name: "迷你小猫海", cost: 35, cooldown: 12, type: "group", icon: "cat" },
       superflamedog: { name: "超级火王狗球", cost: 120, cooldown: 14, type: "unit", icon: "dog", sprite: "dog", hp: 2100, damage: 150, interval: 1.2, range: 300, speed: 72, radius: 19, cone: true, kind: "superflamedog" },
       elephantdoghouse: { name: "象兵狗屋", cost: 80, cooldown: 20, type: "unit", icon: "elephant", sprite: "elephant", hp: 2600, damage: 170, interval: 2, range: 52, speed: 38, radius: 28, kind: "elephantdoghouse", doghouseInterval: 3.5 },
       animalgun: { name: "动物枪猫球", cost: 85, cooldown: 18, type: "unit", icon: "cat", sprite: "cat", hp: 1700, damage: 90, interval: 2.8, range: 240, speed: 48, radius: 17, ranged: true, kind: "animalgun", animalGun: true },
       sportscat: { name: "运动达人猫球", cost: 30, cooldown: 12, type: "unit", icon: "cat", sprite: "cat", hp: 820, damage: 90, interval: 3.2, range: 240, speed: 52, radius: 17, ranged: true, kind: "sportscat", sportsCat: true },
       zombiecat: { name: "丧尸猫", cost: 70, cooldown: 16, type: "unit", icon: "cat", sprite: "cat", hp: 900, damage: 68, interval: 1.1, range: 30, speed: 46, radius: 18, kind: "zombiecat", zombie: true },
-      vampirehospital: { name: "雨蚊学校", cost: 80, cooldown: 28, type: "building", icon: "hospital", hp: 1100, radius: 30, duration: 55, spawnInterval: 1.6, spawnCount: 2, waves: 5, healRadius: 250, kind: "vampirehospital" },
+      vampirehospital: { name: "雨蚊学校", cost: 80, cooldown: 32, type: "building", icon: "hospital", hp: 1100, radius: 30, duration: 55, spawnInterval: 1.6, spawnCount: 2, waves: 5, healRadius: 250, kind: "vampirehospital" },
+      gardenercat: { name: "园丁猫球", cost: 90, cooldown: 20, type: "unit", icon: "gardenercat", sprite: "cat", hp: 1500, damage: 85, interval: 1.5, range: 62, speed: 118, radius: 19, kind: "gardenercat", gardener: true, plantInterval: 1.5, maxPlants: 5, value: "90" },
+      plantvine: { name: "缠绕藤蔓", cost: 0, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 520, damage: 18, interval: 0.9, range: 120, speed: 0, radius: 18, kind: "plantvine", plant: true, plantType: "vine", growTime: 2.0 },
+      plantspike: { name: "地刺草", cost: 0, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 390, damage: 38, interval: 0.7, range: 105, speed: 0, radius: 17, kind: "plantspike", plant: true, plantType: "spike", growTime: 1.8 },
+      plantchomper: { name: "大嘴花", cost: 0, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 740, damage: 240, interval: 2.3, range: 82, speed: 0, radius: 21, kind: "plantchomper", plant: true, plantType: "chomper", growTime: 2.2 },
+      plantpea: { name: "豌豆射手", cost: 0, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 470, damage: 48, interval: 0.95, range: 235, speed: 0, radius: 16, kind: "plantpea", plant: true, plantType: "pea", growTime: 2.0, ranged: true },
+      plantflame: { name: "火焰花", cost: 0, cooldown: 0, type: "unit", icon: "cat", sprite: "cat", hp: 560, damage: 72, interval: 1.5, range: 165, speed: 0, radius: 18, kind: "plantflame", plant: true, plantType: "flame", growTime: 2.2, fireball: true },
       bombmaster: { name: "炸弹大师猫球", cost: 100, cooldown: 28, type: "unit", icon: "bombmaster", sprite: "cat", hp: 1900, damage: 0, interval: 0, range: 320, speed: 50, radius: 18, kind: "bombmaster", bombMaster: true, bombInterval: 4.0, value: "100" },
       legendarycat: { name: "传奇猫屋", cost: 125, cooldown: 30, type: "building", icon: "legendarycat", hp: 1150, radius: 30, duration: 28, spawnInterval: 5, spawnCount: 1, kind: "legendarycat" },
       doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.5, value: "110" },
@@ -4526,6 +4530,12 @@
         <span style="position:absolute;left:1px;bottom:0;width:34px;height:34px;background:#b91c1c;clip-path:polygon(0 30%,22% 6%,36% 28%,50% 0,64% 28%,78% 6%,100% 30%,86% 100%,14% 100%);opacity:.92"></span>
         <img alt="" src="images/catball.png" style="position:absolute;left:4px;bottom:0;width:34px;height:34px;object-fit:contain">
         <span style="position:absolute;right:0;top:0;width:17px;height:17px;border-radius:50%;background:#fbbf24;color:#7c2d12;font-size:12px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 4px #b4530966">✦</span>
+      </span>`,
+      gardenercat: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:2px;bottom:0;width:34px;height:34px;border-radius:50%;background:#dcfce7;border:2px solid #16a34a"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:3px;bottom:0;width:34px;height:34px;object-fit:contain">
+        <span style="position:absolute;right:0;bottom:-1px;width:22px;height:22px;border-radius:7px;background:#16a34a;color:#f0fdf4;font-size:13px;line-height:22px;text-align:center;box-shadow:0 1px 4px #16653466">💧</span>
+        <span style="position:absolute;right:1px;top:-1px;width:17px;height:17px;border-radius:50%;background:#22c55e;color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 4px #15803d66">🌱</span>
       </span>`,
       bombmaster: `<span style="position:relative;display:inline-block;width:46px;height:42px">
         <span style="position:absolute;left:1px;bottom:1px;width:37px;height:37px;border:2px solid #f97316;border-radius:50%;box-shadow:0 0 7px #f9731666;transform:rotate(8deg)"></span>
@@ -4985,7 +4995,7 @@
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `15 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-sub").textContent = `14 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5096,7 +5106,9 @@
       updateHud();
       hint(id === "biocatapult"
         ? "生物投石机已部署；让己方生物靠近装填，装满 3 格后会将每种生物复制 3 只投向敌方。"
-        : "部署成功。");
+        : (id === "gardenercat"
+          ? "园丁猫球开始冲锋，沿途会种下缠绕藤蔓、地刺草、大嘴花、豌豆射手和火焰花。"
+          : "部署成功。"));
     }
 
     // ---------- 出牌 ----------
@@ -5198,11 +5210,9 @@
         kind: opts.kind || def.kind || null,
         cardId: opts.cardId || CARD_ID_BY_DEF.get(def) || null,
         superminis: !!opts.superminis, seaGroup: opts.seaGroup || 0,
-        superVolleyCd: def.kind === "superarcher" ? rand(2.5, 4.5) : 0,
         superBombCd: def.kind === "superflamedog" ? rand(3, 6) : 0,
         minerPhase: def.kind === "minerteam" ? "bury" : "",
         minerTimer: def.kind === "minerteam" ? 2.2 : 0,
-        rocketCd: def.kind === "rocketcat" ? rand(3, 5) : 0,
         fourSlash: !!def.fourSlash,
         slashMarks: 0,
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
@@ -5223,6 +5233,11 @@
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
+        gardener: !!def.gardener,
+        plant: !!def.plant, plantType: def.plantType || null, mature: !def.plant,
+        growTimer: 0, growTime: def.growTime || 2,
+        plantCd: def.gardener ? 0.35 : 0, plantCycle: def.gardener ? Math.floor(Math.random() * 5) : 0,
+        plantsPlaced: 0, slashCd: 0, towerCd: 0,
         reviveTarget: null, reviveTimer: 0, history: [], historyTimer: 0,
         illusions: !!def.illusions, illusionCd: def.illusionInterval || 8, illusionInterval: def.illusionInterval || 8,
         illusion: !!opts.illusion, illusionOwner: opts.illusionOwner || null, illusionsList: [],
@@ -5332,8 +5347,8 @@
       ["cat", 20], ["grenadecat", 12], ["minis", 10], ["legion", 7],
       ["fourcat", 6], ["jetcat", 7], ["illusionist", 4], ["timemage", 4],
       ["petrifier", 4], ["slime", 4], ["zombiecat", 4], ["sportscat", 5],
-      ["superarcher", 5], ["minerteam", 3], ["rocketcat", 3], ["animalgun", 3],
-      ["superminis", 3], ["bombmaster", 1], ["doctorstrange", 1]
+      ["minerteam", 3], ["animalgun", 3],
+      ["superminis", 3], ["gardenercat", 4], ["bombmaster", 1], ["doctorstrange", 1]
     ];
     function randomLegendaryCatId() {
       const total = LEGENDARY_CAT_POOL.reduce((sum, [, weight]) => sum + weight, 0);
@@ -5375,14 +5390,69 @@
       return id;
     }
 
+    function vampireHospitalLiveCount(building) {
+      return G.units.filter(unit => !unit.dead && unit.homeBuilding === building && unit.vampireMosquito).length;
+    }
+
+    function canDismissVampireHospital(building) {
+      return Boolean(
+        G && G.running && building && building.kind === "vampirehospital" &&
+        building.hp > 0 && (building.wavesSpawned || 0) >= CARD_DEFS.vampirehospital.waves &&
+        vampireHospitalLiveCount(building) === 0
+      );
+    }
+
+    function destroyVampireHospital(building) {
+      addEffect("burst", { x: building.x, y: building.y, r: building.r * 2.2, life: 0.6, maxLife: 0.6, team: building.team });
+      addEffect("spellText", {
+        x: building.x, y: building.y - building.r - 8, text: "学校已拆除",
+        color: "#f97316", life: 1.0, maxLife: 1.0
+      });
+      building.hp = 0;
+      building.duration = 0;
+    }
+
+    // 连点 3 次拆除已经耗尽、且场上没有存活雨蚊的雨蚊学校
+    function tryDismissVampireHospital(x, y, team = myTeam, fromNet = false) {
+      if (!G || !G.running) return false;
+      const building = G.buildings.find(item =>
+        item.kind === "vampirehospital" && item.team === team && item.hp > 0 &&
+        Math.hypot(item.x - x, item.y - y) <= item.r + 12
+      );
+      if (!building) return false;
+      if (!canDismissVampireHospital(building)) {
+        if (!fromNet) {
+          const leftWaves = Math.max(0, CARD_DEFS.vampirehospital.waves - (building.wavesSpawned || 0));
+          const live = vampireHospitalLiveCount(building);
+          hint(leftWaves > 0
+            ? `雨蚊学校还有 ${leftWaves} 波雨蚊没有放出，暂时不能拆除。`
+            : `雨蚊学校还有 ${live} 只雨蚊在场，等它们死干净后再拆除。`);
+        }
+        return true;
+      }
+      if (isNetGuest() && !fromNet) {
+        sendNet({ type: "demolish-vampire-school", x, y }, net.opponent);
+        hint("已向主机提交拆除请求，连续点击 3 次即可拆除。");
+        return true;
+      }
+      if (building.demolishDeadline && G.time > building.demolishDeadline) building.demolishClicks = 0;
+      building.demolishClicks = (building.demolishClicks || 0) + 1;
+      building.demolishDeadline = G.time + 2.2;
+      if (building.demolishClicks >= 3) {
+        destroyVampireHospital(building);
+        if (!fromNet) hint("雨蚊学校已拆除，可以重新部署新的学校了。");
+      } else if (!fromNet) {
+        hint(`雨蚊已全部阵亡，继续点击雨蚊学校拆除（${building.demolishClicks}/3）。`);
+      }
+      return true;
+    }
+
     function spawnHospitalMosquito(team, building) {
       const def = building.kind === "vampirehospital" ? CARD_DEFS.vampiremosquito : CARD_DEFS.mosquito;
       spawnUnit(team, def, building.x + rand(-18, 18), building.y + rand(-18, 18), { hp: def.vampireMosquito ? def.hp : 300 });
       const unit = G.units[G.units.length - 1];
-      if (!def.vampireMosquito) {
-        unit.homeBuilding = building;
-        unit.oneShot = true;
-      }
+      unit.homeBuilding = building;
+      if (!def.vampireMosquito) unit.oneShot = true;
     }
 
     function triggerEnergyCollectors(x, y) {
@@ -5595,13 +5665,13 @@
 
     // ---------- AI 出牌策略 ----------
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "gardenercat"];
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
-      elephantdoghouse: 94, animalgun: 96, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      superarcher: 88, airtank: 96, minerteam: 86, rocketcat: 91, superminis: 68, superflamedog: 98, superarrows: 100
+      elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
+      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster"];
 
@@ -5687,12 +5757,12 @@
     function aiPickGoal() {
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
       if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
-        const aggressive = ["superflamedog", "airtank", "rocketcat", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse"];
+        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse", "gardenercat"];
         const readyAggressive = aggressive.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "rocketcat", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "bombmaster", "legendarycat", "doctorstrange"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -5951,20 +6021,12 @@
             spawnIllusions(unit);
           }
         }
-        if (unit.kind === "superarcher") {
-          updateSuperArcher(unit, dt);
-          continue;
-        }
         if (unit.kind === "airtank") {
           updateAirTank(unit, dt);
           continue;
         }
         if (unit.kind === "minerteam") {
           updateMinerTeam(unit, dt);
-          continue;
-        }
-        if (unit.kind === "rocketcat") {
-          updateRocketCat(unit, dt);
           continue;
         }
         if (unit.kind === "superflamedog") {
@@ -5990,6 +6052,25 @@
         if (unit.doctorStrange) {
           updateDoctorStrange(unit, dt);
           continue;
+        }
+        if (unit.gardener) {
+          updateGardenerCat(unit, dt);
+          continue;
+        }
+        if (unit.plant) {
+          if (!unit.mature) {
+            unit.growTimer = (unit.growTimer || 0) + dt;
+            if (unit.growTimer >= unit.growTime) {
+              unit.mature = true;
+              addEffect("spawn", { x: unit.x, y: unit.y, r: (unit.r || 16) + 20, life: 0.55, maxLife: 0.55, team: unit.team });
+              addEffect("spellText", {
+                x: unit.x, y: unit.y - 34, text: "植物长成",
+                color: "#16a34a", life: 0.9, maxLife: 0.9
+              });
+            }
+            continue;
+          }
+          if (updateSpecialPlant(unit, dt)) continue;
         }
         if (unit.mosquito && !unit.vampireMosquito && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
           unit.mode = "retreat";
@@ -6185,6 +6266,122 @@
         caster.illusionsList.push(shadow);
       }
       addEffect("spawn", { x: caster.x, y: caster.y, r: 34, life: 0.45, maxLife: 0.45, team: caster.team });
+    }
+
+    const GARDEN_PLANT_IDS = ["plantvine", "plantspike", "plantchomper", "plantpea", "plantflame"];
+
+    // 园丁猫球：一路向前冲锋，途中按固定顺序种下 5 种植物
+    function updateGardenerCat(unit, dt) {
+      if (unit.burnUntil > G.time) {
+        unit.hp -= unit.burnDps * dt;
+        if (Math.random() < dt * 5) addEffect("ember", { x: unit.x + rand(-7, 7), y: unit.y + rand(-7, 7), life: 0.3, maxLife: 0.3 });
+        if (unit.hp <= 0) { unit.hp = 0; killUnit(unit); return; }
+      }
+      let tower = null, bestTower = Infinity;
+      for (const candidate of G.towers) {
+        if (candidate.team === unit.team || candidate.hp <= 0) continue;
+        const d = dist(unit, candidate);
+        if (d < bestTower) { bestTower = d; tower = candidate; }
+      }
+
+      // 园丁不会无视小兵：附近有敌方小兵就先停下来解决它，清完再继续冲锋
+      let enemy = null, enemyDist = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.flying || other.petrified || other.plant) continue;
+        const d = dist(unit, other);
+        if (d <= 280 && d < enemyDist) { enemyDist = d; enemy = other; }
+      }
+
+      if (enemy) {
+        const reachEnemy = unit.range + unit.r + (enemy.r || 0);
+        if (enemyDist > reachEnemy) {
+          const angle = Math.atan2(enemy.y - unit.y, enemy.x - unit.x);
+          unit.x += Math.cos(angle) * unit.speed * dt;
+          unit.y += Math.sin(angle) * unit.speed * dt;
+        } else {
+          unit.slashCd = (unit.slashCd || 0) - dt;
+          if (unit.slashCd <= 0) {
+            unit.slashCd = 1.2;
+            attackTarget(unit, enemy);
+          }
+        }
+      } else if (tower) {
+        const reachTower = unit.range + unit.r + (tower.r || 0);
+        if (bestTower > reachTower) {
+          const angle = Math.atan2(tower.y - unit.y, tower.x - unit.x);
+          unit.x += Math.cos(angle) * unit.speed * dt;
+          unit.y += Math.sin(angle) * unit.speed * dt;
+        } else {
+          unit.towerCd = (unit.towerCd || 0) - dt;
+          if (unit.towerCd <= 0) {
+            unit.towerCd = unit.interval;
+            attackTarget(unit, tower);
+          }
+        }
+      } else {
+        return;
+      }
+      unit.x = clamp(unit.x, 44, W - 44);
+      unit.y = clamp(unit.y, 44, H - 44);
+
+      // 沿途播种：每个园丁最多 5 株，按顺序轮换植物类型
+      unit.plantCd = (unit.plantCd || 0) - dt;
+      if (unit.plantCd <= 0 && unit.plantsPlaced < (unit.maxPlants || CARD_DEFS.gardenercat.maxPlants)) {
+        unit.plantCd += unit.plantInterval || CARD_DEFS.gardenercat.plantInterval;
+        const id = GARDEN_PLANT_IDS[(unit.plantCycle + unit.plantsPlaced) % GARDEN_PLANT_IDS.length];
+        const backY = unit.team === 0 ? 30 : -30;
+        const planted = spawnPlant(unit.team, id,
+          clamp(unit.x + rand(-26, 26), 40, W - 40),
+          clamp(unit.y + backY + rand(-12, 12), 40, H - 40));
+        unit.plantsPlaced += 1;
+        addEffect("spawn", { x: planted.x, y: planted.y, r: 26, life: 0.45, maxLife: 0.45, team: unit.team });
+        addEffect("spellText", {
+          x: planted.x, y: planted.y - 26, text: `种下 ${CARD_DEFS[id].name}`,
+          color: "#16a34a", life: 0.8, maxLife: 0.8
+        });
+      }
+    }
+
+    function spawnPlant(team, id, x, y) {
+      const def = CARD_DEFS[id];
+      spawnUnit(team, def, x, y, { unclamped: true, cardId: id });
+      const plant = G.units[G.units.length - 1];
+      plant.plantTeamColor = team;
+      return plant;
+    }
+
+    // 缠绕藤蔓和地刺草是范围植物，其余植物走普通索敌攻击
+    function updateSpecialPlant(unit, dt) {
+      if (unit.plantType !== "vine" && unit.plantType !== "spike") return false;
+      if (unit.burnUntil > G.time) {
+        unit.hp -= unit.burnDps * dt;
+        if (Math.random() < dt * 5) addEffect("ember", { x: unit.x + rand(-7, 7), y: unit.y + rand(-7, 7), life: 0.3, maxLife: 0.3 });
+        if (unit.hp <= 0) { unit.hp = 0; killUnit(unit); return true; }
+      }
+      unit.cd -= dt;
+      if (unit.cd > 0) return true;
+      unit.cd = unit.interval;
+      let hitCount = 0;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.flying || other.petrified || other.plant) continue;
+        const d = dist(unit, other);
+        if (d > unit.range + (other.r || 0)) continue;
+        hitCount += 1;
+        if (unit.plantType === "vine") {
+          damage(other, unit.damage);
+          other.slowUntil = Math.max(other.slowUntil || 0, G.time + 1.0);
+          other.slowFactor = Math.min(other.slowFactor || 1, 0.3);
+        } else {
+          damage(other, unit.damage);
+        }
+      }
+      if (hitCount > 0) {
+        addEffect("burst", {
+          x: unit.x, y: unit.y, r: unit.range * 0.8,
+          life: 0.25, maxLife: 0.25, team: unit.team
+        });
+      }
+      return true;
     }
 
     // 炸弹大师猫球：手雷包 / 地雷阵 / 炸弹雨 / 冰桶弹，四种投掷循环
@@ -6438,32 +6635,6 @@
       return true;
     }
 
-    function updateSuperArcher(unit, dt) {
-      unit.superVolleyCd -= dt;
-      if (unit.superVolleyCd > 0) return;
-      unit.superVolleyCd = rand(2.5, 4.5);
-      const enemies = G.units.filter(other => !other.dead && other.team !== unit.team);
-      let target = enemies.sort((a, b) => dist(unit, a) - dist(unit, b))[0];
-      if (!target) {
-        target = G.towers.filter(tower => tower.team !== unit.team && tower.hp > 0)
-          .sort((a, b) => dist(unit, a) - dist(unit, b))[0];
-      }
-      if (!target) return;
-      const nearby = enemies.filter(other => dist(other, target) <= 150);
-      const radius = nearby.length >= 3 ? 150 : 75;
-      const damageAmount = nearby.length >= 3 ? 240 : 320;
-      enemies.forEach(other => {
-        if (dist(other, target) <= radius + other.r) damage(other, damageAmount);
-      });
-      G.towers.forEach(tower => {
-        if (tower.team !== unit.team && tower.hp > 0 && dist(tower, target) <= radius + tower.r) damage(tower, arrowTowerDamage(damageAmount));
-      });
-      G.buildings.forEach(building => {
-        if (building.team !== unit.team && building.hp > 0 && dist(building, target) <= radius + building.r) damage(building, damageAmount);
-      });
-      addEffect("arrows", { x: target.x, y: target.y, r: radius, life: 0.85, maxLife: 0.85, team: unit.team });
-    }
-
     function updateAirTank(unit, dt) {
       if (!Number.isFinite(unit.dropCd)) unit.dropCd = 0.8;
       if (!Number.isFinite(unit.drops)) unit.drops = 0;
@@ -6526,42 +6697,6 @@
       addEffect("spawn", { x: unit.x, y: unit.y, r: 55, life: 0.6, maxLife: 0.6, team: unit.team });
       unit.dead = true;
       killUnit(unit);
-    }
-
-    function updateRocketCat(unit, dt) {
-      unit.rocketCd -= dt;
-      if (unit.rocketCd > 0) return;
-      unit.rocketCd = rand(3.2, 5.5);
-      const enemyTeam = 1 - unit.team;
-      let target = null, best = Infinity;
-      G.units.concat(G.towers).concat(G.buildings).forEach(other => {
-        if (other.dead || other.team === unit.team || other.hp <= 0) return;
-        const d = dist(unit, other);
-        if (d < best) { best = d; target = other; }
-      });
-      if (!target) return;
-      const types = ["arrows", "bombdogs", "grenades", "ice"];
-      const type = types[Math.floor(Math.random() * types.length)];
-      if (type === "arrows") {
-        G.units.forEach(other => {
-          if (!other.dead && other.team !== unit.team && dist(other, target) <= 130) damage(other, 260);
-        });
-        addEffect("arrows", { x: target.x, y: target.y, r: 130, life: 0.8, maxLife: 0.8, team: unit.team });
-      } else if (type === "bombdogs") {
-        for (let i = 0; i < 3; i++) {
-          spawnUnit(unit.team, CARD_DEFS.bombdog, target.x + rand(-35, 35), target.y + rand(-35, 35), { unclamped: true });
-        }
-      } else if (type === "grenades") {
-        for (let i = 0; i < 2; i++) {
-          G.projectiles.push({ type: "grenade", team: unit.team, x: unit.x, y: unit.y,
-            tx: target.x + rand(-45, 45), ty: target.y + rand(-45, 45), t: 0, duration: 0.5,
-            damage: 300, radius: 52, dead: false });
-        }
-      } else {
-        G.projectiles.push({ type: "ice", team: unit.team, x: unit.x, y: unit.y,
-          target, lx: target.x, ly: target.y, damage: 260, speed: 420, radius: 0, dead: false });
-      }
-      addEffect("shot", { x1: unit.x, y1: unit.y, x2: target.x, y2: target.y, team: unit.team, life: 0.22, maxLife: 0.22 });
     }
 
     function updateSuperFlameDog(unit, dt) {
@@ -6861,7 +6996,7 @@
       const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
       const x = unit.x + Math.cos(direction) * 28;
       const y = unit.y + Math.sin(direction) * 28;
-      const creature = ["minis", "elephant", "flyingelephant", "tank", "grenadecat", "animalgun", "rocketcat", "bombdog"][Math.floor(Math.random() * 8)];
+      const creature = ["minis", "elephant", "flyingelephant", "tank", "grenadecat", "animalgun", "bombdog"][Math.floor(Math.random() * 7)];
       if (creature === "minis") {
         for (let i = 0; i < 25; i++) {
           const angle = i / 25 * Math.PI * 2;
@@ -6960,6 +7095,23 @@
           const a = list[i];
           const b = list[j];
           if (a.team !== b.team || a.flying || b.flying || a.petrified || b.petrified) continue;
+          if (a.plant || b.plant) {
+            if (a.plant && b.plant) continue;
+            const plant = a.plant ? a : b;
+            const other = a.plant ? b : a;
+            let dx = other.x - plant.x;
+            let dy = other.y - plant.y;
+            let distance = Math.hypot(dx, dy);
+            const minDistance = (plant.r + other.r) * 0.95;
+            if (distance === 0) { dx = rand(-1, 1); dy = rand(-1, 1); distance = 0.01; }
+            if (distance < minDistance) {
+              dx /= distance; dy /= distance;
+              const push = minDistance - distance;
+              other.x += dx * push;
+              other.y += dy * push;
+            }
+            continue;
+          }
           let dx = b.x - a.x;
           let dy = b.y - a.y;
           let distance = Math.hypot(dx, dy);
@@ -7679,6 +7831,18 @@
         ctx.font = "700 10px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(vampire ? "雨蚊学校" : "雨蚊医院", building.x, building.y + building.r + 20);
+        if (vampire && canDismissVampireHospital(building)) {
+          const clicks = Math.min(3, building.demolishClicks || 0);
+          ctx.fillStyle = "#ea580c";
+          ctx.font = "800 9px system-ui";
+          ctx.fillText(clicks > 0 ? `拆除中 ${clicks}/3` : "已耗尽 · 连点3次拆除", building.x, building.y + building.r + 34);
+          for (let i = 0; i < 3; i += 1) {
+            ctx.beginPath();
+            ctx.arc(building.x - 9 + i * 9, building.y + building.r + 43, 3, 0, Math.PI * 2);
+            ctx.fillStyle = i < clicks ? "#f97316" : "rgba(249,115,22,.25)";
+            ctx.fill();
+          }
+        }
         return;
       }
       if (building.kind === "legendarycat") {
@@ -7816,6 +7980,10 @@
         ctx.restore();
         return;
       }
+      if (unit.plant) {
+        drawPlant(unit);
+        return;
+      }
       ctx.save();
       if (unit.illusion) ctx.globalAlpha = 0.55;
       if (unit.slime) {
@@ -7889,6 +8057,40 @@
         ctx.fillStyle = TEAM_COLOR[unit.team];
         ctx.beginPath();
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (unit.gardener) {
+        const sway = Math.sin((G.time || 0) * 4.2 + unit.x * 0.05);
+        ctx.strokeStyle = "rgba(34,197,94,.78)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 背上的浇水壶
+        ctx.fillStyle = "#15803d";
+        roundRectPath(cx + size * 0.34, cy + size * 0.02, size * 0.26, size * 0.18, 4);
+        ctx.fill();
+        ctx.strokeStyle = "#14532d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.58, cy + size * 0.08);
+        ctx.lineTo(cx + size * 0.76, cy - size * 0.02 + sway * 1.5);
+        ctx.stroke();
+        // 头顶嫩芽
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.16, cy - size * 0.36);
+        ctx.quadraticCurveTo(cx - size * 0.3, cy - size * 0.52, cx - size * 0.2, cy - size * 0.68);
+        ctx.stroke();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath();
+        ctx.ellipse(cx - size * 0.28, cy - size * 0.62 + sway, size * 0.1, size * 0.055, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx - size * 0.08, cy - size * 0.7 + sway, size * 0.1, size * 0.055, 0.5, 0, Math.PI * 2);
         ctx.fill();
       }
       if (flying) {
@@ -8104,6 +8306,183 @@
       }
       ctx.restore();
       drawHpBar(cx, cy - size / 2 - 11, Math.max(28, size * 0.9), unit.hp / unit.maxHp);
+    }
+
+    function drawPlant(unit) {
+      const cx = unit.x;
+      const cy = unit.y;
+      const progress = unit.mature ? 1 : clamp((unit.growTimer || 0) / (unit.growTime || 2), 0, 1);
+      const sway = Math.sin((G.time || 0) * 2.6 + unit.x * 0.04) * 2.2;
+      const size = (unit.r * 2 + 12) * (0.58 + progress * 0.42);
+      const teamColor = TEAM_COLOR[unit.team];
+
+      ctx.save();
+      // 土壤阴影
+      ctx.fillStyle = "rgba(41,37,36,.18)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + size * 0.42, size * 0.5, size * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + size * 0.34, size * 0.36, size * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 队伍识别圈
+      ctx.strokeStyle = teamColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size / 2 + 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (!unit.mature) {
+        // 幼芽阶段：嫩芽 + 生长进度环
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + size * 0.3);
+        ctx.quadraticCurveTo(cx - 2, cy, cx + sway * 0.5, cy - size * 0.34);
+        ctx.stroke();
+        ctx.fillStyle = "#86efac";
+        ctx.beginPath();
+        ctx.ellipse(cx - size * 0.16, cy - size * 0.2, size * 0.16, size * 0.08, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx + size * 0.14, cy - size * 0.03 + sway, size * 0.15, size * 0.075, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 7, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+        ctx.stroke();
+      } else if (unit.plantType === "vine") {
+        ctx.strokeStyle = "#15803d";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        for (let i = -1; i <= 1; i += 1) {
+          ctx.beginPath();
+          ctx.moveTo(cx + i * 5, cy + size * 0.3);
+          ctx.bezierCurveTo(cx + i * 15 + sway, cy, cx + i * 20 - sway, cy - size * 0.18, cx + i * 12 + sway, cy - size * 0.42);
+          ctx.stroke();
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath();
+          ctx.ellipse(cx + i * 17 + sway, cy - size * 0.16, size * 0.15, size * 0.075, i * 0.7 - 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#a3e635";
+        for (let i = 0; i < 3; i += 1) {
+          ctx.beginPath();
+          ctx.arc(cx - 8 + i * 8, cy - size * 0.45 + (i % 2) * 4, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (unit.plantType === "spike") {
+        ctx.fillStyle = "#4d7c0f";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + size * 0.22, size * 0.42, size * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#a3a3a3";
+        ctx.strokeStyle = "#525252";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 7; i += 1) {
+          const a = i / 7 * Math.PI * 2;
+          const px = cx + Math.cos(a) * size * 0.3;
+          const py = cy + size * 0.24 + Math.sin(a) * size * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(px - 4, py + 4);
+          ctx.lineTo(px, py - size * 0.24);
+          ctx.lineTo(px + 4, py + 4);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+      } else if (unit.plantType === "chomper") {
+        ctx.fillStyle = "#166534";
+        ctx.fillRect(cx - 3, cy + size * 0.1, 6, size * 0.25);
+        ctx.fillStyle = "#7e22ce";
+        ctx.strokeStyle = "#4c1d95";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx + sway * 0.2, cy - size * 0.05, size * 0.34, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // 大嘴
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.05, cy - size * 0.08);
+        ctx.quadraticCurveTo(cx + size * 0.4, cy + size * 0.02, cx + size * 0.1, cy + size * 0.22);
+        ctx.quadraticCurveTo(cx - size * 0.02, cy + size * 0.05, cx + size * 0.05, cy - size * 0.08);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 4; i += 1) {
+          ctx.beginPath();
+          ctx.moveTo(cx + size * (0.08 + i * 0.07), cy + size * 0.01);
+          ctx.lineTo(cx + size * (0.11 + i * 0.07), cy - size * 0.06);
+          ctx.lineTo(cx + size * (0.14 + i * 0.07), cy + size * 0.01);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#f0abfc";
+        ctx.beginPath();
+        ctx.arc(cx - size * 0.12, cy - size * 0.18, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (unit.plantType === "pea") {
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(cx - 3, cy + size * 0.05, 6, size * 0.32);
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.ellipse(cx - size * 0.18, cy + size * 0.12, size * 0.18, size * 0.08, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4ade80";
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx + sway * 0.25, cy - size * 0.12, size * 0.28, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#14532d";
+        ctx.beginPath();
+        ctx.arc(cx + size * 0.28, cy - size * 0.1, size * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#bbf7d0";
+        ctx.beginPath();
+        ctx.arc(cx + size * 0.28, cy - size * 0.1, size * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 火焰花
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(cx - 3, cy + size * 0.06, 6, size * 0.3);
+        for (let i = 0; i < 7; i += 1) {
+          const a = i / 7 * Math.PI * 2;
+          ctx.fillStyle = i % 2 ? "#fb923c" : "#ef4444";
+          ctx.beginPath();
+          ctx.ellipse(cx + Math.cos(a) * size * 0.2, cy - size * 0.1 + Math.sin(a) * size * 0.2,
+            size * 0.15, size * 0.09, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(cx, cy - size * 0.1, size * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7ed";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - size * 0.42);
+        ctx.quadraticCurveTo(cx + size * 0.12, cy - size * 0.2, cx, cy - size * 0.08);
+        ctx.quadraticCurveTo(cx - size * 0.12, cy - size * 0.2, cx, cy - size * 0.42);
+        ctx.fill();
+      }
+
+      if (unit.hitFlash > 0) {
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      drawHpBar(cx, cy - size / 2 - 12, Math.max(28, size * 0.9), unit.hp / unit.maxHp);
+      if (unit.mature) {
+        ctx.fillStyle = "#166534";
+        ctx.font = "700 9px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(CARD_DEFS[unit.cardId] ? CARD_DEFS[unit.cardId].name : "植物", cx, cy + size * 0.55);
+      }
     }
 
     function drawMageBadge(cx, cy, size, color, symbol) {
@@ -8691,7 +9070,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "15 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -8731,6 +9110,7 @@
     });
     canvas.addEventListener("click", event => {
       const point = toField(event);
+      if (tryDismissVampireHospital(point.x, point.y)) return;
       tryDeploy(point.x, point.y);
     });
     canvas.addEventListener("contextmenu", event => {
@@ -9028,7 +9408,11 @@
 
       if (!net.matched || data.from !== net.opponent) return;
 
-      if (data.type === "deploy") {
+      if (data.type === "demolish-vampire-school") {
+        if (net.role !== "host" || !G || !G.running) return;
+        if (typeof data.x !== "number" || typeof data.y !== "number") return;
+        tryDismissVampireHospital(data.x, data.y, 1, true);
+      } else if (data.type === "deploy") {
         if (net.role !== "host" || !G || !G.running) return;
         const def = CARD_DEFS[data.id];
         if (!def || typeof data.x !== "number" || typeof data.y !== "number") return;
