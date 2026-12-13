@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猫球小站 · 站长后台</title>
+<style>
+#catballAccountRoot .cb-account-launcher{display:none!important}
+:root{--bg:#f1f5f9;--panel:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#2563eb;--blue-soft:#eff6ff;--red:#dc2626;--green:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar-inner{max-width:1400px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:19px;letter-spacing:.5px}
+.brand span{color:var(--blue)}
+.badge{font-size:12px;background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:3px 8px;border-radius:999px;font-weight:700}
+.spacer{flex:1}
+.who{font-size:13px;color:var(--muted)}
+.container{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
+.gate{max-width:560px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:34px;text-align:center;box-shadow:0 12px 40px rgba(15,23,42,.07)}
+.gate h1{font-size:24px;margin-bottom:10px}
+.gate p{color:var(--muted);line-height:1.7;margin-bottom:18px}
+.gate button{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:11px 20px;font-weight:700}
+.gate .err{color:var(--red);font-size:14px;margin-top:12px}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,.8fr);gap:20px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,.04);overflow:hidden}
+.card-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-head h2{font-size:17px}
+.card-body{padding:16px 18px}
+.stat{font-size:13px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfdff}
+.search{flex:1;min-width:180px;border:1px solid var(--line);border-radius:9px;padding:9px 12px;outline:none;background:#fff}
+.search:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.25)}
+.mini-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;font-size:13px;color:#334155}
+.mini-btn:hover{background:#f8fafc}
+.table-wrap{max-height:58vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#f8fafc;z-index:2;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);color:#475569;font-weight:700;white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tbody tr:hover{background:#f8fbff}
+.email{font-weight:650;word-break:break-all}
+.pet{color:var(--muted);font-size:12px;margin-top:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mobile-meta{display:none;font-size:12px;color:#64748b;margin-top:3px;line-height:1.5}
+.admin-tag{display:inline-block;font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+.empty{text-align:center;color:var(--muted);padding:36px 10px}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);gap:10px;flex-wrap:wrap}
+.compose textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;resize:vertical;background:#fff;line-height:1.6}
+.compose textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.25)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#334155}
+.subject{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+.subject:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.25)}
+.md-editor{min-height:220px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px}
+.preview{margin-top:10px;border:1px dashed #cbd5e1;border-radius:10px;padding:14px 16px;background:#fbfdff;font-size:14px;line-height:1.7;min-height:90px;overflow:auto}
+.preview h1,.preview h2,.preview h3{margin:8px 0}
+.preview p{margin:0 0 10px}
+.preview ul,.preview ol{padding-left:22px;margin:0 0 10px}
+.preview code{background:#eef2f7;padding:2px 5px;border-radius:4px;font-size:12px}
+.preview pre{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:12px;overflow:auto}
+.preview blockquote{border-left:4px solid #bfdbfe;background:#f8fafc;padding:8px 12px;color:#475569;margin:0 0 10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{border:none;border-radius:10px;padding:11px 15px;font-weight:750;background:#e2e8f0;color:#0f172a}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.danger{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.status{margin-top:12px;font-size:13px;line-height:1.6;color:#475569;white-space:pre-wrap}
+.status.ok{color:var(--green)}
+.status.bad{color:var(--red)}
+.select-all{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.row-check{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.login-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.small-link{font-size:12px;color:var(--muted);text-decoration:none}
+.small-link:hover{color:var(--blue)}
+@media(max-width:600px){
+  .brand{font-size:16px;white-space:nowrap}
+  .badge{display:none}
+  .who{font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  thead th:nth-child(3),thead th:nth-child(4),thead th:nth-child(5),thead th:nth-child(6),tbody td:nth-child(3),tbody td:nth-child(4),tbody td:nth-child(5),tbody td:nth-child(6){display:none}
+  .mobile-meta{display:block}
+  .email{font-size:13px}
+}
+@media(max-width:980px){.main{grid-template-columns:1fr}.table-wrap{max-height:46vh}.container{padding:16px 12px 50px}.topbar-inner{padding:12px 14px}}
+</style>
+<link rel="stylesheet" href="css/account.css">
+<script src="js/account.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">猫球小站 <span>· 站长后台</span></div>
+    <span class="badge">ADMIN</span>
+    <div class="spacer"></div>
+    <div class="login-box">
+      <span class="who" id="who">未登录</span>
+      <a class="small-link" href="./index.html">返回主页</a>
+    </div>
+  </div>
+</header>
+
+<div id="gate" class="gate">
+  <h1>需要站长账号</h1>
+  <p id="gateText">请先登录被列为站长的邮箱账号，验证通过后才能查看用户列表和发送邮件。</p>
+  <button id="loginBtn" type="button">登录站长账号</button>
+  <div class="err" id="gateErr"></div>
+</div>
+
+<main id="main" class="container" hidden>
+  <div class="main">
+    <section class="card">
+      <div class="card-head">
+        <h2>用户列表</h2>
+        <span class="stat" id="stat">加载中…</span>
+        <div class="spacer"></div>
+        <button class="mini-btn" id="copyEmails" type="button">复制全部邮箱</button>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="search" type="search" placeholder="搜索邮箱或猫球昵称…">
+        <button class="mini-btn" id="reloadBtn" type="button">刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:38px"><input class="select-all" id="selectAll" type="checkbox" title="全选当前筛选"></th>
+              <th>账号</th>
+              <th>积分</th>
+              <th>猫粮</th>
+              <th>装扮</th>
+              <th>最近同步</th>
+            </tr>
+          </thead>
+          <tbody id="userRows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>没有匹配的用户</div>
+      </div>
+      <div class="foot">
+        <span id="selectedInfo">已选 0 人</span>
+        <span>共 <b id="totalCount">0</b> 个账号</span>
+      </div>
+    </section>
+
+    <section class="card compose">
+      <div class="card-head">
+        <h2>发送邮件</h2>
+        <span class="stat">支持 Markdown</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label for="subject">邮件标题</label>
+          <input class="subject" id="subject" maxlength="120" placeholder="喵！猫球来信！" value="喵！猫球来信！">
+        </div>
+        <div class="field">
+          <label for="markdown">正文（Markdown）</label>
+          <textarea class="md-editor" id="markdown" placeholder="支持标题、粗体、列表、引用、链接、代码块&#10;&#10;例如：&#10;## 本月活动&#10;本周末积分翻倍，记得来玩喵~"></textarea>
+          <div class="hint"># 标题、**粗体**、*斜体*、`代码`、- 列表、&gt; 引用、[文字](链接)、```代码块```</div>
+        </div>
+        <div class="field">
+          <label>预览（近似效果）</label>
+          <div class="preview" id="preview"><span style="color:#94a3b8">输入正文后这里会显示预览</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="sendSelected" type="button" disabled>发送给选中用户</button>
+          <button class="btn danger" id="sendAll" type="button">发送给全部用户</button>
+        </div>
+        <div class="status" id="sendStatus"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/admin-console";
+const SESSION_KEY = "catball_account_session_v1";
+const PAGE_SIZE = 30;
+
+let users = [];
+let selected = new Set();
+let authorizedEmail = "";
+let loading = false;
+let sending = false;
+
+const $ = (id) => document.getElementById(id);
+
+function token() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    return raw && typeof raw.token === "string" ? raw.token : "";
+  } catch {
+    return "";
+  }
+}
+
+async function api(type, payload = {}) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type, token: token(), ...payload })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(data.msg || data.message || `请求失败（${res.status}）`);
+    error.status = res.status;
+    error.code = data.code;
+    throw error;
+  }
+  return data;
+}
+
+function showGate(message, isError = false) {
+  $("main").hidden = true;
+  $("gate").hidden = false;
+  $("gateText").textContent = message || "请先登录站长账号。";
+  $("gateErr").textContent = isError ? message : "";
+}
+
+function showMain(email) {
+  authorizedEmail = email;
+  $("gate").hidden = true;
+  $("main").hidden = false;
+  $("who").textContent = email;
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function miniMarkdown(md) {
+  let text = esc(md);
+  const blocks = [];
+  text = text.replace(/```([^\n]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    blocks.push(`<pre><code>${code.replace(/\n$/, "")}</code></pre>`);
+    return `\u0000BLOCK${blocks.length - 1}\u0000`;
+  });
+  text = text
+    .replace(/^###\s+(.+)$/gm, "<h3>$1</h3>")
+    .replace(/^##\s+(.+)$/gm, "<h2>$1</h2>")
+    .replace(/^#\s+(.+)$/gm, "<h1>$1</h1>")
+    .replace(/^&gt;\s?(.+)$/gm, "<blockquote>$1</blockquote>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/__(.+?)__/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // 简单列表：连续的 - / * 行合并为 ul，数字行合并为 ol
+  text = text.replace(/(?:^|(?<=\n))((?:[-*]\s+.+\n?)+)/g, (m) => {
+    const items = m.trim().split("\n").map(line => line.replace(/^[-*]\s+/, "").trim()).filter(Boolean);
+    return `<ul>${items.map(item => `<li>${item}</li>`).join("")}</ul>`;
+  });
+  text = text.replace(/(?:^|(?<=\n))((?:\d+\.\s+.+\n?)+)/g, (m) => {
+    const items = m.trim().split("\n").map(line => line.replace(/^\d+\.\s+/, "").trim()).filter(Boolean);
+    return `<ol>${items.map(item => `<li>${item}</li>`).join("")}</ol>`;
+  });
+  const parts = text.split(/\n{2,}/).map(part => {
+    if (/^\s*<(h[1-3]|ul|ol|blockquote|pre)/.test(part)) return part;
+    if (/^\u0000BLOCK\d+\u0000$/.test(part.trim())) return part.trim();
+    return `<p>${part.replace(/\n/g, "<br>")}</p>`;
+  });
+  text = parts.join("");
+  text = text.replace(/\u0000BLOCK(\d+)\u0000/g, (_, i) => blocks[Number(i)] || "");
+  return text;
+}
+
+function renderPreview() {
+  const md = $("markdown").value.trim();
+  $("preview").innerHTML = md ? miniMarkdown(md) : '<span style="color:#94a3b8">输入正文后这里会显示预览</span>';
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function filteredUsers() {
+  const q = $("search").value.trim().toLowerCase();
+  if (!q) return users;
+  return users.filter(user =>
+    user.email.toLowerCase().includes(q) ||
+    (user.petName || "").toLowerCase().includes(q)
+  );
+}
+
+function renderTable() {
+  const list = filteredUsers();
+  $("totalCount").textContent = users.length;
+  $("stat").textContent = list.length === users.length
+    ? `${users.length} 个账号`
+    : `筛选出 ${list.length} / ${users.length} 个账号`;
+  $("empty").hidden = list.length > 0;
+
+  if (!list.length) {
+    $("userRows").innerHTML = "";
+    updateSelection();
+    return;
+  }
+
+  $("userRows").innerHTML = list.map(user => `
+    <tr data-email="${esc(user.email)}">
+      <td><input class="row-check" type="checkbox" data-email="${esc(user.email)}" ${selected.has(user.email) ? "checked" : ""} aria-label="选择 ${esc(user.email)}"></td>
+      <td>
+        <div class="email">${esc(user.email)}${user.admin ? '<span class="admin-tag">站长</span>' : ""}</div>
+        <div class="pet">${esc(user.petName || "尚未建立存档")}</div>
+        <div class="mobile-meta">积分 ${Number(user.points || 0).toLocaleString("zh-CN")} · 猫粮 ${Number(user.food || 0).toLocaleString("zh-CN")} · 装扮 ${Number(user.inventoryCount || 0)} · ${esc(formatDate(user.updatedAt))}</div>
+      </td>
+      <td class="num">${Number(user.points || 0).toLocaleString("zh-CN")}</td>
+      <td class="num">${Number(user.food || 0).toLocaleString("zh-CN")}</td>
+      <td class="num">${Number(user.inventoryCount || 0)}</td>
+      <td class="num">${esc(formatDate(user.updatedAt))}</td>
+    </tr>
+  `).join("");
+
+  const listEmails = list.map(user => user.email);
+  const allChecked = listEmails.length > 0 && listEmails.every(email => selected.has(email));
+  $("selectAll").checked = allChecked;
+  $("selectAll").indeterminate = !allChecked && listEmails.some(email => selected.has(email));
+  updateSelection();
+}
+
+function updateSelection() {
+  $("selectedInfo").textContent = `已选 ${selected.size} 人`;
+  $("sendSelected").disabled = selected.size === 0 || sending;
+}
+
+async function loadUsers() {
+  if (loading) return;
+  loading = true;
+  $("stat").textContent = "加载中…";
+  try {
+    const data = await api("admin-users");
+    users = Array.isArray(data.users) ? data.users : [];
+    // 清理已不存在的选择
+    const current = new Set(users.map(user => user.email));
+    for (const email of Array.from(selected)) if (!current.has(email)) selected.delete(email);
+    showMain(authorizedEmail || (window.CatballAccount && window.CatballAccount.getUser()?.email) || "站长");
+    renderTable();
+  } catch (error) {
+    if (error.status === 401) {
+      showGate("登录已过期，请重新登录站长账号。", true);
+    } else if (error.status === 403) {
+      showGate("当前账号不是站长账号，不能使用后台。", true);
+    } else {
+      $("stat").textContent = "加载失败";
+      showGate(error.message || "加载用户列表失败", true);
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+async function init() {
+  await window.CatballAccount.ready;
+  const user = window.CatballAccount.getUser();
+  $("who").textContent = user?.email || "未登录";
+  if (!token()) {
+    showGate("请先登录站长邮箱账号，再打开这个页面。");
+    return;
+  }
+  showMain(user?.email || "站长");
+  await loadUsers();
+}
+
+$("loginBtn").onclick = async () => {
+  try {
+    await window.CatballAccount.ensureLogin("登录站长账号后即可管理用户与发送邮件。");
+    await init();
+  } catch (error) {
+    $("gateErr").textContent = error?.message || "登录失败";
+  }
+};
+
+$("reloadBtn").onclick = () => loadUsers();
+$("search").oninput = renderTable;
+
+$("selectAll").onchange = (event) => {
+  const list = filteredUsers();
+  if (event.target.checked) list.forEach(user => selected.add(user.email));
+  else list.forEach(user => selected.delete(user.email));
+  renderTable();
+};
+
+$("userRows").addEventListener("change", (event) => {
+  const checkbox = event.target.closest(".row-check");
+  if (!checkbox) return;
+  if (checkbox.checked) selected.add(checkbox.dataset.email);
+  else selected.delete(checkbox.dataset.email);
+  renderTable();
+});
+
+$("copyEmails").onclick = async () => {
+  const emails = users.map(user => user.email).join("\n");
+  try {
+    await navigator.clipboard.writeText(emails);
+    $("copyEmails").textContent = "已复制";
+    setTimeout(() => { $("copyEmails").textContent = "复制全部邮箱"; }, 1600);
+  } catch {
+    alert("复制失败，请手动选择表格中的邮箱");
+  }
+};
+
+$("markdown").oninput = renderPreview;
+
+function chunk(list, size) {
+  const chunks = [];
+  for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+  return chunks;
+}
+
+async function sendTo(emails, label) {
+  if (sending) return;
+  const subject = $("subject").value.trim();
+  const markdown = $("markdown").value.trim();
+  if (!subject) return alert("请填写邮件标题");
+  if (!markdown) return alert("请填写邮件正文");
+  if (!emails.length) return alert("没有收件人");
+  if (!confirm(`确定给${label} ${emails.length} 人发送邮件吗？\n标题：${subject}`)) return;
+
+  sending = true;
+  $("sendSelected").disabled = true;
+  $("sendAll").disabled = true;
+  const total = emails.length;
+  let done = 0, success = 0, failed = [];
+  const status = $("sendStatus");
+  status.className = "status";
+  status.textContent = `开始发送，共 ${total} 人…`;
+
+  try {
+    for (const batch of chunk(emails, PAGE_SIZE)) {
+      const data = await api("admin-send-mail", {
+        recipients: batch,
+        subject,
+        markdown
+      });
+      success += Number(data.successCount || 0);
+      if (Array.isArray(data.failed)) failed.push(...data.failed);
+      done += batch.length;
+      status.textContent = `发送中 ${done}/${total} · 成功 ${success} · 失败 ${failed.length}`;
+    }
+    status.className = failed.length ? "status bad" : "status ok";
+    status.textContent = failed.length
+      ? `发送完成：成功 ${success} 人，失败 ${failed.length} 人。\n失败邮箱：${failed.map(item => item.email).join("、")}`
+      : `发送完成：成功 ${success} 人。`;
+  } catch (error) {
+    status.className = "status bad";
+    status.textContent = `发送中断：${error.message}\n已成功 ${success} 人，已处理 ${done}/${total} 人。`;
+  } finally {
+    sending = false;
+    $("sendAll").disabled = false;
+    updateSelection();
+  }
+}
+
+$("sendSelected").onclick = () => sendTo(Array.from(selected), "选中用户");
+$("sendAll").onclick = () => sendTo(users.map(user => user.email), "全部用户");
+
+window.addEventListener("catball:account-state", () => {
+  const user = window.CatballAccount.getUser();
+  $("who").textContent = user?.email || "未登录";
+});
+
+init();
+</script>
+</body>
+</html>
