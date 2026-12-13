@@ -1790,14 +1790,16 @@
 
   // 调用独立的 redeem 函数：新版服务端会直接入账并回传 state，旧版只回传 points
   async function redeemOnServer(code, requestId) {
+    // 游客兑换不要求账号：用本地游客标识作为记录邮箱，不传 requestId，
+    // 后端只核销礼品码并返回积分，积分直接加到本机。
+    const payload = { code };
+    if (session && session.email) payload.email = session.email;
+    else payload.email = "guest@local";
+    if (requestId) payload.requestId = requestId;
     const res = await fetch(REDEEM_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        code,
-        email: session ? session.email : "",
-        requestId: requestId || makeRequestId()
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
     return data && typeof data === "object" ? data : {};
@@ -1822,20 +1824,38 @@
     markDirty();
   }
 
+  function dropPendingGift(code) {
+    const list = readPendingGifts();
+    const remain = list.filter(item => item.code !== code);
+    if (remain.length !== list.length) {
+      writePendingGifts(remain);
+      emit("pending-gift-queued");
+    }
+  }
+
   async function redeem(code) {
     const normalized = String(code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,64}$/.test(normalized)) return { ok: false, msg: "礼品码格式无效" };
-    // 未登录也能兑换：先存在本机，登录后自动同步入账
-    if (!session) {
-      const added = queueGift(normalized);
-      return {
-        ok: true,
-        queued: true,
-        msg: added ? "礼品码已保存到本机，登录后会自动同步到账号" : "这个礼品码已在待同步列表，登录后会自动入账",
-        pending: getPendingGiftCount()
-      };
-    }
     await ready;
+    // 未登录也能直接兑换：不要求账号，服务端核销后把积分加进本机存档
+    if (!session) {
+      try {
+        const data = await redeemOnServer(normalized);
+        if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
+        const points = Number(data.points) || 0;
+        if (points > 0) creditPoints(points);
+        dropPendingGift(normalized);
+        return {
+          ok: true,
+          anonymous: true,
+          msg: data.message || `兑换成功，获得 ${points} 积分（已加到本机）`,
+          points
+        };
+      } catch (error) {
+        console.error("游客礼品码兑换失败", error);
+        return { ok: false, msg: networkMessage(error) };
+      }
+    }
     // 云存档没就绪时先不要核销礼品码，否则服务端已烧码、本地却无法入账
     if (!hydrated) {
       try {
@@ -1928,3 +1948,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
+//（注：内容由AI生成）
