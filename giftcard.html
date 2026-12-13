@@ -6,6 +6,8 @@
 <title>礼品码兑换</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui}
+/* 礼品码兑换页不需要账号入口，避免用户误以为要先登录 */
+#catballAccountRoot .cb-account-launcher{display:none!important}
 body{background:#111;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .box{width:100%;max-width:400px;background:#222;padding:30px;border-radius:16px}
 h2{text-align:center;margin-bottom:24px}
@@ -36,7 +38,9 @@ function renderPending(){
   const count = window.CatballAccount && window.CatballAccount.getPendingGiftCount
     ? window.CatballAccount.getPendingGiftCount()
     : 0;
-  pending.innerText = count ? `本机有 ${count} 个礼品码待同步，登录后会自动入账` : "";
+  pending.innerText = count
+    ? `本机有 ${count} 个旧礼品码待同步，登录后会自动入账`
+    : "无需登录，兑换成功后积分直接加到本机存档";
 }
 window.addEventListener("catball:account-state", renderPending);
 renderPending();
