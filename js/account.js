@@ -1790,12 +1790,14 @@
 
   // 调用独立的 redeem 函数：新版服务端会直接入账并回传 state，旧版只回传 points
   async function redeemOnServer(code, requestId) {
-    // 游客兑换不要求账号：用本地游客标识作为记录邮箱，不传 requestId，
-    // 后端只核销礼品码并返回积分，积分直接加到本机。
-    const payload = { code };
+    // 游客兑换也需要带本机标识，服务端按“码 + 设备”限制每个游客只能兑换一次；
+    // 登录用户按“码 + 邮箱”限制，并直接由服务端入账。
+    const payload = { code, requestId: requestId || makeRequestId() };
     if (session && session.email) payload.email = session.email;
-    else payload.email = "guest@local";
-    if (requestId) payload.requestId = requestId;
+    else {
+      payload.email = "guest@local";
+      payload.guestId = getDeviceId();
+    }
     const res = await fetch(REDEEM_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1842,7 +1844,7 @@
       try {
         const data = await redeemOnServer(normalized);
         if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
-        const points = Number(data.points) || 0;
+        const points = Number(data.awarded ?? data.points) || 0;
         if (points > 0) creditPoints(points);
         dropPendingGift(normalized);
         return {
@@ -1870,7 +1872,7 @@
     try {
       const data = await redeemOnServer(normalized, makeRequestId());
       if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
-      const points = Number(data.points) || 0;
+      const points = Number(data.awarded ?? data.points) || 0;
       if (applyRedeemResult(data)) {
         return { ok: true, msg: data.message || `兑换成功，获得 ${points} 积分`, points };
       }
@@ -1948,4 +1950,3 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
-//（注：内容由AI生成）
