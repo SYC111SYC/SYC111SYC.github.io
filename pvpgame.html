@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -500,18 +500,38 @@
             });
           });
           entry.joinedPromise = new Promise((resolve, reject) => {
+            let settled = false;
+            const fail = message => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(joinTimer);
+              entry.error = new Error(message);
+              reject(entry.error);
+            };
+            // Supabase Realtime 在弱网下会先报 TIMED_OUT / CHANNEL_ERROR，再自动重连。
+            // 这里不立刻判死，给自动重连留出 20 秒窗口，只有始终进不去才提示订阅失败。
+            const joinTimer = setTimeout(() => {
+              fail("Supabase Realtime 订阅失败：20 秒内未能进入 SUBSCRIBED"
+                + (entry.error && entry.error.message ? "（" + entry.error.message + "）" : ""));
+            }, 20000);
             ref.subscribe(async (status, error) => {
+              if (settled) return;
               if (status === "SUBSCRIBED") {
+                settled = true;
+                clearTimeout(joinTimer);
                 entry.joined = true;
+                entry.error = null;
                 if (wantPresence) {
                   try { await ref.track(bus.meta || {}); } catch (trackError) { console.warn("Supabase presence 上报失败：", trackError); }
                 }
                 const queued = entry.outbox.splice(0, entry.outbox.length);
                 queued.forEach(task => task());
                 resolve();
-              } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+              } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
                 entry.error = new Error("Supabase Realtime 订阅失败：" + status + (error && error.message ? "（" + error.message + "）" : ""));
-                reject(entry.error);
+                console.warn("Supabase Realtime 订阅暂时失败，等待自动重连：", status, error || "");
+              } else if (status === "CLOSED") {
+                fail("Supabase Realtime 订阅失败：CLOSED" + (error && error.message ? "（" + error.message + "）" : ""));
               }
             });
           });
@@ -531,7 +551,7 @@
               throw new Error("Supabase SDK 未加载");
             }
             bus.client = window.supabase.createClient(url, key, {
-              realtime: { params: { eventsPerSecond: 80 } },
+              realtime: { params: { eventsPerSecond: 80 }, timeout: 20000 },
               auth: { persistSession: false, autoRefreshToken: false }
             });
             bus.id = String((options && options.id) || "");
@@ -4381,7 +4401,7 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
@@ -4479,6 +4499,8 @@
       bombmaster: { name: "炸弹大师猫球", cost: 100, cooldown: 28, type: "unit", icon: "bombmaster", sprite: "cat", hp: 1900, damage: 0, interval: 0, range: 320, speed: 50, radius: 18, kind: "bombmaster", bombMaster: true, bombInterval: 4.0, value: "100" },
       legendarycat: { name: "传奇猫屋", cost: 125, cooldown: 30, type: "building", icon: "legendarycat", hp: 1150, radius: 30, duration: 28, spawnInterval: 5, spawnCount: 1, kind: "legendarycat" },
       doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.5, value: "110" },
+      superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
+      frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
       vampiremosquito: { name: "吸血鬼雨蚊", cost: 0, cooldown: 0, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 650, damage: 0, interval: 1.1, range: 40, speed: 190, radius: 14, kind: "vampiremosquito", mosquito: true, vampireMosquito: true },
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
@@ -4488,6 +4510,7 @@
     const SVG_ARROWS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eaf1ff"/><g stroke="#4a6cf7" stroke-width="4" stroke-linecap="round" fill="none"><path d="M14 50 50 14"/><path d="M42 14h8v8"/><path d="M22 50 50 22"/><path d="M44 22h6v6"/><path d="M30 50 50 30"/><path d="M44 30h6v6"/></g></svg>`;
     const SVG_HOUSE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fdf3e3"/><path d="M8 32 32 10l24 22" fill="#c98a4b"/><rect x="14" y="30" width="36" height="26" rx="4" fill="#e8c188"/><rect x="26" y="38" width="12" height="18" rx="6" fill="#6b4423"/><circle cx="32" cy="48" r="2.2" fill="#e8c188"/></svg>`;
     const SVG_LEGENDARYCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M7 32 32 8l25 24" fill="#7c3aed"/><path d="M12 30 32 14l20 16" fill="#a78bfa"/><rect x="13" y="30" width="38" height="27" rx="5" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/><path d="M22 30 25 20l7 6 7-6 3 10" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/><circle cx="27" cy="40" r="2" fill="#1f2937"/><circle cx="37" cy="40" r="2" fill="#1f2937"/><path d="M31 45q2 2 4 0" stroke="#9a3412" stroke-width="1.5" fill="none"/><text x="32" y="59" text-anchor="middle" font-size="8" font-weight="700" fill="#6d28d9" font-family="sans-serif">传奇猫屋</text></svg>`;
+    const SVG_FROZENPOTION = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><circle cx="32" cy="35" r="22" fill="#bae6fd" opacity=".28"/><path d="M24 10h16v7l6 10v27c0 3-2 5-5 5H23c-3 0-5-2-5-5V27l6-10z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 33h26v18c0 2-1 3-3 3H22c-2 0-3-1-3-3z" fill="#38bdf8" stroke="none" opacity=".9"/><rect x="26" y="5" width="12" height="6" rx="2" fill="#7dd3fc" stroke="#0369a1" stroke-width="2"/><g stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round"><path d="M31 35v15M24 42l14 7M39 42l-14 7"/><path d="M31 38l-3-3M31 38l3-3M24 42l-4 0M39 42l4 0M24 46l-4 0M39 46l4 0"/></g><text x="32" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#0369a1" font-family="sans-serif">冰冻</text></svg>`;
     const SVG_TANK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eef2ff"/><rect x="6" y="40" width="52" height="14" rx="4" fill="#475569"/><circle cx="32" cy="34" r="16" fill="#94a3b8" stroke="#334155" stroke-width="3"/><circle cx="32" cy="34" r="8" fill="#cbd5e1"/><rect x="44" y="30" width="16" height="7" rx="2" fill="#334155"/></svg>`;
     const SVG_LIGHTNING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fffbeb"/><path d="M36 8 20 36h11l-5 20 20-30H32z" fill="#f59e0b" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const SVG_ICE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><g stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M32 12v40M14 22l36 20M50 22 14 42"/><path d="M32 12l-5 6M32 12l5 6M32 52l-5-6M32 52l5-6"/></g></svg>`;
@@ -4509,6 +4532,7 @@
       dog: `<img alt="" src="images/dogball.png">`,
       elephant: `<img alt="" src="images/elephantball.png">`,
       arrows: SVG_ARROWS,
+      frozenpotion: SVG_FROZENPOTION,
       doghouse: SVG_HOUSE,
       legendarycat: SVG_LEGENDARYCAT,
       tank: SVG_TANK,
@@ -4536,6 +4560,13 @@
         <img alt="" src="images/catball.png" style="position:absolute;left:3px;bottom:0;width:34px;height:34px;object-fit:contain">
         <span style="position:absolute;right:0;bottom:-1px;width:22px;height:22px;border-radius:7px;background:#16a34a;color:#f0fdf4;font-size:13px;line-height:22px;text-align:center;box-shadow:0 1px 4px #16653466">💧</span>
         <span style="position:absolute;right:1px;top:-1px;width:17px;height:17px;border-radius:50%;background:#22c55e;color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 4px #15803d66">🌱</span>
+      </span>`,
+      superelephant: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:0;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 65%,#fef3c7,#fbbf24 62%,#b45309);box-shadow:0 0 8px #f59e0b88"></span>
+        <img alt="" src="images/elephantball.png" style="position:absolute;left:1px;bottom:0;width:38px;height:38px;object-fit:contain">
+        <span style="position:absolute;left:4px;top:1px;width:29px;height:12px;border-radius:9px 9px 3px 3px;background:linear-gradient(#fde68a,#f59e0b);border:1.5px solid #b45309;transform:rotate(-4deg)"></span>
+        <span style="position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;background:#dc2626;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #7f1d1d88">💥</span>
+        <span style="position:absolute;right:-1px;top:0;width:16px;height:16px;border-radius:50%;background:#fef08a;color:#b45309;font-size:11px;font-weight:800;line-height:16px;text-align:center;border:1px solid #f59e0b">⚡</span>
       </span>`,
       bombmaster: `<span style="position:relative;display:inline-block;width:46px;height:42px">
         <span style="position:absolute;left:1px;bottom:1px;width:37px;height:37px;border:2px solid #f97316;border-radius:50%;box-shadow:0 0 7px #f9731666;transform:rotate(8deg)"></span>
@@ -4995,7 +5026,7 @@
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `14 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-sub").textContent = `16 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5108,7 +5139,11 @@
         ? "生物投石机已部署；让己方生物靠近装填，装满 3 格后会将每种生物复制 3 只投向敌方。"
         : (id === "gardenercat"
           ? "园丁猫球开始冲锋，沿途会种下缠绕藤蔓、地刺草、大嘴花、豌豆射手和火焰花。"
-          : "部署成功。"));
+          : (id === "superelephant"
+            ? "超级冲撞象球会锁定最近的敌人，蓄力后全速冲撞并将其击飞，随后休息片刻再次冲撞。"
+            : (id === "frozenpotion"
+              ? "冰冻药水已投放：范围内敌人首次进入会被冰冻，停留期间大幅减速，区域持续 15 秒。"
+              : "部署成功。"))));
     }
 
     // ---------- 出牌 ----------
@@ -5179,6 +5214,8 @@
         placeTornado(team, x, y);
       } else if (id === "spike") {
         placeSpike(team, x, y);
+      } else if (id === "frozenpotion") {
+        placeFrozenPotion(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
       rotateHand(team, id);
@@ -5234,6 +5271,9 @@
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
         gardener: !!def.gardener,
+        chargeElephant: !!def.chargeElephant,
+        chargeState: "rest", chargeTimer: 0.9, chargeTarget: null,
+        chargeDirX: 0, chargeDirY: 0, chargeHit: false,
         plant: !!def.plant, plantType: def.plantType || null, mature: !def.plant,
         growTimer: 0, growTime: def.growTime || 2,
         plantCd: def.gardener ? 0.35 : 0, plantCycle: def.gardener ? Math.floor(Math.random() * 5) : 0,
@@ -5339,6 +5379,33 @@
         hp: def.hp, maxHp: def.hp,
         duration: def.duration, tickCd: 0, spin: 0,
         untargetable: true, invulnerable: true
+      });
+    }
+
+    function placeFrozenPotion(team, x, y) {
+      const def = CARD_DEFS.frozenpotion;
+      const building = {
+        type: "building", team, kind: "frozenpotion",
+        x: clamp(x, 24, W - 24), y: clamp(y, 24, H - 24),
+        r: 24, radius: def.radius,
+        hp: 1, maxHp: 1, duration: def.duration,
+        spin: 0, tickCd: 0, frostToken: (G.frostTokenSeq = (G.frostTokenSeq || 0) + 1),
+        untargetable: true, invulnerable: true
+      };
+      G.buildings.push(building);
+      // 落地瞬间先冻住范围内的敌人，之后进入区域的敌人会被减速；首次进入还会短暂冰冻
+      for (const unit of G.units) {
+        if (unit.dead || unit.team === team || unit.petrified) continue;
+        if (dist(unit, building) > def.radius + unit.r) continue;
+        unit.frostToken = building.frostToken;
+        unit.frozenUntil = Math.max(unit.frozenUntil || 0, G.time + 1.2);
+        unit.slowUntil = Math.max(unit.slowUntil || 0, G.time + 1.8);
+        unit.slowFactor = Math.min(unit.slowFactor || 1, 0.38);
+      }
+      addEffect("ice", { x: building.x, y: building.y, r: def.radius, life: 1.0, maxLife: 1.0, team });
+      addEffect("spellText", {
+        x: building.x, y: building.y - 18, text: "冰冻药水",
+        color: "#0284c7", life: 0.9, maxLife: 0.9
       });
     }
 
@@ -5671,9 +5738,9 @@
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
       elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100
+      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100
     };
-    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster"];
+    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant"];
 
     function aiAffordable(id) {
       if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
@@ -5721,6 +5788,15 @@
         score += threats.length >= 2 ? 110 : 0;
         if (finishingTower) score += 220;
       }
+      if (id === "frozenpotion") {
+        score += threats.length ? 48 + Math.min(90, threats.length * 30) : -26;
+        if (cluster && cluster.near.length >= 2) score += 28;
+      }
+      if (id === "superelephant") {
+        score += threats.length ? Math.min(70, threats.length * 22) : 26;
+        if (strongestThreat && strongestThreat.hp >= 1000) score += 34;
+        if (profile.style === "hard" && threats.length >= 2) score += 26;
+      }
       if (id === "doctorstrange") {
         score += threats.length >= 2 ? 85 : 18;
         if (strongestThreat && strongestThreat.hp >= 800) score += 30;
@@ -5757,12 +5833,12 @@
     function aiPickGoal() {
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
       if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
-        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse", "gardenercat"];
+        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant"];
         const readyAggressive = aggressive.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -5783,6 +5859,12 @@
       }
       const threats = aiThreats();
       const cluster = aiCluster();
+
+      if (profile.style !== "easy" && ready.includes("frozenpotion") && threats.length >= 2) {
+        const x = cluster ? cluster.x : 360;
+        const y = cluster ? cluster.y : H * 0.45;
+        return { id: "frozenpotion", x, y };
+      }
 
       // 简单 AI：反应慢、防守松散，经常随机丢一张牌，明显弱于中等
       if (profile.style === "easy") {
@@ -5852,7 +5934,7 @@
       const candidates = ready.filter(id => id !== "arrows" || (cluster && cluster.near.length >= 3));
       if (!candidates.length) return { wait: true };
       const id = candidates.sort((a, b) => aiCardScore(b, threats, cluster) - aiCardScore(a, threats, cluster))[0];
-      if (id === "arrows" && cluster) {
+      if ((id === "arrows" || id === "frozenpotion") && cluster) {
         return { id, x: clamp(cluster.x, 30, W - 30), y: clamp(cluster.y, 30, H - 30) };
       }
       return { id };
@@ -6043,6 +6125,10 @@
         }
         if (unit.kind === "flyingelephant") {
           updateFlyingElephant(unit, dt);
+          continue;
+        }
+        if (unit.chargeElephant) {
+          updateChargeElephant(unit, dt);
           continue;
         }
         if (unit.bombMaster) {
@@ -6382,6 +6468,119 @@
         });
       }
       return true;
+    }
+
+    // 超级冲撞象球：锁定最近的敌人，蓄力后全速冲撞，击飞目标并造成大量伤害，随后原地休息
+    function chargeElephantTarget(unit) {
+      let best = null, bestDist = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.flying || other.petrified) continue;
+        const d = dist(unit, other);
+        if (d < bestDist) { bestDist = d; best = other; }
+      }
+      for (const structure of G.towers.concat(G.buildings)) {
+        if (structure.team === unit.team || structure.hp <= 0 || structure.untargetable) continue;
+        const d = dist(unit, structure);
+        if (d < bestDist) { bestDist = d; best = structure; }
+      }
+      return best ? { target: best, distance: bestDist } : null;
+    }
+
+    function updateChargeElephant(unit, dt) {
+      const def = CARD_DEFS.superelephant;
+      if (unit.burnUntil > G.time) {
+        unit.hp -= unit.burnDps * dt;
+        if (Math.random() < dt * 5) addEffect("ember", { x: unit.x + rand(-7, 7), y: unit.y + rand(-7, 7), life: 0.3, maxLife: 0.3 });
+        if (unit.hp <= 0) { unit.hp = 0; killUnit(unit); return; }
+      }
+      if (!unit.chargeState) unit.chargeState = "rest";
+      if (!Number.isFinite(unit.chargeTimer)) unit.chargeTimer = 0;
+
+      if (unit.chargeState === "rest") {
+        unit.chargeTimer -= dt;
+        if (unit.chargeTimer <= 0) unit.chargeState = "seek";
+        return;
+      }
+
+      const found = chargeElephantTarget(unit);
+      if (!found) return;
+
+      if (unit.chargeState === "windup" && (!unit.chargeTarget || unit.chargeTarget.hp <= 0 || unit.chargeTarget.dead)) {
+        unit.chargeState = "seek";
+        unit.chargeTarget = null;
+      }
+
+      if (unit.chargeState === "windup") {
+        const target = unit.chargeTarget;
+        unit.chargeDirX = Math.cos(Math.atan2(target.y - unit.y, target.x - unit.x));
+        unit.chargeDirY = Math.sin(Math.atan2(target.y - unit.y, target.x - unit.x));
+        unit.chargeTimer -= dt;
+        if (Math.random() < dt * 8) {
+          addEffect("ember", { x: unit.x - unit.chargeDirX * unit.r + rand(-9, 9), y: unit.y + unit.r * 0.6, life: 0.28, maxLife: 0.28 });
+        }
+        if (unit.chargeTimer <= 0) {
+          unit.chargeState = "charge";
+          unit.chargeTimer = 0.55;
+          unit.chargeHit = false;
+          addEffect("spellText", { x: unit.x, y: unit.y - unit.r - 12, text: "全速冲撞！", color: "#b45309", life: 0.55, maxLife: 0.55 });
+        }
+        return;
+      }
+
+      if (unit.chargeState === "charge") {
+        const slowed = unit.slowUntil > G.time;
+        const speed = (def.chargeSpeed || 760) * (slowed ? (unit.slowFactor || 0.4) : 1);
+        unit.x = clamp(unit.x + unit.chargeDirX * speed * dt, 38, W - 38);
+        unit.y = clamp(unit.y + unit.chargeDirY * speed * dt, 38, H - 38);
+        unit.chargeTimer -= dt;
+
+        const target = unit.chargeTarget;
+        if (target && target.hp > 0 && !target.dead && !unit.chargeHit) {
+          const impactDist = unit.r + (target.r || 20) + 14;
+          if (dist(unit, target) <= impactDist) {
+            unit.chargeHit = true;
+            damage(target, def.chargeDamage || 580);
+            if (target.type === "unit" && target.hp > 0 && !target.dead) {
+              const a = Math.atan2(target.y - unit.y, target.x - unit.x);
+              target.x = clamp(target.x + Math.cos(a) * (def.chargeKnock || 210), 30, W - 30);
+              target.y = clamp(target.y + Math.sin(a) * (def.chargeKnock || 210), 30, H - 30);
+              target.hitFlash = 0.24;
+            }
+            addEffect("burst", { x: target.x, y: target.y, r: 54, life: 0.42, maxLife: 0.42, team: unit.team });
+            addEffect("spellText", {
+              x: target.x, y: target.y - 44, text: target.type === "unit" ? "击飞！" : "重撞！",
+              color: "#dc2626", life: 0.8, maxLife: 0.8
+            });
+          }
+        }
+
+        const atEdge = unit.x <= 38 || unit.x >= W - 38 || unit.y <= 38 || unit.y >= H - 38;
+        if (unit.chargeHit || unit.chargeTimer <= 0 || atEdge) {
+          unit.chargeState = "rest";
+          unit.chargeTimer = def.chargeRest || 3.4;
+          unit.chargeTarget = null;
+          unit.chargeHit = false;
+        }
+        return;
+      }
+
+      // seek：离得远就先走向目标，进入冲撞距离后开始蓄力
+      unit.chargeState = "seek";
+      const d = dist(unit, found.target);
+      if (d <= (def.chargeRange || 470)) {
+        unit.chargeState = "windup";
+        unit.chargeTimer = def.chargeWindup || 0.85;
+        unit.chargeTarget = found.target;
+        addEffect("spellText", {
+          x: unit.x, y: unit.y - unit.r - 10, text: "蓄力…",
+          color: "#f59e0b", life: 0.7, maxLife: 0.7
+        });
+        return;
+      }
+      const a = Math.atan2(found.target.y - unit.y, found.target.x - unit.x);
+      const slowed = unit.slowUntil > G.time ? (unit.slowFactor || 0.4) : 1;
+      unit.x = clamp(unit.x + Math.cos(a) * unit.speed * slowed * dt, 38, W - 38);
+      unit.y = clamp(unit.y + Math.sin(a) * unit.speed * slowed * dt, 38, H - 38);
     }
 
     // 炸弹大师猫球：手雷包 / 地雷阵 / 炸弹雨 / 冰桶弹，四种投掷循环
@@ -7208,6 +7407,33 @@
           }
           continue;
         }
+        if (building.kind === "frozenpotion") {
+          building.spin = (building.spin || 0) + dt * 1.4;
+          building.tickCd = (building.tickCd || 0) - dt;
+          if (building.tickCd <= 0) {
+            building.tickCd += 0.25;
+            const radius = building.radius || CARD_DEFS.frozenpotion.radius;
+            for (const unit of G.units) {
+              if (unit.dead || unit.team === building.team || unit.petrified) continue;
+              if (dist(unit, building) > radius + unit.r) continue;
+              // 首次踏入区域：短暂冰冻；留在区域内：持续大幅减速
+              if (unit.frostToken !== building.frostToken) {
+                unit.frostToken = building.frostToken;
+                unit.frozenUntil = Math.max(unit.frozenUntil || 0, G.time + 0.8);
+                addEffect("spellText", {
+                  x: unit.x, y: unit.y - 26, text: "冰冻！",
+                  color: "#0284c7", life: 0.6, maxLife: 0.6
+                });
+              }
+              unit.slowUntil = Math.max(unit.slowUntil || 0, G.time + 0.32);
+              unit.slowFactor = Math.min(unit.slowFactor || 1, 0.38);
+              if (Math.random() < 0.18) {
+                addEffect("ice", { x: unit.x, y: unit.y, r: (unit.r || 12) + 8, life: 0.32, maxLife: 0.32, team: building.team });
+              }
+            }
+          }
+          continue;
+        }
         if (building.kind === "tornado") {
           building.spin = (building.spin || 0) + dt * 5;
           const def = CARD_DEFS.tornado;
@@ -7679,6 +7905,69 @@
         ctx.fillRect(building.x - building.r, building.y + building.r + 25, building.r * 2 * ratio, 4);
         return;
       }
+      if (building.kind === "frozenpotion") {
+        const def = CARD_DEFS.frozenpotion;
+        const radius = building.radius || def.radius;
+        const spin = building.spin || 0;
+        const pulse = 0.5 + 0.5 * Math.sin((G.time || 0) * 2.2);
+        ctx.save();
+        const grd = ctx.createRadialGradient(building.x, building.y, 8, building.x, building.y, radius);
+        grd.addColorStop(0, `rgba(56,189,248,${0.20 + pulse * 0.06})`);
+        grd.addColorStop(0.58, "rgba(125,211,252,.13)");
+        grd.addColorStop(0.9, "rgba(186,230,253,.08)");
+        grd.addColorStop(1, "rgba(186,230,253,0)");
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(2,132,199,.55)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, radius, spin * 0.25, spin * 0.25 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(56,189,248,.35)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, radius * 0.72, -spin * 0.4, -spin * 0.4 + Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 10; i += 1) {
+          const a = spin * 0.35 + i * Math.PI / 5;
+          const rr = radius * (0.34 + (i % 3) * 0.2);
+          const px = building.x + Math.cos(a) * rr;
+          const py = building.y + Math.sin(a) * rr;
+          ctx.strokeStyle = i % 2 ? "rgba(224,242,254,.75)" : "rgba(125,211,252,.75)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px - 4, py); ctx.lineTo(px + 4, py);
+          ctx.moveTo(px, py - 4); ctx.lineTo(px, py + 4);
+          ctx.moveTo(px - 3, py - 3); ctx.lineTo(px + 3, py + 3);
+          ctx.moveTo(px - 3, py + 3); ctx.lineTo(px + 3, py - 3);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(224,242,254,.95)";
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(building.x, building.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(building.x, building.y + 2, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0369a1";
+        ctx.font = "700 10px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("❄", building.x, building.y + 1);
+        ctx.fillStyle = "#075985";
+        ctx.font = "700 11px system-ui";
+        ctx.fillText(`${Math.max(0, Math.ceil(building.duration))}s`, building.x, building.y + 34);
+        ctx.restore();
+        return;
+      }
       if (building.kind === "tornado") {
         const def = CARD_DEFS.tornado;
         const spin = building.spin || 0;
@@ -8043,6 +8332,41 @@
       ctx.beginPath();
       ctx.arc(cx, cy, size / 2 + 2, 0, Math.PI * 2);
       ctx.stroke();
+      if (unit.chargeElephant) {
+        const state = unit.chargeState || "seek";
+        if (state === "windup") {
+          const windup = CARD_DEFS.superelephant.chargeWindup || 0.85;
+          const ratio = clamp(1 - (unit.chargeTimer || 0) / windup, 0, 1);
+          const pulse = 0.5 + 0.5 * Math.sin((G.time || 0) * 12);
+          ctx.fillStyle = `rgba(245,158,11,${0.12 + pulse * 0.12})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.68, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (state === "charge") {
+          const back = Math.atan2(-(unit.chargeDirY || 0), -(unit.chargeDirX || 0));
+          ctx.strokeStyle = "rgba(251,191,36,.85)";
+          ctx.lineWidth = 3;
+          for (let i = -1; i <= 1; i += 1) {
+            const a = back + i * 0.24;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * size * 0.62, cy + Math.sin(a) * size * 0.62);
+            ctx.lineTo(cx + Math.cos(a) * size * 1.15, cy + Math.sin(a) * size * 1.15);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "rgba(220,38,38,.7)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
       if (unit.cone) {
         ctx.strokeStyle = "#f97316";
         ctx.setLineDash([4, 4]);
@@ -8243,6 +8567,22 @@
       }
       if (unit.animalGun) drawMageBadge(cx, cy, size, "#f59e0b", "bolt");
       if (unit.sportsCat) drawMageBadge(cx, cy, size, "#22c55e", "ball");
+      if (unit.chargeElephant) {
+        const state = unit.chargeState || "seek";
+        ctx.font = "700 9px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (state === "rest") {
+          ctx.fillStyle = "#92400e";
+          ctx.fillText("休息中", cx, cy - size * 0.62 - 2);
+        } else if (state === "windup") {
+          ctx.fillStyle = "#b45309";
+          ctx.fillText("蓄力", cx, cy - size * 0.62 - 2);
+        } else if (state === "charge") {
+          ctx.fillStyle = "#dc2626";
+          ctx.fillText("冲撞", cx, cy - size * 0.62 - 2);
+        }
+      }
       if (unit.zombie) {
         ctx.strokeStyle = "#65a30d";
         ctx.lineWidth = 2.5;
@@ -9070,7 +9410,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "14 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -9465,6 +9805,15 @@
       sendNet({ type: "sync", s: packSnapshot() }, net.opponent);
     }
 
+    const BUILDING_KIND_CODE = {
+      doghouse: 0, hospital: 1, collector: 2, tornado: 3, spike: 4,
+      vampirehospital: 5, biocatapult: 6, bombmine: 7, legendarycat: 8, frozenpotion: 9
+    };
+    function buildingKindCode(kind) { return BUILDING_KIND_CODE[kind] ?? 0; }
+    function buildingKindFromCode(code) {
+      return Object.keys(BUILDING_KIND_CODE).find(kind => BUILDING_KIND_CODE[kind] === code) || "doghouse";
+    }
+
     function packSnapshot() {
       const round1 = value => Math.round(value * 10) / 10;
       const packCd = table => {
@@ -9503,6 +9852,7 @@
         if (unit.vampireMosquito) flags |= 8388608;
         if (unit.doctorStrange) flags |= 16777216;
         if (unit.bombMaster) flags |= 67108864;
+        if (unit.chargeElephant) flags |= 134217728;
         if (unit.shield > 0 && unit.shieldUntil > G.time) flags |= 33554432;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
@@ -9511,7 +9861,8 @@
           round1(unit.scale || 1), flags,
           unit.slashMarks || 0,
           unit.slimeTier || 0,
-          unit.drops || 0
+          unit.drops || 0,
+          unit.chargeState === "charge" ? 2 : (unit.chargeState === "windup" ? 1 : 0)
         ];
       };
       return {
@@ -9524,7 +9875,7 @@
         b: G.buildings.filter(building => building.hp > 0).map(building => [
           building.team, Math.round(building.x), Math.round(building.y), building.r,
           Math.round(building.hp), building.maxHp, round1(building.duration || 0),
-          building.kind === "hospital" ? 1 : (building.kind === "collector" ? 2 : (building.kind === "tornado" ? 3 : (building.kind === "spike" ? 4 : (building.kind === "vampirehospital" ? 5 : (building.kind === "biocatapult" ? 6 : (building.kind === "bombmine" ? 7 : (building.kind === "legendarycat" ? 8 : 0))))))),
+          buildingKindCode(building.kind),
           Math.round(building.blood || 0), (building.loaded || []).length
         ]),
         w: G.towers.map(tower => Math.round(tower.hp)),
@@ -9562,11 +9913,19 @@
           zombie: !!(flags & 4194304), vampireMosquito: !!(flags & 8388608),
           doctorStrange: !!(flags & 16777216), doctor: !!(flags & 16777216),
           bombMaster: !!(flags & 67108864),
+          chargeElephant: !!(flags & 134217728),
+          chargeState: row[12] === 2 ? "charge" : (row[12] === 1 ? "windup" : "rest"),
+          chargeTimer: 1, chargeTarget: null, chargeDirX: 0, chargeDirY: 0, chargeHit: false,
           shield: (flags & 33554432) ? 1 : 0, shieldUntil: (flags & 33554432) ? G.time + 0.2 : 0,
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
           petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
-          kind: (flags & 67108864) ? "bombmaster" : ((flags & 8388608) ? "vampiremosquito" : ((flags & 524288) ? "elephantdoghouse" : ((flags & 262144) ? "airtank" : ((flags & 256) ? "elephantrider" : null)))),
+          kind: (flags & 134217728) ? "superelephant"
+            : (flags & 67108864) ? "bombmaster"
+            : (flags & 8388608) ? "vampiremosquito"
+            : (flags & 524288) ? "elephantdoghouse"
+            : (flags & 262144) ? "airtank"
+            : (flags & 256) ? "elephantrider" : null,
           drops: row[11] || 0, dropCd: (flags & 262144) ? 0.8 : 0.5,
           slashMarks: row[9] || 0,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
@@ -9595,11 +9954,13 @@
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
-        kind: row[7] === 1 ? "hospital" : (row[7] === 2 ? "collector" : (row[7] === 3 ? "tornado" : (row[7] === 4 ? "spike" : (row[7] === 5 ? "vampirehospital" : (row[7] === 6 ? "biocatapult" : (row[7] === 7 ? "bombmine" : (row[7] === 8 ? "legendarycat" : "doghouse"))))))),
+        kind: buildingKindFromCode(row[7]),
         blood: row[8] || 0, loaded: Array(row[9] || 0).fill("cat"),
         bloodCap: row[7] === 1 || row[7] === 5 ? 800 : 0, wavesSpawned: 5, healCd: 0, spawnCd: 0,
         armedAt: G.time + 0.55, triggerRadius: 52, blastRadius: 82, damage: 420,
-        untargetable: row[7] === 4 || row[7] === 7, invulnerable: row[7] === 4 || row[7] === 7
+        radius: row[7] === 9 ? CARD_DEFS.frozenpotion.radius : undefined,
+        untargetable: row[7] === 4 || row[7] === 7 || row[7] === 9,
+        invulnerable: row[7] === 4 || row[7] === 7 || row[7] === 9
       }));
       (snapshot.w || []).forEach((hp, index) => { if (G.towers[index]) G.towers[index].hp = hp; });
       G.projectiles = (snapshot.p || []).map(row => ({
