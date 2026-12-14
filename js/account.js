@@ -1237,6 +1237,11 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok && !data.msg) throw new Error(`服务器返回 ${response.status}`);
+      if (data && data.code === "BANNED") {
+        const message = data.msg || "账号已被封禁，请联系站长";
+        expireSession();
+        notify(message);
+      }
       return data;
     } finally {
       clearTimeout(timeout);
