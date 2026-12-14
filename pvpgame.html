@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>17 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4401,7 +4401,7 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion", "programmermaster"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 常规时间 3 分钟
     const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
@@ -4501,6 +4501,12 @@
       doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.5, value: "110" },
       superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
+      programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
+      robotmelee: { name: "近战机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 260, damage: 55, interval: 1.15, range: 32, speed: 92, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "melee" },
+      robotshooter: { name: "射手机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 185, damage: 38, interval: 1.35, range: 175, speed: 66, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "shooter", ranged: true },
+      robothealer: { name: "治疗机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 225, damage: 0, interval: 2.2, range: 175, speed: 64, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "healer", healerBot: true, healAmount: 52, healInterval: 2.2 },
+      robotfreeze: { name: "冰冻机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 195, damage: 25, interval: 1.5, range: 170, speed: 66, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "freeze", ranged: true, ice: true },
+      robotshield: { name: "盾牌机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 320, damage: 35, interval: 1.2, range: 34, speed: 74, radius: 11, kind: "programmerrobot", programmerRobot: true, robotType: "shield", shieldBot: true, shieldHp: 165 },
       vampiremosquito: { name: "吸血鬼雨蚊", cost: 0, cooldown: 0, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 650, damage: 0, interval: 1.1, range: 40, speed: 190, radius: 14, kind: "vampiremosquito", mosquito: true, vampireMosquito: true },
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
@@ -4573,6 +4579,13 @@
         <img alt="" src="images/catball.png" style="position:absolute;left:3px;bottom:0;width:34px;height:34px;object-fit:contain">
         <span style="position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;background:#1f2937;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #0006">💣</span>
         <span style="position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#f97316;color:#fff;font-size:10px;font-weight:800;line-height:15px;text-align:center">✹</span>
+      </span>`,
+      programmermaster: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:1px;bottom:1px;width:37px;height:37px;border:2px solid #0ea5e9;border-radius:50%;box-shadow:0 0 8px #0ea5e966;transform:rotate(-8deg)"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:2px;bottom:1px;width:35px;height:35px;object-fit:contain">
+        <span style="position:absolute;left:1px;bottom:0;width:28px;height:12px;border-radius:3px;background:#0f172a;border:1px solid #38bdf8;transform:perspective(12px) rotateX(12deg)"></span>
+        <span style="position:absolute;right:0;top:0;width:18px;height:18px;border-radius:50%;background:#0ea5e9;color:#fff;font-size:8px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 1px 4px #0369a166">&lt;/&gt;</span>
+        <span style="position:absolute;right:1px;bottom:1px;width:16px;height:16px;border-radius:4px;background:#134e4a;color:#67e8f9;font-size:8px;font-weight:800;line-height:16px;text-align:center;border:1px solid #22d3ee">01</span>
       </span>`,
       petrifier: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="data:image/png;base64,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" style="position:absolute;left:0;bottom:0;width:37px;height:37px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:19px;height:19px;border-radius:50%;background:#78716c;color:#fafaf9;font-size:10px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 1px 4px #44403c66">石</span></span>`,
       slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
@@ -5026,7 +5039,7 @@
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `16 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-sub").textContent = `17 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5143,7 +5156,9 @@
             ? "超级冲撞象球会锁定最近的敌人，蓄力后全速冲撞并将其击飞，随后休息片刻再次冲撞。"
             : (id === "frozenpotion"
               ? "冰冻药水已投放：范围内敌人首次进入会被冰冻，停留期间大幅减速，区域持续 15 秒。"
-              : "部署成功。"))));
+              : (id === "programmermaster"
+                ? "编程大师猫球开始编写小队：每 9.5 秒召唤 4 个随机小机器人，同一大师场上最多同时存在 8 个。"
+                : "部署成功。")))));
     }
 
     // ---------- 出牌 ----------
@@ -5266,7 +5281,23 @@
         petrifyMage: !!def.petrifyMage, petrified: false, petrifiedAt: 0,
         bombMaster: !!def.bombMaster, bombCd: def.bombMaster ? 0.9 : 0, bombCycle: 0,
         doctorStrange: !!def.doctorStrange, spellCd: def.doctorStrange ? 2.2 : 0, spellCycle: 0,
-        shield: 0, shieldUntil: 0, frozenUntil: 0,
+        programmerMaster: !!def.programmerMaster,
+        programmerId: def.programmerMaster ? (G.programmerSeq = (G.programmerSeq || 0) + 1) : 0,
+        summonCd: def.programmerMaster ? (def.summonFirst || 2.2) : 0,
+        summonInterval: def.summonInterval || 9.5,
+        maxRobots: def.maxRobots || 8,
+        robotsPerSummon: def.robotsPerSummon || 4,
+        programmerRobot: !!def.programmerRobot,
+        robotType: opts.robotType || def.robotType || null,
+        programmerOwner: opts.programmerOwner || 0,
+        healerBot: !!def.healerBot,
+        healCd: def.healerBot ? 0.55 : 0,
+        healAmount: def.healAmount || 52,
+        healInterval: def.healInterval || 2.2,
+        shieldBot: !!def.shieldBot,
+        shield: opts.shield || 0,
+        shieldUntil: opts.shield ? G.time + (opts.shieldDuration || 9999) : 0,
+        frozenUntil: 0,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
@@ -5738,7 +5769,7 @@
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
       elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100
+      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100, programmermaster: 118
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant"];
 
@@ -5801,11 +5832,17 @@
         score += threats.length >= 2 ? 85 : 18;
         if (strongestThreat && strongestThreat.hp >= 800) score += 30;
       }
+      if (id === "programmermaster") {
+        const ownMasters = G.units.filter(unit => !unit.dead && unit.team === 1 && unit.programmerMaster).length;
+        score += threats.length ? 18 : 52;
+        if (ownMasters === 0) score += 35;
+        if (G.units.some(unit => !unit.dead && unit.team === 1 && unit.programmerMaster && countProgrammerRobots(unit) >= 6)) score -= 30;
+      }
       const aiPushCount = G.units.filter(unit => !unit.dead && unit.team === 1 && unit.y > H * 0.5).length;
       if (aiPushCount > 0 && (CARD_DEFS[id].type === "unit" || id === "superminis")) {
         score += Math.min(65, aiPushCount * 22);
       }
-      const supportOnly = ["bombmaster", "doctorstrange", "hospital", "vampirehospital", "collector", "tornado", "spike"];
+      const supportOnly = ["bombmaster", "doctorstrange", "programmermaster", "hospital", "vampirehospital", "collector", "tornado", "spike"];
       if (profile.style === "hard" && aiPushCount === 0 && CARD_DEFS[id].type === "unit" && !supportOnly.includes(id)) {
         score += 46;
       }
@@ -5838,7 +5875,7 @@
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -5977,10 +6014,10 @@
           y = clamp(Math.min(H * 0.46, lead.y - rand(75, 125)), 70, H * 0.47);
         }
       }
-      if (def.bombMaster) {
+      if (def.bombMaster || def.programmerMaster) {
         const royal = G.towers.filter(tower => tower.team === 0 && tower.kind === "royal")
           .sort((a, b) => a.hp - b.hp)[0];
-        x = clamp((royal ? royal.x : 360) + rand(-20, 20), 70, W - 70);
+        x = clamp((royal ? royal.x : 360) + rand(-26, 26), 70, W - 70);
         y = rand(96, H * 0.38);
       } else if (profile.style === "easy") {
         x = rand(70, W - 70);
@@ -6129,6 +6166,14 @@
         }
         if (unit.chargeElephant) {
           updateChargeElephant(unit, dt);
+          continue;
+        }
+        if (unit.programmerMaster) {
+          updateProgrammerMaster(unit, dt);
+          continue;
+        }
+        if (unit.healerBot) {
+          updateProgrammerHealer(unit, dt);
           continue;
         }
         if (unit.bombMaster) {
@@ -6581,6 +6626,122 @@
       const slowed = unit.slowUntil > G.time ? (unit.slowFactor || 0.4) : 1;
       unit.x = clamp(unit.x + Math.cos(a) * unit.speed * slowed * dt, 38, W - 38);
       unit.y = clamp(unit.y + Math.sin(a) * unit.speed * slowed * dt, 38, H - 38);
+    }
+
+    // 编程大师猫球：每 9.5 秒召唤 4 台随机小机器人，同一大师最多同时存在 8 台
+    const PROGRAMMER_ROBOT_TYPES = ["melee", "shooter", "healer", "freeze", "shield"];
+    const PROGRAMMER_ROBOT_DEFS = {
+      melee: "robotmelee", shooter: "robotshooter", healer: "robothealer",
+      freeze: "robotfreeze", shield: "robotshield"
+    };
+
+    function countProgrammerRobots(master) {
+      return G.units.filter(other =>
+        !other.dead && other.programmerRobot && other.team === master.team &&
+        other.programmerOwner === master.programmerId
+      ).length;
+    }
+
+    function spawnProgrammerRobot(master, type, index, total) {
+      const defId = PROGRAMMER_ROBOT_DEFS[type];
+      const def = CARD_DEFS[defId];
+      const angle = -Math.PI / 2 + (index + 0.35) / Math.max(1, total) * Math.PI * 2;
+      const ring = 42 + (index % 2) * 9;
+      const x = clamp(master.x + Math.cos(angle) * ring, 34, W - 34);
+      const y = clamp(master.y + Math.sin(angle) * ring, 34, H - 34);
+      spawnUnit(master.team, def, x, y, {
+        kind: "programmerrobot",
+        robotType: type,
+        programmerOwner: master.programmerId,
+        cardId: "programmermaster",
+        unclamped: true,
+        shield: type === "shield" ? (def.shieldHp || 165) : 0,
+        shieldDuration: type === "shield" ? 9999 : 0
+      });
+      const robot = G.units[G.units.length - 1];
+      robot.programmerRobot = true;
+      robot.robotType = type;
+      robot.programmerOwner = master.programmerId;
+      robot.healerBot = type === "healer";
+      robot.shieldBot = type === "shield";
+      robot.shield = type === "shield" ? (def.shieldHp || 165) : 0;
+      robot.shieldUntil = type === "shield" ? G.time + 9999 : 0;
+      robot.scale = 0.55;
+      robot.cd = 0.25;
+      addEffect("spawn", { x, y, r: 26, life: 0.4, maxLife: 0.4, team: master.team });
+      return robot;
+    }
+
+    function updateProgrammerMaster(unit, dt) {
+      if (!unit.programmerId) unit.programmerId = (G.programmerSeq = (G.programmerSeq || 0) + 1);
+      const maxRobots = unit.maxRobots || 8;
+      const perSummon = unit.robotsPerSummon || 4;
+      const active = countProgrammerRobots(unit);
+      unit.summonCd = (Number.isFinite(unit.summonCd) ? unit.summonCd : (unit.summonFirst || 2.2)) - dt;
+      if (unit.summonCd > 0) return;
+      if (active >= maxRobots) {
+        unit.summonCd = 1.2;
+        return;
+      }
+      const slots = Math.min(perSummon, maxRobots - active);
+      unit.summonCd = unit.summonInterval || 9.5;
+      const spawned = [];
+      for (let i = 0; i < slots; i += 1) {
+        const type = PROGRAMMER_ROBOT_TYPES[Math.floor(Math.random() * PROGRAMMER_ROBOT_TYPES.length)];
+        spawned.push(spawnProgrammerRobot(unit, type, i, slots));
+      }
+      addEffect("spellText", {
+        x: unit.x, y: unit.y - 58, text: `编译完成 · ${slots} 台`,
+        color: "#0ea5e9", life: 1.1, maxLife: 1.1
+      });
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 58, life: 0.55, maxLife: 0.55, team: unit.team });
+      return spawned;
+    }
+
+    function updateProgrammerHealer(unit, dt) {
+      unit.healCd = (Number.isFinite(unit.healCd) ? unit.healCd : 0.55) - dt;
+      let wounded = null, best = Infinity;
+      for (const other of G.units) {
+        if (other.dead || other === unit || other.team !== unit.team || other.petrified) continue;
+        if (other.hp >= other.maxHp) continue;
+        const d = dist(unit, other);
+        if (d > 380) continue;
+        if (d < best) { best = d; wounded = other; }
+      }
+      if (wounded) {
+        const reach = unit.range + (wounded.r || 0) + (wounded.scale < 0.7 ? 8 : 0);
+        if (best > reach) {
+          const a = Math.atan2(wounded.y - unit.y, wounded.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+          return;
+        }
+        if (unit.healCd <= 0) {
+          unit.healCd = unit.healInterval || 2.2;
+          const amount = heal(wounded, unit.healAmount || 52);
+          if (amount > 0) {
+            addEffect("spawn", { x: wounded.x, y: wounded.y, r: (wounded.r || 18) + 14, life: 0.45, maxLife: 0.45, team: unit.team });
+            addEffect("spellText", {
+              x: wounded.x, y: wounded.y - 26, text: `+${Math.round(amount)}`,
+              color: "#22c55e", life: 0.8, maxLife: 0.8
+            });
+          }
+        }
+        return;
+      }
+      // 没伤员时跟着其他机器人/编程大师前进，但保持一小段距离
+      const allies = G.units.filter(other =>
+        !other.dead && other !== unit && other.team === unit.team &&
+        (other.programmerRobot || other.programmerMaster)
+      );
+      if (!allies.length) return;
+      const lead = allies.slice().sort((a, b) => unit.team === 0 ? a.y - b.y : b.y - a.y)[0];
+      const d = dist(unit, lead);
+      if (d > 145) {
+        const a = Math.atan2(lead.y - unit.y, lead.x - unit.x);
+        unit.x += Math.cos(a) * unit.speed * 0.85 * dt;
+        unit.y += Math.sin(a) * unit.speed * 0.85 * dt;
+      }
     }
 
     // 炸弹大师猫球：手雷包 / 地雷阵 / 炸弹雨 / 冰桶弹，四种投掷循环
@@ -8208,6 +8369,182 @@
       ctx.fillRect(building.x - building.r, building.y + building.r + 8, building.r * 2 * ratio, 4);
     }
 
+    const PROGRAMMER_ROBOT_COLORS = {
+      melee: "#ef4444", shooter: "#f59e0b", healer: "#22c55e",
+      freeze: "#38bdf8", shield: "#a78bfa"
+    };
+
+    function drawProgrammerRobot(unit, cx, cy, size) {
+      const type = unit.robotType || "melee";
+      const color = PROGRAMMER_ROBOT_COLORS[type] || "#38bdf8";
+      const t = (G.time || 0) * 3 + (unit.x || 0) * 0.05;
+      ctx.save();
+      // 地面投影与类型光环
+      ctx.fillStyle = "rgba(15,23,42,.22)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + size * 0.32, size * 0.34, size * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = color + "99";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.58, 0, Math.PI * 2);
+      ctx.stroke();
+      // 小短腿
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(cx - size * 0.22, cy + size * 0.16, size * 0.14, size * 0.2);
+      ctx.fillRect(cx + size * 0.08, cy + size * 0.16, size * 0.14, size * 0.2);
+      // 机体
+      ctx.fillStyle = "#475569";
+      roundRectPath(cx - size * 0.27, cy - size * 0.1, size * 0.54, size * 0.36, size * 0.11);
+      ctx.fill();
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // 头
+      ctx.fillStyle = "#64748b";
+      roundRectPath(cx - size * 0.22, cy - size * 0.38, size * 0.44, size * 0.3, size * 0.09);
+      ctx.fill();
+      ctx.stroke();
+      // 天线
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - size * 0.38);
+      ctx.lineTo(cx, cy - size * 0.52);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy - size * 0.55, size * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      // 眼睛
+      const blink = Math.sin(t) > 0.7 ? 0.55 : 1;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = blink;
+      ctx.beginPath();
+      ctx.arc(cx - size * 0.09, cy - size * 0.23, size * 0.05, 0, Math.PI * 2);
+      ctx.arc(cx + size * 0.09, cy - size * 0.23, size * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      // 手臂
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = Math.max(2, size * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(cx - size * 0.26, cy + size * 0.02);
+      ctx.lineTo(cx - size * 0.38, cy + size * 0.14);
+      ctx.moveTo(cx + size * 0.26, cy + size * 0.02);
+      ctx.lineTo(cx + size * 0.38, cy + size * 0.14);
+      ctx.stroke();
+      // 胸口类型标识
+      ctx.fillStyle = "rgba(15,23,42,.85)";
+      ctx.beginPath();
+      ctx.arc(cx, cy + size * 0.09, size * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      if (type === "melee") {
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.07, cy + size * 0.16);
+        ctx.lineTo(cx + size * 0.07, cy + size * 0.02);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.02, cy + size * 0.02);
+        ctx.lineTo(cx + size * 0.08, cy + size * 0.01);
+        ctx.stroke();
+      } else if (type === "shooter") {
+        ctx.beginPath();
+        ctx.arc(cx, cy + size * 0.09, size * 0.055, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + size * 0.09);
+        ctx.lineTo(cx + size * 0.12, cy + size * 0.09);
+        ctx.moveTo(cx + size * 0.08, cy + size * 0.09);
+        ctx.lineTo(cx + size * 0.13, cy + size * 0.06);
+        ctx.stroke();
+      } else if (type === "healer") {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + size * 0.02);
+        ctx.lineTo(cx, cy + size * 0.16);
+        ctx.moveTo(cx - size * 0.07, cy + size * 0.09);
+        ctx.lineTo(cx + size * 0.07, cy + size * 0.09);
+        ctx.stroke();
+      } else if (type === "freeze") {
+        for (let i = 0; i < 3; i += 1) {
+          const a = i * Math.PI / 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(a) * size * 0.08, cy + size * 0.09 - Math.sin(a) * size * 0.08);
+          ctx.lineTo(cx + Math.cos(a) * size * 0.08, cy + size * 0.09 + Math.sin(a) * size * 0.08);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + size * 0.02);
+        ctx.lineTo(cx - size * 0.07, cy + size * 0.05);
+        ctx.lineTo(cx - size * 0.055, cy + size * 0.14);
+        ctx.lineTo(cx, cy + size * 0.18);
+        ctx.lineTo(cx + size * 0.055, cy + size * 0.14);
+        ctx.lineTo(cx + size * 0.07, cy + size * 0.05);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      // 盾牌机器人额外实体盾
+      if (type === "shield") {
+        ctx.fillStyle = "rgba(167,139,250,.28)";
+        ctx.strokeStyle = "#c4b5fd";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.3, cy - size * 0.17);
+        ctx.lineTo(cx + size * 0.47, cy - size * 0.06);
+        ctx.lineTo(cx + size * 0.43, cy + size * 0.18);
+        ctx.lineTo(cx + size * 0.3, cy + size * 0.28);
+        ctx.lineTo(cx + size * 0.17, cy + size * 0.18);
+        ctx.lineTo(cx + size * 0.13, cy - size * 0.06);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawProgrammerMaster(unit, cx, cy, size) {
+      const spin = (G.time || 0) * 0.75;
+      ctx.save();
+      ctx.strokeStyle = "rgba(34,211,238,.7)";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.61, spin, spin + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < 4; i += 1) {
+        const a = spin + i * Math.PI / 2;
+        ctx.fillStyle = "#67e8f9";
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * size * 0.61, cy + Math.sin(a) * size * 0.61, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 笔记本电脑
+      ctx.fillStyle = "#0f172a";
+      roundRectPath(cx - size * 0.31, cy + size * 0.16, size * 0.62, size * 0.2, 4);
+      ctx.fill();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = "#67e8f9";
+      ctx.font = "700 8px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("</>", cx, cy + size * 0.26);
+      // 头顶代码徽章
+      ctx.fillStyle = "#0ea5e9";
+      ctx.beginPath();
+      ctx.arc(cx + size * 0.42, cy - size * 0.42, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f0f9ff";
+      ctx.font = "700 7px monospace";
+      ctx.fillText("01", cx + size * 0.42, cy - size * 0.42 + 0.5);
+      ctx.restore();
+    }
+
     function drawUnit(unit) {
       const image = unitImages[unit.sprite] || unitImages.cat;
       const size = unit.scale < 0.7 ? 22 : (unit.r * 2 + 16) * unit.scale;
@@ -8375,7 +8712,9 @@
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      if (image && image.complete && image.naturalWidth) {
+      if (unit.programmerRobot) {
+        drawProgrammerRobot(unit, cx, cy, size);
+      } else if (image && image.complete && image.naturalWidth) {
         ctx.drawImage(image, cx - size / 2, cy - size / 2, size, size);
       } else {
         ctx.fillStyle = TEAM_COLOR[unit.team];
@@ -8383,6 +8722,7 @@
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (unit.programmerMaster) drawProgrammerMaster(unit, cx, cy, size);
       if (unit.gardener) {
         const sway = Math.sin((G.time || 0) * 4.2 + unit.x * 0.05);
         ctx.strokeStyle = "rgba(34,197,94,.78)";
@@ -9410,7 +9750,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "16 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "17 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -9853,6 +10193,8 @@
         if (unit.doctorStrange) flags |= 16777216;
         if (unit.bombMaster) flags |= 67108864;
         if (unit.chargeElephant) flags |= 134217728;
+        if (unit.programmerMaster) flags |= 268435456;
+        if (unit.programmerRobot) flags |= 536870912;
         if (unit.shield > 0 && unit.shieldUntil > G.time) flags |= 33554432;
         return [
           unit.team, Math.round(unit.x), Math.round(unit.y), Math.round(unit.r),
@@ -9862,7 +10204,8 @@
           unit.slashMarks || 0,
           unit.slimeTier || 0,
           unit.drops || 0,
-          unit.chargeState === "charge" ? 2 : (unit.chargeState === "windup" ? 1 : 0)
+          unit.chargeState === "charge" ? 2 : (unit.chargeState === "windup" ? 1 : 0),
+          unit.robotType || ""
         ];
       };
       return {
@@ -9913,6 +10256,12 @@
           zombie: !!(flags & 4194304), vampireMosquito: !!(flags & 8388608),
           doctorStrange: !!(flags & 16777216), doctor: !!(flags & 16777216),
           bombMaster: !!(flags & 67108864),
+          programmerMaster: !!(flags & 268435456),
+          programmerRobot: !!(flags & 536870912),
+          robotType: row[13] || null,
+          healerBot: (flags & 536870912) && row[13] === "healer",
+          shieldBot: (flags & 536870912) && row[13] === "shield",
+          programmerOwner: 0,
           chargeElephant: !!(flags & 134217728),
           chargeState: row[12] === 2 ? "charge" : (row[12] === 1 ? "windup" : "rest"),
           chargeTimer: 1, chargeTarget: null, chargeDirX: 0, chargeDirY: 0, chargeHit: false,
@@ -9920,7 +10269,9 @@
           illusion: !!(flags & 2048), timeMage: !!(flags & 4096), timeBomb: !!(flags & 4096),
           bombDog: !!(flags & 8192), slime: !!(flags & 16384), slimeTier: row[10] || 0, jetcat: !!(flags & 32768),
           petrified: !!(flags & 65536), petrifyMage: !!(flags & 131072),
-          kind: (flags & 134217728) ? "superelephant"
+          kind: (flags & 536870912) ? "programmerrobot"
+            : (flags & 268435456) ? "programmermaster"
+            : (flags & 134217728) ? "superelephant"
             : (flags & 67108864) ? "bombmaster"
             : (flags & 8388608) ? "vampiremosquito"
             : (flags & 524288) ? "elephantdoghouse"
