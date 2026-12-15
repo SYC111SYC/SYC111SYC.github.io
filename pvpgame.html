@@ -4420,13 +4420,13 @@
       },
       medium: {
         label: "中等", win: 16, draw: 6, tower: 2,
-        startEnergy: 62, regen: 1.18, cooldown: 0.85,
-        thinkMin: 0.32, thinkMax: 0.58, retry: 0.24, style: "normal"
+        startEnergy: 40, regen: 0.92, cooldown: 1.05,
+        thinkMin: 0.45, thinkMax: 0.72, retry: 0.32, style: "normal"
       },
       hard: {
         label: "困难", win: 40, draw: 15, tower: 4,
-        startEnergy: 96, regen: 1.55, cooldown: 0.62,
-        thinkMin: 0.16, thinkMax: 0.30, retry: 0.14, style: "hard"
+        startEnergy: 60, regen: 1.18, cooldown: 0.92,
+        thinkMin: 0.30, thinkMax: 0.48, retry: 0.22, style: "hard"
       }
     };
     const AI_ROYALE_PROFILE = {
@@ -5812,7 +5812,7 @@
       let score = AI_VALUE[id] || 20;
       const strongestThreat = threats.reduce((best, unit) => !best || unit.hp > best.hp ? unit : best, null);
       if (AI_DEFENDERS.includes(id) || (battleMode === "super" && ["superminis", "superflamedog", "airtank"].includes(id))) {
-        const defenseMult = profile.style === "easy" ? 0.55 : (profile.style === "hard" ? 1.35 : 1);
+        const defenseMult = profile.style === "easy" ? 0.55 : (profile.style === "hard" ? 1.18 : 1);
         score += Math.min(150, threats.length * 38) * defenseMult;
         if (strongestThreat) score += Math.min(60, strongestThreat.hp / 18) * defenseMult;
         if (threats.some(unit => unit.y < H * 0.36)) score += profile.style === "easy" ? 18 : 45;
@@ -5820,7 +5820,7 @@
       if (id === "bombmaster") {
         score += threats.length ? Math.min(92, threats.length * 26) : -22;
         if (strongestThreat && strongestThreat.hp >= 900) score += 36;
-        if (profile.style === "hard" && threats.length >= 2) score += 28;
+        if (profile.style === "hard" && threats.length >= 2) score += 16;
       }
       if (strongestThreat && strongestThreat.hp >= 900 && ["tank", "fourcat", "bombdog"].includes(id)) score += 55;
       if (threats.length >= 3 && ["lightning", "grenadecat", "flamedog", "superminis"].includes(id)) score += 45;
@@ -5838,7 +5838,7 @@
       if (id === "superelephant") {
         score += threats.length ? Math.min(70, threats.length * 22) : 26;
         if (strongestThreat && strongestThreat.hp >= 1000) score += 34;
-        if (profile.style === "hard" && threats.length >= 2) score += 26;
+        if (profile.style === "hard" && threats.length >= 2) score += 16;
       }
       if (id === "doctorstrange") {
         score += threats.length >= 2 ? 85 : 18;
@@ -5860,7 +5860,7 @@
       }
       const supportOnly = ["bombmaster", "doctorstrange", "programmermaster", "englishfish", "hospital", "vampirehospital", "collector", "tornado", "spike"];
       if (profile.style === "hard" && aiPushCount === 0 && CARD_DEFS[id].type === "unit" && !supportOnly.includes(id)) {
-        score += 46;
+        score += 30;
       }
       if (id === "biocatapult") {
         const allies = G.units.filter(unit => !unit.dead && unit.team === 1 && !unit.flying).length;
@@ -5943,8 +5943,8 @@
 
       // 困难 AI：只要有单位压过中线或高血量单位出现，就立刻响应
       const urgent = profile.style === "hard"
-        ? (threats.length >= 2 || threats.some(unit => unit.y < H * 0.60 || unit.hp >= 450))
-        : (threats.length >= 2 || threats.some(unit => unit.hp >= 700 || unit.y < H * 0.47));
+        ? (threats.length >= 3 || threats.some(unit => unit.y < H * 0.52 || unit.hp >= 650))
+        : (threats.length >= 2 || threats.some(unit => unit.hp >= 800 || unit.y < H * 0.45));
 
       // 1) 敌方推进时优先防守，避免被一路推平
       if (urgent) {
@@ -5968,7 +5968,7 @@
 
       // 2) 选定并坚持攒能量目标；困难 AI 会攒得更满，再用核心卡一波推进
       const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
-      const holdRatio = profile.style === "hard" ? 0.58 : 0.64;
+      const holdRatio = profile.style === "hard" ? 0.64 : 0.68;
       if (G.energy[1] >= maxEnergy * holdRatio) {
         G.aiGoal = null;
       } else if (!G.aiGoal || (G.cd[1][G.aiGoal] || 0) > 0) {
