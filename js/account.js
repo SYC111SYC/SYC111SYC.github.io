@@ -19,6 +19,7 @@
     ingotUntil: 0,
     glassesUntil: 0,
     vipUntil: 0,
+    brushOwned: false,
     equipped: "",
     pvpBag: [],
     pvpProfessions: []
@@ -125,6 +126,7 @@
         inventory[key] = Math.max(Number(backup.inventory[key]) || 0, Number(current.inventory[key]) || 0);
       }
       inventory.luckyPermanent = Boolean(backup.inventory.luckyPermanent || current.inventory.luckyPermanent);
+      inventory.brushOwned = Boolean(backup.inventory.brushOwned || current.inventory.brushOwned);
       inventory.equipped = current.inventory.equipped || backup.inventory.equipped || "";
       const bag = [...(current.inventory.pvpBag || []), ...(backup.inventory.pvpBag || [])];
       const uniqueBag = [];
@@ -752,7 +754,7 @@
     const state = readLocalState();
     const gearCount = Object.keys(state.inventory || {}).filter((key) => {
       if (key === "equipped") return false;
-      if (key === "luckyPermanent") return state.inventory[key] === true;
+      if (key === "luckyPermanent" || key === "brushOwned") return state.inventory[key] === true;
       return key.endsWith("Until") && Number(state.inventory[key]) > 0;
     }).length;
     ui.guestSummary.textContent =
@@ -929,7 +931,7 @@
     if (state.points === 0 && state.food === 0 &&
       !(state.inventory.pvpBag || []).length &&
       !Object.keys(state.inventory).some((key) =>
-        key === "luckyPermanent" ? state.inventory[key] === true
+        (key === "luckyPermanent" || key === "brushOwned") ? state.inventory[key] === true
           : key.endsWith("Until") && Number(state.inventory[key]) > 0)) {
       setTransferMessage("本机没有可转移的积分、猫粮或装扮。", true);
       return;
