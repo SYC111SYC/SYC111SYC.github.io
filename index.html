@@ -563,6 +563,8 @@
 
         .economy-panel {
             flex: 1 0 100%;
+            min-width: 0;
+            max-width: 100%;
             padding: 14px;
             border: 1px solid #dfe5ef;
             border-radius: 12px;
@@ -603,6 +605,225 @@
             margin-bottom: 10px;
             color: #8a5b00;
             font-weight: 700;
+        }
+
+
+        /* ---------- 商店分类与活动区 ---------- */
+        .shop-category-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px 0 12px;
+            padding-bottom: 2px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .shop-category-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .shop-category-tab {
+            flex: 0 0 auto;
+            padding: 6px 12px;
+            border: 1px solid #dce4f0;
+            border-radius: 999px;
+            background: #fff;
+            color: #637089;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color .15s ease, background .15s ease, color .15s ease;
+        }
+
+        .shop-category-tab:hover {
+            border-color: #a9bff0;
+            color: #3d63c8;
+        }
+
+        .shop-category-tab.active {
+            border-color: #8fb0ff;
+            background: #eef4ff;
+            color: #315bc4;
+        }
+
+        .shop-category-tab:focus-visible {
+            outline: 2px solid #8fb0ff;
+            outline-offset: 2px;
+        }
+
+        .shop-highlights[hidden] {
+            display: none;
+        }
+
+        .shop-highlights {
+            width: 100%;
+            min-width: 0;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .shop-highlight {
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid;
+            border-radius: 10px;
+        }
+
+        .shop-highlight.preview {
+            grid-column: 1 / -1;
+            border-color: #f0cbb9;
+            background: linear-gradient(135deg, #fff9f4 0%, #fff1e9 100%);
+        }
+
+        .shop-highlight.hot {
+            border-color: #ffd8bf;
+            background: #fff8f2;
+        }
+
+        .shop-highlight.sale {
+            border-color: #c8ecd6;
+            background: #f3fbf6;
+        }
+
+        .shop-highlight-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .shop-highlight-head h3 {
+            margin: 0;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .shop-highlight-badge {
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .shop-highlight.preview .shop-highlight-badge {
+            background: #ffe2d4;
+            color: #a93b22;
+        }
+
+        .shop-highlight.hot .shop-highlight-badge {
+            background: #ffe3cf;
+            color: #c65a20;
+        }
+
+        .shop-highlight.sale .shop-highlight-badge {
+            background: #d8f3e3;
+            color: #187d4b;
+        }
+
+        .shop-highlight p {
+            margin: 0;
+            color: #8490a3;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .shop-preview-lead {
+            color: #9a6a58 !important;
+        }
+
+        .shop-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .shop-preview-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            min-width: 0;
+            min-height: 74px;
+            padding: 9px;
+            border: 1px solid #f2d8cb;
+            border-radius: 9px;
+            background: #fffdfa;
+        }
+
+        .shop-preview-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #fff0e7;
+            line-height: 1;
+        }
+
+        .shop-preview-icon svg {
+            display: block;
+            width: 32px;
+            height: 32px;
+        }
+
+        .shop-preview-copy {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            gap: 2px;
+        }
+
+        .shop-preview-copy strong {
+            overflow: hidden;
+            color: #5d2c21;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .shop-preview-copy small {
+            color: #9b7061;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+
+        .shop-preview-price {
+            margin-top: 2px;
+            color: #b1563d;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .economy-product[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 760px) {
+            .shop-highlight-head h3 {
+                white-space: nowrap;
+            }
+
+            .shop-highlights {
+                grid-template-columns: 1fr;
+                grid-auto-flow: row;
+                overflow: visible;
+                padding-bottom: 0;
+            }
+
+            .shop-preview-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .shop-preview-item {
+                min-height: 82px;
+                padding: 8px;
+            }
         }
 
         .economy-products {
@@ -2116,44 +2337,193 @@
                 </div>
                 <div class="economy-balance">当前积分：<strong id="pointsCount">0</strong></div>
                 <div id="shopContents">
-                    <div class="economy-products">
-                        <button class="economy-product" type="button" data-product="food" data-cost="15">
+                    <div class="shop-category-tabs" id="shopCategoryTabs" role="tablist" aria-label="商店商品分类">
+                        <button class="shop-category-tab active" type="button" data-shop-category="all" role="tab" aria-selected="true">全部</button>
+                        <button class="shop-category-tab" type="button" data-shop-category="dress" role="tab" aria-selected="false">装扮</button>
+                        <button class="shop-category-tab" type="button" data-shop-category="utility" role="tab" aria-selected="false">道具</button>
+                        <button class="shop-category-tab" type="button" data-shop-category="lottery" role="tab" aria-selected="false">抽奖</button>
+                        <button class="shop-category-tab" type="button" data-shop-category="vip" role="tab" aria-selected="false">会员</button>
+                    </div>
+                    <div class="shop-highlights" id="shopHighlights" aria-label="商店活动区域">
+                        <article class="shop-highlight preview">
+                            <div class="shop-highlight-head"><h3>预告 · 春节限定装扮</h3><span class="shop-highlight-badge">即将上架</span></div>
+                            <p class="shop-preview-lead">12 件春节主题装扮正在准备中，价格稍后公布。</p>
+                            <div class="shop-preview-grid" aria-label="春节限定装扮预告">
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M20 2v4" stroke="#8a5a2b" stroke-width="2"/>
+                                    <rect x="13" y="5" width="14" height="3.5" rx="1.5" fill="#f2c14e" stroke="#96651c" stroke-width="1.2"/>
+                                    <path d="M12 9c-3.2 4.5-3.2 15 0 19.5h16c3.2-4.5 3.2-15 0-19.5Z" fill="#e5473f" stroke="#8f2420" stroke-width="1.8"/>
+                                    <path d="M15 9.5c-2.2 5.5-2.2 14 0 18.5M25 9.5c2.2 5.5 2.2 14 0 18.5" fill="none" stroke="#ffaaa2" stroke-width="1.2"/>
+                                    <rect x="17.5" y="28" width="5" height="3.5" rx="1" fill="#f2c14e" stroke="#96651c" stroke-width="1.1"/>
+                                    <path d="M20 31.5v4.5m-3 .5 3 2 3-2" fill="none" stroke="#dba12b" stroke-width="1.8" stroke-linecap="round"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>新春红灯笼</strong><small>猫球头顶悬挂的春节灯笼</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <rect x="7" y="4" width="10.5" height="32" rx="2" fill="#dc3e36" stroke="#8f2420" stroke-width="1.5"/>
+                                    <rect x="22.5" y="4" width="10.5" height="32" rx="2" fill="#dc3e36" stroke="#8f2420" stroke-width="1.5"/>
+                                    <rect x="8.8" y="6.5" width="6.9" height="27" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.1"/>
+                                    <rect x="24.3" y="6.5" width="6.9" height="27" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.1"/>
+                                    <text x="12.3" y="19" fill="#ffe7a3" font-family="serif" font-size="8.5" font-weight="700" text-anchor="middle">春</text>
+                                    <text x="27.8" y="19" fill="#ffe7a3" font-family="serif" font-size="8.5" font-weight="700" text-anchor="middle">福</text>
+                                    <path d="M11 25h3.5M26.5 25h3.5" stroke="#f2c14e" stroke-width="1.2"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>手写春联</strong><small>左右门框成对展示</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M14 7 7 11l2.5 8 3.5-1.2v13.2h14V17.8l3.5 1.2L33 11l-7-4-4 4h-4Z" fill="#dc3e36" stroke="#7c211d" stroke-width="1.8"/>
+                                    <path d="M14 7c1.8 3 4 5 6 5s4.2-2 6-5" fill="none" stroke="#f2c14e" stroke-width="2"/>
+                                    <path d="M20 14v17" stroke="#f2c14e" stroke-width="1.2"/>
+                                    <circle cx="20" cy="19.5" r="1.2" fill="#f7d36c"/>
+                                    <circle cx="20" cy="24.5" r="1.2" fill="#f7d36c"/>
+                                    <path d="M8 19.5 10 18m22 1.5L30 18" stroke="#f2c14e" stroke-width="1.3"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>大红棉袄</strong><small>猫球春节限定外套</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M8.5 22.5c-1.8-7.8 3.6-14.5 11.5-14.5s13.3 6.7 11.5 14.5c-1.2 5.3-5.5 8.5-11.5 8.5s-10.3-3.2-11.5-8.5Z" fill="#f2bd3f" stroke="#95580e" stroke-width="1.7"/>
+                                    <path d="M10 15c-2.6-1.8-1.5-5 1.4-5.4M30 15c2.6-1.8 1.5-5-1.4-5.4M8 22c-3-.2-4-3.2-1.8-4.7M32 22c3-.2 4-3.2 1.8-4.7M13 31c-1.8 2.4-4.8 1.2-4.3-1.2M27 31c1.8 2.4 4.8 1.2 4.3-1.2" fill="none" stroke="#b97817" stroke-width="1.4"/>
+                                    <path d="M11.5 22c0-5 3.8-8.8 8.5-8.8s8.5 3.8 8.5 8.8-3.4 7.2-8.5 7.2-8.5-2.2-8.5-7.2Z" fill="#dc3e36" stroke="#8f2420" stroke-width="1.6"/>
+                                    <circle cx="16.3" cy="21" r="2" fill="#fff8e8" stroke="#6b211d" stroke-width=".9"/><circle cx="16.3" cy="21" r=".8" fill="#2f1a16"/>
+                                    <circle cx="23.7" cy="21" r="2" fill="#fff8e8" stroke="#6b211d" stroke-width=".9"/><circle cx="23.7" cy="21" r=".8" fill="#2f1a16"/>
+                                    <path d="M18 25.3h4l-2 2.2Z" fill="#f2c14e" stroke="#8f2420" stroke-width=".9"/>
+                                    <path d="M16 28.2c2.4 1.4 5.6 1.4 8 0" fill="none" stroke="#fff8e8" stroke-width="1.4"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>舞狮狮头</strong><small>组队舞狮巡游装扮</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M20 3v5M20 8c-4 1-6 4-6 7M20 8c4 1 6 4 6 7" fill="none" stroke="#b87d28" stroke-width="1.5"/>
+                                    <path d="M11 10h9v23a3.5 3.5 0 0 1-3.5 3.5h-2A3.5 3.5 0 0 1 11 33Z" fill="#e5473f" stroke="#8f2420" stroke-width="1.6"/>
+                                    <path d="M24 13h7v20a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3Z" fill="#d93632" stroke="#8f2420" stroke-width="1.6"/>
+                                    <path d="M11 15h9M11 27h9M24 18h7M24 27h7" stroke="#f2c14e" stroke-width="1.6"/>
+                                    <path d="M20 6 21.5 9 24.5 9.5 22 11.5 22.5 14.5 20 13 17.5 14.5 18 11.5 15.5 9.5 18.5 9Z" fill="#ffd75e" stroke="#d9901e" stroke-width=".8"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>爆竹挂饰</strong><small>移动时迸出小火花</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M20 2.5 37 20 20 37.5 3 20Z" fill="#df3f36" stroke="#8f2420" stroke-width="1.8"/>
+                                    <path d="M20 7.5 32 20 20 32.5 8 20Z" fill="#fff7e8" stroke="#e1ad43" stroke-width="1.2"/>
+                                    <text x="20" y="24" fill="#c52f28" font-family="serif" font-size="14" font-weight="700" text-anchor="middle">福</text>
+                                    <path d="M20 3.5v3M20 33.5v3M3.5 20h3M33.5 20h3" stroke="#f2c14e" stroke-width="1.2"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>福字窗花</strong><small>半透明窗景挂件</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <rect x="8" y="5" width="24" height="31" rx="3" fill="#d93c36" stroke="#7c211d" stroke-width="1.7"/>
+                                    <path d="M8 9c3 4.5 7 7 12 7s9-2.5 12-7" fill="#b8252a" stroke="#f2c14e" stroke-width="1.5"/>
+                                    <circle cx="20" cy="24" r="7" fill="#f4c14d" stroke="#a46d13" stroke-width="1.3"/>
+                                    <text x="20" y="27.3" fill="#98251f" font-family="serif" font-size="9" font-weight="700" text-anchor="middle">福</text>
+                                    <path d="M12 10.5v20M28 10.5v20" stroke="#f2c14e" stroke-width="1" opacity=".8"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>压岁红包</strong><small>手持红包拜年动作</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M20 2v6M20 31v4m-4 0 4 4 4-4" fill="none" stroke="#d6a02a" stroke-width="1.8"/>
+                                    <path d="M20 8 9 20l11 12 11-12Z" fill="#d93c36" stroke="#8f2420" stroke-width="1.7"/>
+                                    <path d="M20 12 13 20l7 8 7-8Z" fill="none" stroke="#f2c14e" stroke-width="1.5"/>
+                                    <path d="M9 20c-6-1-7-8-2-9 4-.8 6 4 2 6M31 20c6-1 7-8 2-9-4-.8-6 4-2 6" fill="none" stroke="#b52d27" stroke-width="1.7"/>
+                                    <path d="M20 19.5c-2.8.2-2.8 4 0 4.2 2.8-.2 2.8-4 0-4.2Z" fill="#f2c14e" stroke="#9c6a14" stroke-width=".8"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>中国结</strong><small>红金配色腰间挂饰</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M22 3v7" stroke="#a9742d" stroke-width="1.6"/>
+                                    <path d="M12 20c3-6.5 10-8.5 16-5l6-4v9l3 2-3 2v5l-6-4c-6 3.5-13 1.5-16-5Z" fill="#ffcf5c" stroke="#a86412" stroke-width="1.7"/>
+                                    <path d="M12 20 5 13v14Z" fill="#e5473f" stroke="#8f2420" stroke-width="1.5"/>
+                                    <circle cx="28" cy="18.3" r="1.8" fill="#fff8e8" stroke="#7b2b23" stroke-width=".8"/><circle cx="28" cy="18.3" r=".7" fill="#2f1a16"/>
+                                    <path d="M17 15.5c2-1.3 4-1.5 6-1M17 24.5c2 1.3 4 1.5 6 1M22 16.5c-1 2.3-1 4.7 0 7" fill="none" stroke="#c97e1f" stroke-width="1.2"/>
+                                    <path d="M20 7c3 1 5 3 5 6" fill="none" stroke="#f2c14e" stroke-width="1.2"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>锦鲤花灯</strong><small>游动时会摆动鱼尾</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M10 17h20l3 9H7l3-9Z" fill="#2e2933" stroke="#17151c" stroke-width="1.8"/>
+                                    <path d="M12 17c0-7 3-10 8-10s8 3 8 10" fill="#d93c36" stroke="#7c211d" stroke-width="1.7"/>
+                                    <rect x="15" y="4" width="10" height="5" rx="2" fill="#f2c14e" stroke="#96651c" stroke-width="1.1"/>
+                                    <path d="M4 18 11 19v5L4 22ZM36 18 29 19v5l7-2Z" fill="#f2c14e" stroke="#96651c" stroke-width="1.2"/>
+                                    <path d="M10 21h20" stroke="#f2c14e" stroke-width="1.8"/>
+                                    <circle cx="20" cy="23.4" r="2.7" fill="#f4c14d" stroke="#a46d13" stroke-width=".9"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>财神帽</strong><small>猫球戴上招财小帽</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M13 7c2.5 3 11.5 3 14 0l6 28H7L13 7Z" fill="#d93c36" stroke="#7c211d" stroke-width="1.8"/>
+                                    <path d="M13 7 20 12 27 7M20 12v22" fill="none" stroke="#f2c14e" stroke-width="1.8"/>
+                                    <path d="M12 22 8 18m4 4-4 4M28 27l4-4m-4 4 4 4M18 17v-4M22 17v-3" fill="none" stroke="#ffd86a" stroke-width="1.2"/>
+                                    <circle cx="12" cy="22" r="1.2" fill="#ffd86a"/><circle cx="28" cy="27" r="1.2" fill="#ffd86a"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>烟花披风</strong><small>走动拖出春节烟花</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            <article class="shop-preview-item" data-price="">
+                                <span class="shop-preview-icon" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                    <path d="M8 35 31 8" stroke="#9a6630" stroke-width="2.2" stroke-linecap="round"/>
+                                    <circle cx="13" cy="29" r="5.5" fill="#d93c36" stroke="#8f2420" stroke-width="1.4"/>
+                                    <circle cx="19.5" cy="21.5" r="5.5" fill="#e5473f" stroke="#8f2420" stroke-width="1.4"/>
+                                    <circle cx="26" cy="14" r="5.5" fill="#d93c36" stroke="#8f2420" stroke-width="1.4"/>
+                                    <path d="M10 26c1-1.5 2.5-2.3 4-2.3M16.5 18.5c1-1.5 2.5-2.3 4-2.3M23 11c1-1.5 2.5-2.3 4-2.3" fill="none" stroke="#ffaaa2" stroke-width="1.2"/>
+                                </svg></span>
+                                <span class="shop-preview-copy"><strong>糖葫芦串</strong><small>手持糖葫芦逛庙会</small><span class="shop-preview-price">价格待定</span></span>
+                            </article>
+                            </div>
+                        </article>
+                        <article class="shop-highlight hot">
+                            <div class="shop-highlight-head"><h3>热卖</h3><span class="shop-highlight-badge">人气</span></div>
+                            <p>暂无热卖商品。</p>
+                        </article>
+                        <article class="shop-highlight sale">
+                            <div class="shop-highlight-head"><h3>打折</h3><span class="shop-highlight-badge">优惠</span></div>
+                            <p>暂无打折商品。</p>
+                        </article>
+                    </div>
+                    <div class="economy-products" id="shopProductGrid">
+                        <button class="economy-product" type="button" data-product="food" data-category="utility" data-cost="15">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 24c0-7 6-12 13-12 6 0 11 4 11 10 0 7-6 11-14 11-6 0-10-3-10-9Z" fill="#f3a43b" stroke="#9a5720" stroke-width="2"/><path d="M14 18c2-2 4-2 6 0m5 0c2-2 4-2 6 0" fill="none" stroke="#ffe0a6" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="9" r="3" fill="#ffca66"/><circle cx="28" cy="7" r="2" fill="#ffca66"/></svg>
                             <span class="economy-product-copy"><strong>猫粮 · 15积分/份</strong><small>购买1份猫粮</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="sign" data-cost="25">
+                        <button class="economy-product" type="button" data-product="sign" data-category="dress" data-cost="25">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 9h24v20H8z" rx="4" fill="#ff6aa2" stroke="#6b4c91" stroke-width="2"/><path d="M10 11h20v16H10z" fill="url(#signGradient)"/><defs><linearGradient id="signGradient"><stop stop-color="#ff5c8a"/><stop offset=".25" stop-color="#ffbd4a"/><stop offset=".5" stop-color="#60cf7b"/><stop offset=".75" stop-color="#55b5ff"/><stop offset="1" stop-color="#bd70ff"/></linearGradient></defs><path d="M13 31v4m14-4v4" stroke="#6b4c91" stroke-width="2"/><path d="M12 17h16" stroke="#fff" stroke-width="2"/></svg>
                             <span class="economy-product-copy"><strong>少见 · 网红灯牌 · 25积分</strong><small>限时15天，可叠加时长</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="scooter" data-cost="70">
+                        <button class="economy-product" type="button" data-product="scooter" data-category="dress" data-cost="70">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="10" cy="29" r="4" fill="#7b61a8"/><circle cx="31" cy="29" r="4" fill="#7b61a8"/><path d="M10 27h17l-5-9h-5m5 0h8l3 9m-3-9v-5" fill="none" stroke="#65a8d7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 18h6" stroke="#ff9d55" stroke-width="3"/></svg>
                             <span class="economy-product-copy"><strong>稀有 · 滑板车 · 70积分</strong><small>限时15天，装备后移动速度+35%</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="speedPotion" data-cost="30">
+                        <button class="economy-product" type="button" data-product="speedPotion" data-category="utility" data-cost="30">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5h10v5l-2 3v4l8 13a4 4 0 0 1-3 6H12a4 4 0 0 1-3-6l8-13v-4l-2-3V5Z" fill="#8fe0dc" stroke="#397e8a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25h12l4 6a2 2 0 0 1-2 3H12a2 2 0 0 1-2-3l4-6Z" fill="#53b7cf"/><path d="m20 17-3 5h3l-1 4 5-6h-3l1-3Z" fill="#fff4a8" stroke="#e9a43c" stroke-width=".8" stroke-linejoin="round"/></svg>
                             <span class="economy-product-copy"><strong>速度药水 · 30积分/瓶</strong><small>速度增加150%，持续300秒，可与滑板车叠加</small><small id="speedPotionStatus">当前未生效</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="ingot" data-cost="80">
+                        <button class="economy-product" type="button" data-product="ingot" data-category="dress" data-cost="80">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m6 22 5-11h18l5 11-5 10H11L6 22Z" fill="#f6bd35" stroke="#a76b13" stroke-width="2"/><path d="M11 11l4 7h10l4-7M15 18l-4 14m14-14 4 14M15 18h10" fill="none" stroke="#ffe98b" stroke-width="2"/><path d="M17 25h6" stroke="#fff4b0" stroke-width="2"/></svg>
                             <span class="economy-product-copy"><strong>史诗 · 幸运元宝 · 80积分</strong><small>15天；装备后大吉概率+60%、二等奖及以上+30%</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="glasses" data-cost="20">
+                        <button class="economy-product" type="button" data-product="glasses" data-category="dress" data-cost="20">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 17h4l3-7h8l2 5 2-5h8l3 7h4" fill="none" stroke="#384c68" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="15" width="12" height="13" rx="4" fill="#88dcf2" fill-opacity=".72" stroke="#26364f" stroke-width="2.5"/><rect x="22" y="15" width="12" height="13" rx="4" fill="#88dcf2" fill-opacity=".72" stroke="#26364f" stroke-width="2.5"/><path d="M18 19h4" stroke="#26364f" stroke-width="2.5"/></svg>
                             <span class="economy-product-copy"><strong>给我怪的眼镜 · 20积分</strong><small>限时15天；拖走眼镜，猫球会追着要回来</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="magnifier" data-cost="150">
+                        <button class="economy-product" type="button" data-product="magnifier" data-category="dress" data-cost="150">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#d8f0ff" fill-opacity=".8" stroke="#3f5a78" stroke-width="2.6"/><path d="M24 24l9 9" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M8 12a9 9 0 0 1 6-5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/></svg>
                             <span class="economy-product-copy"><strong>史诗 · 放大镜 · 150积分/3天</strong><small>装备后搜索不再直接过滤：猫球带你逐个确认结果</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="lotteryBasic" data-cost="20">
+                        <button class="economy-product" type="button" data-product="lotteryBasic" data-category="lottery" data-cost="20">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 6h22v28H9z" fill="#fff3c4" stroke="#d79c28" stroke-width="2"/><path d="M14 12h12m-12 6h12m-12 6h8" stroke="#bd7e17" stroke-width="2" stroke-linecap="round"/><path d="m27 26 2 3 4-6" fill="none" stroke="#59a96a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span class="economy-product-copy"><strong>初级抽奖 · 20积分/次</strong><small>2%+170 · 8%+45 · 15%+25 · 60%+14 · 15%未中奖</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="lotteryAdvanced" data-cost="45">
+                        <button class="economy-product" type="button" data-product="lotteryAdvanced" data-category="lottery" data-cost="45">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 24 14l11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1 4-10Z" fill="#ffcf54" stroke="#b77716" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="#fff6bb"/></svg>
                             <span class="economy-product-copy"><strong>高级抽奖 · 45积分/次</strong><small>2%+400 · 8%+120 · 15%+60 · 60%+30 · 15%未中奖</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="vip" data-cost="120">
+                        <button class="economy-product" type="button" data-product="vip" data-category="vip" data-cost="120">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m5 13 9 7 6-13 6 13 9-7-3 21H8L5 13Z" fill="#f5c542" stroke="#a87810" stroke-width="2" stroke-linejoin="round"/><path d="M12 28h16" stroke="#fff4b2" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="12" r="3" fill="#e99c26"/><circle cx="20" cy="6" r="3" fill="#e99c26"/><circle cx="35" cy="12" r="3" fill="#e99c26"/></svg>
                             <span class="economy-product-copy"><strong>VIP会员 · 120积分/周</strong><small>无限猫粮、免黑板惩罚、金色站名</small></span>
                         </button>
@@ -4147,6 +4517,28 @@
         const economyPanelTitle = document.getElementById('economyPanelTitle');
         const economyMessage = document.getElementById('economyMessage');
         const shopContents = document.getElementById('shopContents');
+        const shopCategoryTabs = document.getElementById('shopCategoryTabs');
+        const shopProductGrid = document.getElementById('shopProductGrid');
+        const shopHighlights = document.getElementById('shopHighlights');
+        const SHOP_CATEGORIES = ['all', 'dress', 'utility', 'lottery', 'vip'];
+
+        function setShopCategory(category) {
+            const nextCategory = SHOP_CATEGORIES.includes(category) ? category : 'all';
+            shopCategoryTabs.querySelectorAll('[data-shop-category]').forEach(function(tab) {
+                const active = tab.dataset.shopCategory === nextCategory;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+            shopProductGrid.querySelectorAll('.economy-product').forEach(function(product) {
+                product.hidden = nextCategory !== 'all' && product.dataset.category !== nextCategory;
+            });
+            shopHighlights.hidden = nextCategory !== 'all';
+        }
+
+        shopCategoryTabs.addEventListener('click', function(e) {
+            const tab = e.target.closest('[data-shop-category]');
+            if (tab) setShopCategory(tab.dataset.shopCategory);
+        });
         const wardrobeContents = document.getElementById('wardrobeContents');
         const sellFoodAmount = document.getElementById('sellFoodAmount');
         const sellFoodStatus = document.getElementById('sellFoodStatus');
