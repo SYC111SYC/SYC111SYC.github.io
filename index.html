@@ -151,6 +151,7 @@
             width: 72px;
             height: 72px;
             cursor: pointer;
+            touch-action: none;
             background: url('images/catball.png') center/contain no-repeat;
             image-rendering: auto;
             filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18));
@@ -241,6 +242,54 @@
 
         .pet-cosmetic.active {
             display: block;
+        }
+
+        .pet-wrap.brush-mode .pet {
+            cursor: crosshair;
+        }
+
+        .pet-brush {
+            top: 35px;
+            left: 68px;
+            z-index: 2;
+            width: 18px;
+            height: 54px;
+            transform: rotate(24deg);
+            transform-origin: 9px 48px;
+            filter: drop-shadow(0 1px 2px rgba(60, 40, 20, 0.28));
+        }
+
+        .pet-brush svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .pet-doodle-layer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 9998;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .pet-doodle-hit {
+            fill: none;
+            stroke: #000;
+            stroke-opacity: 0;
+            stroke-width: 16;
+            pointer-events: stroke;
+            cursor: pointer;
+        }
+
+        .pet-doodle-ink {
+            fill: none;
+            stroke: #3b4656;
+            stroke-width: 3.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            pointer-events: none;
         }
 
         .pet-sign {
@@ -2499,6 +2548,18 @@
                             <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="10" cy="29" r="4" fill="#7b61a8"/><circle cx="31" cy="29" r="4" fill="#7b61a8"/><path d="M10 27h17l-5-9h-5m5 0h8l3 9m-3-9v-5" fill="none" stroke="#65a8d7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 18h6" stroke="#ff9d55" stroke-width="3"/></svg>
                             <span class="economy-product-copy"><strong>稀有 · 滑板车 · 70积分</strong><small>限时15天，装备后移动速度+35%</small></span>
                         </button>
+                        <button class="economy-product" type="button" data-product="brush" data-category="dress" data-cost="70">
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <g transform="rotate(-32 20 20)">
+                                    <rect x="15.5" y="3" width="9" height="4.5" rx="2.2" fill="#f29aa7" stroke="#9d4c5b" stroke-width="1.3"/>
+                                    <rect x="15.5" y="7" width="9" height="24" rx="1.4" fill="#f4c14d" stroke="#96651c" stroke-width="1.5"/>
+                                    <path d="M15.5 31h9l-4.5 7-4.5-7Z" fill="#f1d2a0" stroke="#9a6630" stroke-width="1.3"/>
+                                    <path d="M18.2 34.5h3.6l-1.8 3.5-1.8-3.5Z" fill="#3f4650"/>
+                                    <path d="M17.5 10v17" stroke="#ffe58f" stroke-width="1.4" stroke-linecap="round"/>
+                                </g>
+                            </svg>
+                            <span class="economy-product-copy"><strong>画笔 · 70积分</strong><small>永久装扮；按住猫球拖动即可画画，点击笔迹擦除</small></span>
+                        </button>
                         <button class="economy-product" type="button" data-product="speedPotion" data-category="utility" data-cost="30">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5h10v5l-2 3v4l8 13a4 4 0 0 1-3 6H12a4 4 0 0 1-3-6l8-13v-4l-2-3V5Z" fill="#8fe0dc" stroke="#397e8a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25h12l4 6a2 2 0 0 1-2 3H12a2 2 0 0 1-2-3l4-6Z" fill="#53b7cf"/><path d="m20 17-3 5h3l-1 4 5-6h-3l1-3Z" fill="#fff4a8" stroke="#e9a43c" stroke-width=".8" stroke-linejoin="round"/></svg>
                             <span class="economy-product-copy"><strong>速度药水 · 30积分/瓶</strong><small>速度增加150%，持续300秒，可与滑板车叠加</small><small id="speedPotionStatus">当前未生效</small></span>
@@ -2725,6 +2786,13 @@
             <path d="M31 9h12" stroke="#ff9d55" stroke-width="4" stroke-linecap="round"/>
         </svg>
         <div id="pet" class="pet"></div>
+        <svg class="pet-cosmetic pet-brush" id="petBrush" viewBox="0 0 18 54" aria-hidden="true">
+            <rect x="5" y="3" width="8" height="4" rx="2" fill="#f29aa7" stroke="#9d4c5b" stroke-width="1.2"/>
+            <rect x="5" y="6.5" width="8" height="34" rx="1.2" fill="#f4c14d" stroke="#96651c" stroke-width="1.4"/>
+            <path d="M5 40.5h8l-4 7-4-7Z" fill="#f1d2a0" stroke="#9a6630" stroke-width="1.2"/>
+            <path d="M7.5 44.5h3l-1.5 3-1.5-3Z" fill="#3f4650"/>
+            <path d="M7 9.5v27" stroke="#ffe58f" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
         <div class="pet-cosmetic pet-glasses" id="petGlasses" title="拖走眼镜，猫球会追着要回来">
             <svg viewBox="0 0 70 30" aria-hidden="true">
                 <path d="M2 8h6l3 3m50 0 3-3h4" fill="none" stroke="#26364f" stroke-width="3" stroke-linecap="round"/>
@@ -2748,6 +2816,8 @@
         </div>
         <div id="petSpeech" class="pet-speech" aria-live="polite"></div>
     </div>
+
+    <svg id="petDoodleLayer" class="pet-doodle-layer" aria-label="猫球画板"></svg>
 
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="js/main.js"></script>
@@ -3220,9 +3290,27 @@
         const petNameLabel = document.getElementById('petNameLabel');
         const petNameInput = document.getElementById('petNameInput');
         const petAwaySign = document.getElementById('petAwaySign');
+        const petBrush = document.getElementById('petBrush');
+        const petDoodleLayer = document.getElementById('petDoodleLayer');
         const CAT_NAME_KEY = 'catball_pet_name_v1';
         const PET_VISIT_KEY = 'catball_pet_visit_v1';
+        const SVG_NS = 'http://www.w3.org/2000/svg';
         let speechTimer = null;
+        let suppressPetClick = false;
+        const brushDrag = {
+            active: false,
+            drawing: false,
+            pointerId: null,
+            offsetX: 0,
+            offsetY: 0,
+            startPageX: 0,
+            startPageY: 0,
+            moved: false,
+            startPoint: null,
+            group: null,
+            ink: null,
+            hit: null
+        };
 
         function updatePetName(name) {
             const safeName = (name || '').trim().slice(0, 16) || '猫球';
@@ -3361,6 +3449,112 @@
             petWrap.style.transform = `translate3d(${petState.x}px, ${petState.y}px, 0)`;
         }
 
+        function syncDoodleLayer() {
+            const width = Math.max(document.body.scrollWidth, document.documentElement.scrollWidth, window.innerWidth);
+            const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, window.innerHeight);
+            petDoodleLayer.setAttribute('width', String(width));
+            petDoodleLayer.setAttribute('height', String(height));
+        }
+
+        function brushTipPoint() {
+            return { x: petState.x + 76, y: petState.y + 84 };
+        }
+
+        function beginBrushStroke(point) {
+            const group = document.createElementNS(SVG_NS, 'g');
+            group.setAttribute('class', 'pet-doodle');
+            const ink = document.createElementNS(SVG_NS, 'path');
+            ink.setAttribute('class', 'pet-doodle-ink');
+            const hit = document.createElementNS(SVG_NS, 'path');
+            hit.setAttribute('class', 'pet-doodle-hit');
+            const d = `M${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+            ink.setAttribute('d', d);
+            hit.setAttribute('d', d);
+            group.appendChild(ink);
+            group.appendChild(hit);
+            petDoodleLayer.appendChild(group);
+            brushDrag.group = group;
+            brushDrag.ink = ink;
+            brushDrag.hit = hit;
+        }
+
+        function extendBrushStroke(point) {
+            if (!brushDrag.group) beginBrushStroke(brushDrag.startPoint || point);
+            const current = brushDrag.ink.getAttribute('d');
+            const next = `${current} L${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+            brushDrag.ink.setAttribute('d', next);
+            brushDrag.hit.setAttribute('d', next);
+        }
+
+        function startBrushDrag(e) {
+            if (!petDoodleLayer || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            if (quizState.active || petWrap.classList.contains('visiting')) return;
+            brushDrag.active = true;
+            brushDrag.drawing = isBrushActive();
+            brushDrag.pointerId = e.pointerId;
+            brushDrag.offsetX = e.pageX - petState.x;
+            brushDrag.offsetY = e.pageY - petState.y;
+            brushDrag.startPageX = e.pageX;
+            brushDrag.startPageY = e.pageY;
+            brushDrag.moved = false;
+            brushDrag.group = null;
+            brushDrag.ink = null;
+            brushDrag.hit = null;
+            brushDrag.startPoint = brushTipPoint();
+            petState.running = false;
+            petState.runUntil = 0;
+            petState.vx = 0;
+            petState.vy = 0;
+            pet.classList.remove('running');
+            syncDoodleLayer();
+            try { pet.setPointerCapture(e.pointerId); } catch (error) { /* 忽略 */ }
+        }
+
+        function moveBrushDrag(e) {
+            if (!brushDrag.active || e.pointerId !== brushDrag.pointerId) return;
+            const dx = e.pageX - brushDrag.startPageX;
+            const dy = e.pageY - brushDrag.startPageY;
+            if (!brushDrag.moved && Math.hypot(dx, dy) < 4) return;
+            if (!brushDrag.moved) {
+                brushDrag.moved = true;
+                suppressPetClick = true;
+                setTimeout(function() { suppressPetClick = false; }, 350);
+            }
+            if (e.cancelable) e.preventDefault();
+            petState.x = e.pageX - brushDrag.offsetX;
+            petState.y = e.pageY - brushDrag.offsetY;
+            setPetPosition();
+            if (brushDrag.drawing) extendBrushStroke(brushTipPoint());
+        }
+
+        function endBrushDrag(e) {
+            if (!brushDrag.active || e.pointerId !== brushDrag.pointerId) return;
+            if (typeof e.pointerId === 'number' && pet.hasPointerCapture && pet.hasPointerCapture(e.pointerId)) {
+                try { pet.releasePointerCapture(e.pointerId); } catch (error) { /* 忽略 */ }
+            }
+            brushDrag.active = false;
+            brushDrag.drawing = false;
+            brushDrag.pointerId = null;
+            brushDrag.startPoint = null;
+            if (brushDrag.moved) {
+                suppressPetClick = true;
+                setTimeout(function() { suppressPetClick = false; }, 350);
+            }
+        }
+
+        pet.addEventListener('pointerdown', startBrushDrag);
+        document.addEventListener('pointermove', moveBrushDrag, { passive: false });
+        document.addEventListener('pointerup', endBrushDrag);
+        document.addEventListener('pointercancel', endBrushDrag);
+        petDoodleLayer.addEventListener('click', function(e) {
+            const group = e.target.closest ? e.target.closest('.pet-doodle') : null;
+            if (!group) return;
+            group.remove();
+            say('擦掉啦~', 800);
+        });
+        window.addEventListener('resize', syncDoodleLayer);
+
+
         function isPetOutsideViewport() {
             const left = petState.x;
             const top = petState.y;
@@ -3377,6 +3571,13 @@
             if (!petState.lastTime) petState.lastTime = timestamp;
             const delta = (timestamp - petState.lastTime) / 16.67;
             petState.lastTime = timestamp;
+            if (brushDrag.active) {
+                petState.vx = 0;
+                petState.vy = 0;
+                setPetPosition();
+                requestAnimationFrame(animate);
+                return;
+            }
             if (!isGlassesActive() && (glassesDrag.active || glassesDrag.dragging)) {
                 returnGlassesToPet();
             }
@@ -3572,6 +3773,10 @@
         }
 
         pet.addEventListener('click', function() {
+            if (suppressPetClick) {
+                suppressPetClick = false;
+                return;
+            }
             if (quizState.active) return;
             if (magnifierTour.active) {
                 endMagnifierTour('好吧，不找啦~');
@@ -3604,6 +3809,7 @@
 
         setRandomIdleDirection();
         setPetPosition();
+        syncDoodleLayer();
         petState.nextIdleSpeechAt = performance.now() + 1500;
         petWrap.style.opacity = '1';
         requestAnimationFrame(animate);
@@ -3694,8 +3900,9 @@
                     Number.isFinite(inventory.magnifierUntil) ? inventory.magnifierUntil : 0,
                     fallback.until
                 );
-                const storedEquipped = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier', 'lucky'].includes(inventory.equipped)
+                let storedEquipped = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier', 'lucky'].includes(inventory.equipped)
                     ? inventory.equipped : '';
+                if (inventory.equipped === 'brush' && Boolean(inventory.brushOwned)) storedEquipped = 'brush';
                 const equipped = storedEquipped ||
                     (fallback.equipped && magnifierUntil > Date.now() ? 'magnifier' : '');
                 return {
@@ -3710,6 +3917,7 @@
                         vipUntil: Number.isFinite(inventory.vipUntil) ? inventory.vipUntil : 0,
                         luckyUntil: Number.isFinite(inventory.luckyUntil) ? inventory.luckyUntil : 0,
                         luckyPermanent: Boolean(inventory.luckyPermanent),
+                        brushOwned: Boolean(inventory.brushOwned),
                         equipped,
                         pvpBag: Array.isArray(inventory.pvpBag) ? inventory.pvpBag : [],
                         pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : []
@@ -3719,7 +3927,7 @@
                 console.error('无法读取积分和商店库存：', e);
                 return {
                     points: 0,
-                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, equipped: '', pvpBag: [], pvpProfessions: [] }
+                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, brushOwned: false, equipped: '', pvpBag: [], pvpProfessions: [] }
                 };
             }
         }
@@ -3775,6 +3983,10 @@
 
         function isLuckyLampActive() {
             return storeInventory.luckyPermanent || (storeInventory.luckyUntil || 0) > Date.now();
+        }
+
+        function isBrushActive() {
+            return Boolean(storeInventory.brushOwned) && storeInventory.equipped === 'brush';
         }
 
         // 云端存档可能不认新装扮字段（或被其它页面旧逻辑洗掉 equipped），
@@ -4584,6 +4796,9 @@
             document.getElementById('petLuckyLamp').classList.toggle(
                 'active', equipped === 'lucky' && isLuckyLampActive()
             );
+            const brushActive = isBrushActive();
+            petBrush.classList.toggle('active', brushActive);
+            petWrap.classList.toggle('brush-mode', brushActive);
             if (!isMagnifierActive() && petState.tour) endMagnifierTour();
             siteBrand.classList.toggle('vip-brand', isVipActive());
         }
@@ -4601,6 +4816,9 @@
                 { id: 'glasses', name: '给我怪的眼镜', until: storeInventory.glassesUntil },
                 { id: 'magnifier', name: '放大镜', until: storeInventory.magnifierUntil }
             ].filter(item => item.until > Date.now());
+            if (storeInventory.brushOwned) {
+                available.push({ id: 'brush', name: '画笔', permanent: true });
+            }
             if (storeInventory.luckyPermanent) {
                 available.push({ id: 'lucky', name: '幸运灯牌', permanent: true });
             } else if ((storeInventory.luckyUntil || 0) > Date.now()) {
@@ -4639,7 +4857,9 @@
             if (nextInventory.magnifierUntil <= now) nextInventory.magnifierUntil = 0;
             if (nextInventory.vipUntil <= now) nextInventory.vipUntil = 0;
             if (nextInventory.luckyUntil <= now && !nextInventory.luckyPermanent) nextInventory.luckyUntil = 0;
-            if (nextInventory.equipped === 'lucky') {
+            if (nextInventory.equipped === 'brush') {
+                if (!nextInventory.brushOwned) nextInventory.equipped = '';
+            } else if (nextInventory.equipped === 'lucky') {
                 if (!nextInventory.luckyPermanent && nextInventory.luckyUntil <= now) nextInventory.equipped = '';
             } else if (!nextInventory[`${nextInventory.equipped}Until`]) {
                 nextInventory.equipped = '';
@@ -4653,6 +4873,11 @@
             document.querySelectorAll('.economy-product').forEach(function(button) {
                 button.disabled = Number(button.dataset.cost) > pointsBalance;
             });
+            const brushButton = document.querySelector('.economy-product[data-product="brush"]');
+            if (brushButton) {
+                const brushTitle = brushButton.querySelector('strong');
+                if (brushTitle) brushTitle.textContent = storeInventory.brushOwned ? '画笔 · 已拥有' : '画笔 · 70积分';
+            }
             document.getElementById('speedPotionStatus').textContent = isSpeedPotionActive()
                 ? `已生效 · 剩余 ${Math.ceil((storeInventory.speedPotionUntil - now) / 1000)} 秒`
                 : '当前未生效';
@@ -4754,6 +4979,12 @@
                 setEconomyMessage('登录并完成云存档加载后，才能使用积分购买。', true);
                 return;
             }
+            if (product === 'brush' && storeInventory.brushOwned) {
+                if (saveInventory({ ...storeInventory, equipped: 'brush' })) {
+                    setEconomyMessage('你已拥有画笔，已自动装备。');
+                }
+                return;
+            }
             if (cost > pointsBalance) {
                 setEconomyMessage('积分不足，完成任务获取积分吧。', true);
                 return;
@@ -4819,6 +5050,9 @@
             } else if (product === 'magnifier') {
                 nextInventory.magnifierUntil = Math.max(now, nextInventory.magnifierUntil) + 3 * 86400000;
                 nextInventory.equipped = 'magnifier';
+            } else if (product === 'brush') {
+                nextInventory.brushOwned = true;
+                nextInventory.equipped = 'brush';
             } else if (product === 'vip') {
                 nextInventory.vipUntil = Math.max(now, nextInventory.vipUntil) + 7 * 86400000;
             } else {
@@ -4838,7 +5072,9 @@
                 ? `VIP已开通，剩余 ${remainingDays(nextInventory.vipUntil)} 天。`
                 : product === 'speedPotion'
                     ? `速度药水已生效，速度提升150%，剩余 ${Math.ceil((nextInventory.speedPotionUntil - now) / 1000)} 秒。`
-                    : '购买成功，饰品已自动装备。');
+                    : product === 'brush'
+                        ? '购买成功：画笔已装备，按住猫球拖动就能画画。'
+                        : '购买成功，饰品已自动装备。');
         }
 
         document.getElementById('economyPanel').addEventListener('click', function(e) {
@@ -5141,9 +5377,10 @@
                 }
                 if (lampPermanent || lampTenDayCount > 0) {
                     const now = Date.now();
-                    const wearingOther = ['sign', 'scooter', 'ingot', 'glasses', 'magnifier'].some(function(id) {
-                        return nextInventory.equipped === id && (nextInventory[`${id}Until`] || 0) > now;
-                    });
+                    const wearingOther = (nextInventory.equipped === 'brush' && nextInventory.brushOwned)
+                        || ['sign', 'scooter', 'ingot', 'glasses', 'magnifier'].some(function(id) {
+                            return nextInventory.equipped === id && (nextInventory[`${id}Until`] || 0) > now;
+                        });
                     if (!wearingOther) nextInventory.equipped = 'lucky';
                 }
                 if (!persistEconomy(pointsBalance + totalReward, nextInventory)) {
@@ -6537,6 +6774,7 @@
                         ingotUntil: 0,
                         glassesUntil: 0,
                         vipUntil: 0,
+                        brushOwned: false,
                         equipped: '',
                         pvpProfessions: []
                     };
