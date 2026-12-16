@@ -4509,7 +4509,7 @@
       robotfreeze: { name: "冰冻机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 195, damage: 25, interval: 1.5, range: 170, speed: 66, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "freeze", ranged: true, ice: true },
       robotshield: { name: "盾牌机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 320, damage: 35, interval: 1.2, range: 34, speed: 74, radius: 11, kind: "programmerrobot", programmerRobot: true, robotType: "shield", shieldBot: true, shieldHp: 165 },
       vampiremosquito: { name: "吸血鬼雨蚊", cost: 0, cooldown: 0, type: "unit", icon: "mosquito", sprite: "mosquito", hp: 650, damage: 0, interval: 1.1, range: 40, speed: 190, radius: 14, kind: "vampiremosquito", mosquito: true, vampireMosquito: true },
-      superarrows: { name: "亿箭齐发", cost: 50, cooldown: 20, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
+      superarrows: { name: "亿箭齐发", cost: 50, cooldown: 10, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
     const CARD_ID_BY_DEF = new Map(Object.entries(CARD_DEFS).map(([id, def]) => [def, id]));
 
@@ -5048,8 +5048,11 @@
         root.querySelector(".cb-sub").textContent = `18 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
-        G.decks[1] = SUPER_CARD_ORDER.slice();
-        G.hands[1] = SUPER_CARD_ORDER.slice();
+        const aiSuperHand = isOnline()
+          ? SUPER_CARD_ORDER.slice()
+          : SUPER_CARD_ORDER.filter(id => !AI_DISABLED_CARDS.includes(id));
+        G.decks[1] = aiSuperHand;
+        G.hands[1] = aiSuperHand;
         G.allCards = true;
       } else if (allCards) {
         G.decks[0] = CARD_ORDER.slice();
@@ -5460,10 +5463,13 @@
       ["minerteam", 3], ["animalgun", 3],
       ["superminis", 3], ["gardenercat", 4], ["bombmaster", 1], ["doctorstrange", 1]
     ];
-    function randomLegendaryCatId() {
-      const total = LEGENDARY_CAT_POOL.reduce((sum, [, weight]) => sum + weight, 0);
+    function randomLegendaryCatId(team) {
+      const pool = team === 1 && !isOnline()
+        ? LEGENDARY_CAT_POOL.filter(([id]) => !AI_DISABLED_CARDS.includes(id))
+        : LEGENDARY_CAT_POOL;
+      const total = pool.reduce((sum, [, weight]) => sum + weight, 0);
       let roll = Math.random() * total;
-      for (const [id, weight] of LEGENDARY_CAT_POOL) {
+      for (const [id, weight] of pool) {
         roll -= weight;
         if (roll <= 0) return id;
       }
@@ -5471,7 +5477,7 @@
     }
 
     function spawnLegendaryCat(team, building) {
-      const id = randomLegendaryCatId();
+      const id = randomLegendaryCatId(team);
       const x = building.x + rand(-24, 24);
       const y = building.y + rand(8, 30);
       if (id === "legion") {
@@ -5774,6 +5780,8 @@
     }
 
     // ---------- AI 出牌策略 ----------
+    // 全 AI 禁用卡：这些卡只允许玩家使用，AI 不会出牌，也不会从传奇猫屋召唤
+    const AI_DISABLED_CARDS = ["animalgun"];
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
     const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "gardenercat"];
     const AI_VALUE = {
@@ -5783,9 +5791,10 @@
       elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
       airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100, programmermaster: 118, englishfish: 118
     };
-    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "animalgun", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant"];
+    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant"];
 
     function aiAffordable(id) {
+      if (AI_DISABLED_CARDS.includes(id)) return false;
       if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === 1 && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       return true;
@@ -5886,14 +5895,14 @@
     function aiPickGoal() {
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
       if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
-        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "animalgun", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant"];
-        const readyAggressive = aggressive.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
+        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant"];
+        const readyAggressive = aggressive.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster", "englishfish"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster", "englishfish"]
         : AI_BIG_CARDS;
-      const available = bigCards.filter(id => G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
+      const available = bigCards.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
       const byValue = available.slice().sort((a, b) => AI_VALUE[b] - AI_VALUE[a]);
       const top = byValue[0];
