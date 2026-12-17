@@ -306,8 +306,8 @@
               <button class="mode-button" type="button" data-mode="ai"><strong>🤖 人机对战</strong><span>WASD 移动 · 鼠标瞄准 · 空格使用/攻击</span></button>
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
-              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 3 分钟限时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>18 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化</span></button>
+              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 普通赛 3 分钟 · 加时 2 分钟 · 皇家塔多者胜</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>20 张超标兵种 · 三档难度 · 普通赛 3 分钟 · 加时 2 分钟 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4401,10 +4401,10 @@
     const MAX_ENERGY = 15;
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion", "programmermaster", "englishfish"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion", "programmermaster", "magecat", "whitebook", "englishfish"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
-    const MATCH_SECONDS = 180;      // 常规时间 3 分钟
-    const OVERTIME_SECONDS = 60;    // 平局加时 1 分钟
+    const MATCH_SECONDS = 180;      // 皇室战争 / 超标战争普通赛 3 分钟
+    const OVERTIME_SECONDS = 120;   // 平局加时 2 分钟
     // 积分奖励规则
     const ROYALE_ECONOMY_KEY = "catball_economy_v1";
     const ROYALE_WIN_POINTS = 30;       // 皇室战争获胜基础奖励
@@ -4425,8 +4425,8 @@
       },
       hard: {
         label: "困难", win: 40, draw: 15, tower: 4,
-        startEnergy: 60, regen: 1.18, cooldown: 0.92,
-        thinkMin: 0.30, thinkMax: 0.48, retry: 0.22, style: "hard"
+        startEnergy: 64, regen: 1.22, cooldown: 0.89,
+        thinkMin: 0.28, thinkMax: 0.45, retry: 0.22, style: "hard"
       }
     };
     const AI_ROYALE_PROFILE = {
@@ -4502,6 +4502,8 @@
       superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
       programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
+      magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "magecat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
+      whitebook: { name: "大白", cost: 140, cooldown: 42, type: "unit", icon: "whitebook", sprite: "whitebook", hp: 1600, damage: 0, interval: 0, range: 620, speed: 0, radius: 22, kind: "whitebook", whiteBook: true, stationary: true, spellInterval: 3.6, value: "140" },
       englishfish: { name: "英鱼", cost: 85, cooldown: 24, type: "unit", icon: "englishfish", sprite: "englishfish", hp: 1500, damage: 0, interval: 0, range: 300, speed: 48, radius: 20, kind: "englishfish", englishFish: true, tenseInterval: 4.4, value: "85" },
       robotmelee: { name: "近战机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 260, damage: 55, interval: 1.15, range: 32, speed: 92, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "melee" },
       robotshooter: { name: "射手机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 185, damage: 38, interval: 1.35, range: 175, speed: 66, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "shooter", ranged: true },
@@ -4512,6 +4514,35 @@
       superarrows: { name: "亿箭齐发", cost: 50, cooldown: 10, type: "spell", icon: "arrows", radius: 1000, damage: 700 }
     };
     const CARD_ID_BY_DEF = new Map(Object.entries(CARD_DEFS).map(([id, def]) => [def, id]));
+
+    // 魔法师猫球随机施放的哈利·波特咒语
+    const MAGE_SPELLS = [
+      { name: "除你武器", color: "#60a5fa", mode: "single", damage: 185, radius: 0 },
+      { name: "昏昏倒地", color: "#fbbf24", mode: "stun", damage: 95, radius: 0, stun: 1.2 },
+      { name: "火焰熊熊", color: "#f97316", mode: "blast", damage: 120, radius: 74, burn: 3 },
+      { name: "神锋无影", color: "#a3e635", mode: "single", damage: 210, radius: 0 },
+      { name: "粉身碎骨", color: "#fb7185", mode: "blast", damage: 160, radius: 56 },
+      { name: "四分五裂", color: "#a855f7", mode: "blast", damage: 105, radius: 98 },
+      { name: "速速禁锢", color: "#22d3ee", mode: "slow", damage: 75, radius: 0, slow: 4 },
+      { name: "钻心剜骨", color: "#dc2626", mode: "curse", damage: 85, radius: 0, poisonDps: 26, poisonDuration: 4 }
+    ];
+
+    // 大白随机翻页施放的 13 种法术
+    const BOOK_SPELLS = [
+      { id: "roses", name: "玫瑰突刺", color: "#e11d48" },
+      { id: "runners", name: "小人冲锋", color: "#f97316" },
+      { id: "giant", name: "巨人锤击", color: "#b45309" },
+      { id: "bullets", name: "退敌弹幕", color: "#fbbf24" },
+      { id: "arms", name: "机械臂增援", color: "#0ea5e9" },
+      { id: "curiosity", name: "好奇炸弹", color: "#a855f7" },
+      { id: "chain", name: "连锁闪电", color: "#38bdf8" },
+      { id: "robots", name: "机器人工坊", color: "#22c55e" },
+      { id: "sound", name: "贯穿音波", color: "#ec4899" },
+      { id: "hack", name: "黑客入侵", color: "#14b8a6" },
+      { id: "lava", name: "岩浆喷发", color: "#f97316" },
+      { id: "tsunami", name: "海啸", color: "#0284c7" },
+      { id: "rocks", name: "地震落石", color: "#78716c" }
+    ];
 
     // 内联 SVG（不引入外部图片）
     const SVG_ARROWS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eaf1ff"/><g stroke="#4a6cf7" stroke-width="4" stroke-linecap="round" fill="none"><path d="M14 50 50 14"/><path d="M42 14h8v8"/><path d="M22 50 50 22"/><path d="M44 22h6v6"/><path d="M30 50 50 30"/><path d="M44 30h6v6"/></g></svg>`;
@@ -4529,6 +4560,11 @@
     const SVG_TORNADO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><rect x="10" y="16" width="44" height="34" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="2"/><circle cx="32" cy="33" r="13" fill="#fff" stroke="#475569" stroke-width="2"/><path d="M32 22c7 0 12 5 12 11s-5 11-12 11-12-5-12-11 5-11 12-11z" fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-dasharray="6 4"/><path d="M32 33l9-6M32 33l-8 7M32 33v10" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/><path d="M40 11c6 3 9 8 9 14 0 8-7 13-14 13" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 8c8 4 12 11 12 18 0 10-9 17-19 17" stroke="#7dd3fc" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M6 30c3-3 7-4 10-3M4 40c4-2 8-2 11 0" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round"/><text x="32" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#0369a1" font-family="sans-serif">龙卷风扇</text></svg>`;
     const SVG_SLIME = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfdf5"/><path d="M8 48c0-10 4-16 10-16 2-8 8-12 14-12s12 4 14 12c6 0 10 6 10 16 0 6-6 8-24 8S8 54 8 48z" fill="#6ee7b7" opacity=".8"/><path d="M17 22 13 9l11 7M47 22l4-13-11 7" fill="#a7f3d0" stroke="#047857" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="36" rx="16" ry="14" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M12 52c3 4 8 5 12 4M52 52c-3 4-8 5-12 4" stroke="#10b981" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#047857" font-family="sans-serif">史莱姆</text></svg>`;
     const SVG_TIMEMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><path d="M17 22 12 8l12 8M47 22l5-14-12 8" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#4c1d95" stroke-width="2" fill="none"/><circle cx="32" cy="26" r="10" fill="#fff" stroke="#6d28d9" stroke-width="2"/><path d="M32 20v6l5 3" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" fill="none"/><text x="32" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9" font-family="sans-serif">时间法师</text></svg>`;
+    const SVG_WHITEBOOK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f8fafc"/><circle cx="32" cy="33" r="25" fill="#e2e8f0" opacity=".6"/><circle cx="32" cy="33" r="22" fill="none" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="5 4"/><ellipse cx="32" cy="48" rx="20" ry="4" fill="rgba(15,23,42,.1)"/><path d="M9 25q12-7 22 0v25q-11-6-22 1z" fill="#fffef8" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/><path d="M55 25q-12-7-22 0v25q11-6 22 1z" fill="#fffef8" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/><path d="M31 25v25" stroke="#7c3aed" stroke-width="2.6"/><path d="M31 25q-4-4-8-5" stroke="#334155" stroke-width="1.4" fill="none"/><path d="M33 25q4-4 8-5" stroke="#334155" stroke-width="1.4" fill="none"/><circle cx="26" cy="35" r="2.1" fill="#1f2937"/><circle cx="38" cy="35" r="2.1" fill="#1f2937"/><circle cx="26.6" cy="34.4" r=".7" fill="#fff"/><circle cx="38.6" cy="34.4" r=".7" fill="#fff"/><path d="m30 40 2 1.5 2-1.5" stroke="#7c3aed" stroke-width="1.6" fill="none"/><path d="M31 27 38 29v6l-7-2z" fill="#8b5cf6" opacity=".85"/><path d="M41 17l1.3 2.7 3 .5-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.5z" fill="#fbbf24"/><path d="M51 50 58 44" stroke="#94a3b8" stroke-width="1.6"/><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#334155" font-family="sans-serif">大白</text></svg>`;
+    const SVG_WHITEBOOK_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="48" cy="87" rx="30" ry="7" fill="rgba(15,23,42,.16)"/><circle cx="48" cy="50" r="40" fill="#e2e8f0" opacity=".22"/><circle cx="48" cy="50" r="32" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="7 5"/><path d="M8 37q18-10 37 1v50q-18-8-37 3z" fill="#fffef8" stroke="#334155" stroke-width="3.2" stroke-linejoin="round"/><path d="M88 37q-18-10-37 1v50q18-8 37 3z" fill="#fffef8" stroke="#334155" stroke-width="3.2" stroke-linejoin="round"/><path d="M45 38v50" stroke="#7c3aed" stroke-width="3.6"/><path d="M45 38q-6-8-13-10" stroke="#334155" stroke-width="2" fill="none"/><path d="M51 38q6-8 13-10" stroke="#334155" stroke-width="2" fill="none"/><circle cx="35" cy="54" r="3.8" fill="#1f2937"/><circle cx="57" cy="54" r="3.8" fill="#1f2937"/><circle cx="36.2" cy="52.8" r="1.2" fill="#fff"/><circle cx="58.2" cy="52.8" r="1.2" fill="#fff"/><path d="m43 63 4 3 4-3" stroke="#7c3aed" stroke-width="2.4" fill="none"/><path d="M45 41 56 44v12l-11-3z" fill="#8b5cf6" opacity=".82"/><g fill="#fffef8" stroke="#94a3b8" stroke-width="1.6"><path d="M17 25 27 18 34 24 23 30z"/><path d="M77 70 87 64 91 70 80 76z"/></g><g fill="#fbbf24" stroke="#b45309" stroke-width="1"><path d="M76 20l1.5 3 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z"/><path d="M15 61l1.2 2.4 2.7.4-2 1.9.4 2.7-2.3-1.2-2.3 1.2.4-2.7-2-1.9 2.7-.4z"/></g></svg>`;
+    const SVG_RUNNER_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="48" cy="88" rx="21" ry="5" fill="rgba(15,23,42,.16)"/><circle cx="51" cy="23" r="11" fill="#fed7aa" stroke="#9a3412" stroke-width="2.4"/><path d="M42 18q9-7 18 0" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/><path d="M45 35q11-4 20 4" fill="#f97316" stroke="#9a3412" stroke-width="2.4"/><path d="M49 36 44 60" stroke="#f97316" stroke-width="6" stroke-linecap="round"/><path d="M49 36 56 53" stroke="#f97316" stroke-width="6" stroke-linecap="round"/><path d="M44 60 32 78M56 53 70 73" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M31 78l-6 11M70 73l8 11" stroke="#334155" stroke-width="4" stroke-linecap="round"/><path d="M47 40 33 48M50 42 66 34" stroke="#fed7aa" stroke-width="4" stroke-linecap="round"/><circle cx="47" cy="21" r="1.8" fill="#1f2937"/><circle cx="55" cy="21" r="1.8" fill="#1f2937"/><path d="M50 26q3 2 5-1" stroke="#9a3412" stroke-width="1.6" fill="none"/></svg>`;
+    const SVG_MAGECAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><circle cx="32" cy="33" r="25" fill="#ddd6fe" opacity=".62"/><circle cx="32" cy="33" r="22" fill="none" stroke="#c4b5fd" stroke-width="1.4" stroke-dasharray="5 4"/><image href="images/catball.png" x="10" y="6" width="44" height="48" preserveAspectRatio="xMidYMid meet"/><path d="M18 21q14 7 28 0" fill="#7c3aed" stroke="#4c1d95" stroke-width="2" stroke-linejoin="round"/><path d="M23 21q6-17 9-20 4 8 11 20z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" stroke-linejoin="round"/><path d="M34 2q4 3 2 7" stroke="#4c1d95" stroke-width="1.4" fill="none"/><path d="M45 50 55 36" stroke="#92400e" stroke-width="3" stroke-linecap="round"/><path d="M54 34 57 30 56 36 60 35 57 38" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M11 15l1.4 2.8 3.1.5-2.3 2.2.5 3.2-2.7-1.4-2.7 1.4.5-3.2-2.3-2.2 3.1-.5z" fill="#fbbf24"/><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#6d28d9" font-family="sans-serif">魔法师</text></svg>`;
+    const SVG_MAGECAT_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="48" cy="88" rx="24" ry="7" fill="rgba(15,23,42,.18)"/><circle cx="48" cy="50" r="42" fill="#a855f7" opacity=".13"/><circle cx="48" cy="50" r="33" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="7 5" opacity=".55"/><path d="M25 31q23-15 46 31" fill="#7c3aed" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/><path d="M35 29q12-25 16-27 6 14 20 29z" fill="#8b5cf6" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/><path d="M50 4q8 5 5 13" stroke="#3b0764" stroke-width="2.4" fill="none"/><path d="M38 30l-4-11 10 6M58 30l5-11-9 6" fill="#1f2937" stroke="#1f2937" stroke-width="2.5"/><ellipse cx="48" cy="49" rx="24" ry="20" fill="#fff" stroke="#1f2937" stroke-width="3.2"/><circle cx="39" cy="45" r="3.4" fill="#1f2937"/><circle cx="57" cy="45" r="3.4" fill="#1f2937"/><circle cx="40" cy="43.8" r="1.1" fill="#fff"/><circle cx="58" cy="43.8" r="1.1" fill="#fff"/><path d="m44 54 4 3 4-3" stroke="#6d28d9" stroke-width="2.4" fill="none"/><path d="M24 52 13 49M24 57 12 59M72 52l11-3M72 57l12 2" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><path d="M27 64q21 16 42 64z" fill="#6d28d9" stroke="#4c1d95" stroke-width="2.4"/><path d="M70 74 85 45" stroke="#92400e" stroke-width="4.2" stroke-linecap="round"/><path d="M83 42 88 35 86 44 93 42 87 47" fill="#fbbf24" stroke="#b45309" stroke-width="1.6"/><g fill="#fbbf24" stroke="#b45309" stroke-width="1"><path d="M18 23l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><path d="M75 21l1.4 2.8 3.1.5-2.3 2.2.5 3.2-2.7-1.4-2.7 1.4.5-3.2-2.3-2.2 3.1-.5z"/><path d="M83 59l1 2 2.3.4-1.7 1.6.4 2.3-2-1-2 1 .4-2.3-1.7-1.6 2.3-.4z"/></g></svg>`;
     const SVG_ENGLISHFISH = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><circle cx="32" cy="32" r="25" fill="#dbeafe" opacity=".55"/><path d="M13 35 2 25v20z" fill="#38bdf8" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/><ellipse cx="33" cy="34" rx="18" ry="13" fill="#7dd3fc" stroke="#0369a1" stroke-width="2.4"/><path d="M33 21 27 12l11 4z" fill="#38bdf8" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/><circle cx="42" cy="30" r="2.7" fill="#0f172a"/><circle cx="42.8" cy="29.2" r=".9" fill="#fff"/><path d="M46 38q3 2 6-1" stroke="#0369a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M30 12l13 5-13 5-13-5z" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/><path d="M30 17v4" stroke="#0f172a" stroke-width="3"/><rect x="18" y="46" width="28" height="10" rx="2" fill="#fff7ed" stroke="#b45309" stroke-width="1.8"/><path d="M32 46v10" stroke="#b45309" stroke-width="1.8"/><text x="25" y="53" text-anchor="middle" font-size="7" font-weight="700" fill="#b45309" font-family="sans-serif">A</text><text x="39" y="53" text-anchor="middle" font-size="7" font-weight="700" fill="#b45309" font-family="sans-serif">B</text><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1" font-family="sans-serif">英鱼</text></svg>`;
     const SVG_SPIKE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f8fafc"/><circle cx="32" cy="33" r="23" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><g fill="#94a3b8" stroke="#475569" stroke-width="1.6" stroke-linejoin="round"><path d="M32 4l5 9-10 0z"/><path d="M53 11l-1 10-8-5z"/><path d="M60 32l-9 5 0-10z"/><path d="M53 53l-9-1 5-8z"/><path d="M32 60l-5-9 10 0z"/><path d="M11 53l1-10 8 5z"/><path d="M4 32l9-5 0 10z"/><path d="M11 11l9 1-5 8z"/></g><circle cx="32" cy="33" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><circle cx="32" cy="33" r="5" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M32 19v6M32 47v-6M18 33h6M46 33h-6" stroke="#475569" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -4592,6 +4628,8 @@
       petrifier: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADYCAYAAACwR5y2AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAzJSURBVHhe7ZNbjmwpDAR7/5ue0VVP69ZE8zBgHoYMKX+q7MQ4OV//CCF+8cUfhBD6MIRIog9DiAT6MIRIoA9DiAT6MIRIoA9DiAT6MIRIoA9DiAT6MIRIoA9DiAT6MILy9fX1S8IPbTMg/CD0cfijTQaEH4M+DH+0yWDwQ6CED9pkIPgRpCR80CaDwA8gJ+GDNhkEfgAliXG0xQDw4dckxtEWO1nxGHmGVWIcbbEDPsQZD5LeLRLjaIuN8BFSXtC3VWIMbbABPr6UvKAvVasRY2iDDfDx5TQK/XLe/C9XJ9rRBhvg48tpBHpRhP/n6kQb2mADfHwl9UCPlAj/L9UKO9qeET66mlphf0opWFOrFza0PSN8dBa1wF6qBGstPaKMtmeAD84qK+yjarDe2ifyaHsG+OBaZIE9Xv2iH22vAh8bVaspwVrKCvta+8VvtL0KfGyph8ffqRSsSckK+1r7xW+0vQp8bLmHx/9ydbXaXE8J9vZ4iP+j7RXgQ6OstYT/p9QCe3t9xF+0uQJ8ZLUHx5pUPX9PqRX2j3iJb7S5AnxktQfHmlQ9f0/VtEIfD8/X0eYy8IFZHhvr2MPf+P8I9PPyfRVtLgMfmOWxsa5Fo9DPy/dVtLkEfFxUCdZa5AE9Pb1fRJsDfFiUBfbU5AE9Pb1fRJsDfFiUBfaU5AV9vf1fQ5v7gI+KssK+nDyh96xzXkFb+4APauRxsT8lT+g965xX0NY+4IMaeVzsp7yh/8yzXkBb+w8+ptGHRY9etcDeHg/xjbb2H3xMow+LHt5KwZpavcijjTk+KPaukuV80YY2NvigWH+qRBvaWOVx52Dd6RJtaGOFR56CNa1qhf29Em08vzE+oNxj4n8WzYLnWCTaeHpjfDyUpYZaDc+vSdh4elN8NL06Bc6Vk6jz7Jb4WHp0IpyxJJHn2e3wkbTodDhvSSLNk5vh47AqKrwHJX7z5Fb4MCyKDu+TkvjLk9vggyjpNng/Snzz5Cb4GHK6Fd6TEvowsrod3pd6nSc3wEdAvQTv/uoeyHO3Z/h6CNpJiqduztCp22i5H2utfbfy1K0Z+M3h836We7LW2ncjz9yYQd8eOO9pvS/rrX238cSNGfILYfOuLXdmT0vvLVx/W4b7StC8a+ud2dfaH52rb8pQRwIe7V8N522dm309HpG5+pYMtDdY9vf6rISz9szM3h6PqFx7S4Y5Eio9RrxWwVl7Z2Z/r080rrwhQxwNkz6jfivgrCMz02PEKwpX3o4BjgZJn1G/FXDWkZnpMeIVhetux/A8QqSXh+dsOOvozPQZ9Tud627G4DzCo5+X70w4q8fM9PLwPJWrbsXAvIKjn5fvTDirx8z08vA8lWtuxbA8Q6Onp/csOKvXzPTz8j2Na27EoDzDoq+3/ww4q+fM9PTyPYkrbsSQvMOi74wzZjBrVvp6+5/AFbdhQN4h0dv7nBmes+HMUea2Ev42DGdGSPT2PId+Xr6z4bxR5rYS/iYMZkY49Pc8i35evj20nsuZW/tPJvRNGMpnOPxtNDR6jfr9QE9P71Zaz+XMO2f3JvQtGEhNJ8IZd87acy7n7vH4hF4enj2sP3EQLqxFp8H5dsw6ei77vTyo1aw/sQMuyarT4bzUbHhe7UzWrtRquk/k4DMuQO+aosH5U5oJz6qdx9qZ2k33BLxITlbYl1OpPhKcvaQZ8AzLWaz11Gl0T8SLzZbl7Ehw9pq8oC/VC31GvE7AbXouxUM5WFeqPRXOb9Eo9MupB3r0+pzC1Om5KIsssMfadwqcvUU90KOkXugz4nUC4abn8meGwDO8zqFnq1pgb0mj0M/DcxfhJufiZy2fZ3idR69e1WB9TVbY99nP31p8TyPc5Fz85/Jzv/dALw9f+lAttaz/hHU1tcDe2drFvpM74NK4vNzvPdBrxJf9OfX0sJe/l9QDPWZrF/tO7oBL+1kcf/NYKr0oC+wpKQVrPOUJvT21i30nd8ClleQBPakSrC2pBGs9NBOeNfu8WYSamgvPyQv6zpAV9rVqFTx35dmehJqaC6dmwDM81Qr7rVoJz159vhfHT80lU7PheV7qhT417YAz7JpjhGMn5mJTWgXPHZEX9E1pNjzPWzvZezrgYmpaCc/ulRf09fa3wLNXaBXrTirAy1O5mtXw/B55QV9vfws8e4VWse6kDLw4Vao7Gc7qPTN9vf1H4Ewtc7GPWsW6kwAvXLs460q1J8BZveemp6f3KJxpdC4vnxbWnfQBl2a5NGtr9bvhrJ5z08/T2wPOdMpcLWyZmEuzLK61fjec13N2+nl6e8G5TprNwpZpWxfGekvPCXDm0fnpkdIpcK6TZrMQYlou+GfJqd9OgvONzMr+nE6Bc500m4UQ03LBOZ0G56OssC+nk+Bsp81XI8S0XHBOp8H5UirB2pJOg/OdOGOJENNywdTJcNaUUrCmpBPhjKfOmSPEtFxwpCVz7ppae06Fc548a4qjp+Viwy45Mf+oTofzRpj5kyOn5UJTigbnH1EEOHOUuX84clouNKWI8A49igLnjjT7H46bNrVM/hZtyYR3sSoSnD3c/PxhJ7lF8vdoS07B+9QUDc4f7Q5HTMsFcon8j/9Hhve65X68T7Q7HTEtF8gl8j/+L86DeUXLbPu0luWxJlcnzoF5Rcts67TWxbGuVCvOgHlFy2zrtNalccG1erEf5hUts63TtiyNS7b0iD0wp4hZbZu4dWlctLVPrIc5Rcxq28StS+OirX1iPcwpYlZbJu5ZGnusfWI9zCliVssn5sKsS2OPtU+shzlFzGrpxFxWy8LY19Ir1sKcIma1dOKRZbG3x0OsgRlFzGnpxKOL4rJ7fcQ8mE/UjEJNzYVHXfrNMJ+oGYWamguPuvSbYT5RMwo1NRcedek3w3yiZhRqai488uJvhLlEzifc1Fx61MXfCHOJnE24ybn4yMu/DeYSOZtwk3Px0QO4CWYSOZeQk3P5kQO4BeYRPZeQk3P5kQO4BeYRPZOQ0zOA6CHcAPOInknI6RnADUFEhjnckEfY6RlC9CAiwxxuyCLsDRjELYFEg/u/JYfQN2AYNwQSDe7/lgxC34KB3BJKJLj/WzIIfQsGclMwEeDeb9p/+FswlFuCiQD3ftPuw9+EwdwW0Klw37ft/YqbMJybAjoV7vu2nV9xGwZ0Y1AnwT3fuO9rbsOQbgvqJLjnG3d9zY0Y1K2B7Yb7vXXPV9yIIVHCB+715v2GvhUDykn4wL3evN+wt2I4NYkxuM/b9xr2ZgzIIvFN615Yb+2LTMjbMSCrRH53JVhr6YlOuNsxnJRKdS/DXVj2wrpa/S2EuiHDSclS/yrcQ20nrCnV3kaYWzKcnKw9L8Id1PbBmlLtbYS4JYPJKQVrSrU3w/tThP/n6m7l+JsymJxKsNbScxO8N0X4f67uZo6/LcNJyQJ7Wnp3Mjov+1Oy1r/E0bdlMCm1wN4ejxwrPHu82UtZa1/j6BszHKoV9o94fUIvD88/0K/Vl30pWWpf5MhbM5iUWmF/Sr3QZ9TvD/Rq9WVPSpbaVznu5gwmpRbYW1MP9Bjx+oFeLb6sT8lS+zJH3Z7B5GSFfS1qgb09HoReVl/WpmSpfZ1jNsBgcrLCvh5ZYV9rP6EPVYK1lLXmdY7YAoPJqQX29soCe1p6U9DH6snaHolvtm+CwaTUAz1S6qlNwVpLTw56UDlY1yPxl+3bYDhUL/SxeLKOysG6Wn0JelApWNMq8ZvtW2FIXoHRy+rJ+pQI/y/VlmBvSi21Fok02zfDoLxCo1eLJ3tystRbYd8KiTxbt8OgPEOjX483+0ZUgrWzJeps3RID8wyPfr3e7B0R4f8rJGxs2xQDo0ah36g3PXrl6dUi0ca2jTE47xDpSfVCn9Ml+ti2OQY4I0z6UiPQ6zSJMbZskCHOCpTelAf03C3hw5ZNMsxZwdI7JU/ovUrCny1bZbAzQ6Y/NQue4y0xly0bZsizw+Y51Ex4Vo/EerZsncGveAA8KyUhftjyGvggVzxMnlWSEFteAR/iqgfJ82oS77IlfT7AlQ+RZ9Yk3mRL8nx8qx8hz61JvMeW1PnwdjxAnl2TeIstifPR7XqAPLsm8Q5b0uaDO+HxcY6UxDtsSZsPjtoF56DEO2xLm4+O2gXnOGEmsZ5tafPRpbQDzrB7HrGHbWnz0eW0Ep5NiXfYmjYfXk4r4JkpiXfYnjYfX00z4Bkpibc4InE+Qou8oG9K4j2OSJ0PsUUj0Csn8R7HpM7H2CsL7ClJvMlxyfNh7pZ4k2OT5wPdIfEuIdLng50tIcK8Aj7eWRLiDyFfAh+zh4T45IoXwUfeKiGIXoUQCfRhCJFAH4YQCfRhCJFAH4YQCfRhCJFAH4YQCfRhCJFAH4YQCf4F3kEn2KkeRyQAAAAASUVORK5CYII=" style="position:absolute;left:0;bottom:0;width:37px;height:37px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:19px;height:19px;border-radius:50%;background:#78716c;color:#fafaf9;font-size:10px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 1px 4px #44403c66">石</span></span>`,
       slime: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:36px;height:36px;object-fit:contain"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" style="position:absolute;right:-2px;bottom:-1px;width:22px;height:19px"><path d="M2 14c0-5 3-9 8-9 5 0 8 3 8 9 0 3-2 5-5 5H6c-2 0-4-2-4-5z" fill="#34d399" stroke="#059669" stroke-width="1.4"/><circle cx="9" cy="12" r="1.3" fill="#065f46"/><circle cx="14" cy="12" r="1.3" fill="#065f46"/><path d="M10 15q2 1.5 4 0" stroke="#065f46" stroke-width="1" fill="none"/></svg></span>`,
       timemage: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:0;width:19px;height:19px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:0 1px 4px #6d28d966">🕒</span></span>`,
+      whitebook: SVG_WHITEBOOK,
+      magecat: SVG_MAGECAT,
       englishfish: SVG_ENGLISHFISH,
       jetcat: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/catball.png" style="position:absolute;left:0;top:0;width:36px;height:36px;object-fit:contain"><span style="position:absolute;right:0;bottom:0;width:16px;height:20px;border-radius:5px;background:#64748b;box-shadow:inset -3px 0 0 #475569"></span><span style="position:absolute;right:3px;bottom:-4px;width:10px;height:8px;background:linear-gradient(#fbbf24,#ef4444);clip-path:polygon(50% 100%,0 0,100% 0)"></span></span>`,
       bombdog: `<span style="position:relative;display:inline-block;width:46px;height:42px"><img alt="" src="images/dogball.png" style="position:absolute;left:0;bottom:0;width:38px;height:38px;object-fit:contain"><span style="position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;border-radius:50%;background:#1f2937;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #0006">💣</span></span>`
@@ -4615,6 +4653,18 @@
     const englishFishImage = new Image();
     englishFishImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_ENGLISHFISH);
     unitImages.englishfish = englishFishImage;
+    const mageCatImage = new Image();
+    mageCatImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_MAGECAT_UNIT);
+    unitImages.magecat = mageCatImage;
+    const whiteBookImage = new Image();
+    whiteBookImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_WHITEBOOK_UNIT);
+    unitImages.whitebook = whiteBookImage;
+    const bookRunnerImage = new Image();
+    bookRunnerImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_RUNNER_UNIT);
+    unitImages.runner = bookRunnerImage;
+    const giantBookCatImage = new Image();
+    giantBookCatImage.src = "images/catball.png";
+    unitImages.giantbookcat = giantBookCatImage;
     ["bomber", "hospital", "collector"].forEach(key => {
       const image = new Image();
       const svg = key === "bomber" ? SVG_BOMBER : (key === "collector" ? SVG_COLLECTOR : SVG_HOSPITAL);
@@ -4727,7 +4777,7 @@
         <header class="cb-head">
           <div>
             <h2 class="cb-title">皇室战争 · 卡牌对战</h2>
-            <p class="cb-sub">3 分钟限时 · 摧毁皇家塔更多者获胜 · 平局加时 1 分钟</p>
+            <p class="cb-sub">普通赛 3 分钟 · 摧毁皇家塔更多者获胜 · 平局加时 2 分钟</p>
           </div>
           <div class="cb-head-actions">
             <button class="cb-btn" type="button" id="cbOnline">🌐 联机对战</button>
@@ -4737,7 +4787,7 @@
         </header>
         <div class="cb-clockbar" id="cbClockBar">
           <div class="cb-clock-main"><span class="cb-clock-label">剩余时间</span><strong id="cbClockText">03:00</strong></div>
-          <span class="cb-clock-note" id="cbClockNote">3 分钟内摧毁更多皇家塔者获胜；打平进入 1 分钟加时，再平判定平局。</span>
+          <span class="cb-clock-note" id="cbClockNote">3 分钟普通赛内摧毁更多皇家塔者获胜；打平进入 2 分钟加时，再平判定平局。</span>
         </div>
         <div class="cb-netbar" id="cbNetBar" hidden>
           <span class="cb-net-dot"></span>
@@ -4989,8 +5039,8 @@
     const SB_URL_ROYALE = "https://rnrppmyrvauogudyjekq.supabase.co";
     const NET_LOBBY = "catball-royale-lobby-syc111syc-v1";
     const NET_INBOX = "cbroyal-in-";
-    const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber", "englishfish"];
-    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb", "petrify", "restore", "sports", "word"];
+    const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber", "englishfish", "magecat", "whitebook", "giantbookcat", "runner"];
+    const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb", "petrify", "restore", "sports", "word", "spell", "book"];
     let net = null;          // 当前联机会话
     let netSyncClock = 0;
     // ===== 本机直连（同一浏览器多窗口，绕过 GoEasy，解决客机看不到移动/血条） =====
@@ -5033,7 +5083,7 @@
           ? [30, (isOnline() ? 30 : aiProfile.startEnergy)]
           : [5, (isOnline() ? 5 : aiProfile.startEnergy)],
         cd: [{}, {}],
-        units: [], buildings: [], towers: [], projectiles: [], effects: [],
+        units: [], buildings: [], towers: [], projectiles: [], effects: [], delayed: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
         aiTimer: aiProfile.thinkMin + 0.18, aiGoal: null, hudClock: 0,
         decks: [[], []], hands: [[], []], queues: [[], []], allCards
@@ -5045,7 +5095,7 @@
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `18 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-sub").textContent = `20 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         const aiSuperHand = isOnline()
@@ -5167,9 +5217,13 @@
               ? "冰冻药水已投放：范围内敌人首次进入会被冰冻，停留期间大幅减速，区域持续 15 秒。"
               : (id === "programmermaster"
                 ? "编程大师猫球开始编写小队：每 9.5 秒召唤 4 个随机小机器人，同一大师场上最多同时存在 8 个。"
-                : (id === "englishfish"
-                  ? "英鱼开始上课：每次随机抽取一种时态，可能是一般现在时、一般过去时、现在进行时、现在完成时或一般将来时。"
-                  : "部署成功。"))))));
+                : (id === "whitebook"
+                  ? "大白翻开书页开始施法：每 3.6 秒随机释放 13 种法术之一，包括召唤、增益、黑客入侵与地震落石。"
+                  : (id === "magecat"
+                    ? "魔法师猫球会不断幻影移形，但不会深入敌方腹地；每次随机念出一道哈利·波特咒语攻击敌人。"
+                    : (id === "englishfish"
+                      ? "英鱼开始上课：每次随机抽取一种时态，可能是一般现在时、一般过去时、现在进行时、现在完成时或一般将来时。"
+                      : "部署成功。"))))))));
     }
 
     // ---------- 出牌 ----------
@@ -5315,6 +5369,19 @@
         englishFish: !!def.englishFish,
         tenseCd: def.englishFish ? 1.8 : 0,
         tenseCycle: 0, lastTense: -1,
+        mageCat: !!def.mageCat,
+        teleportCd: def.mageCat ? rand(1.6, 2.7) : 0,
+        teleportInterval: def.teleportInterval || 4.2,
+        mageSpellCd: def.mageCat ? 1.2 : 0,
+        mageSpellCycle: 0, lastMageSpell: -1,
+        mageHoverPhase: rand(0, Math.PI * 2),
+        whiteBook: !!def.whiteBook, stationary: !!def.stationary,
+        bookSpellCd: def.whiteBook ? 0.9 : 0,
+        bookSpellCycle: 0, lastBookSpell: -1,
+        armApplied: false, armUntil: 0, armBaseRange: 0, armBaseSpeed: 0,
+        curiosityUntil: 0, curiosityX: 0, curiosityY: 0,
+        runner: !!def.runner, runnerLife: def.runner ? 7 : 0,
+        giantBookCat: !!def.giantBookCat, hammerUntil: 0,
         englishDazeUntil: 0, englishIdleUntil: 0, englishAgedUntil: 0, englishDazeAction: "",
         gardener: !!def.gardener,
         chargeElephant: !!def.chargeElephant,
@@ -5330,6 +5397,7 @@
         sprite: opts.sprite || def.sprite || def.icon, scale: opts.scale || 1, general: !!opts.general,
         cd: 0.45, target: null, dead: false,
         burnUntil: 0, burnDps: 0, hitFlash: 0,
+        stunUntil: 0,
         slowUntil: 0, slowFactor: 1, charmedUntil: 0, originalTeam: -1
       });
     }
@@ -5736,7 +5804,7 @@
       let body = "";
       if (outcome === "draw") {
         title.textContent = "平局";
-        body = `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），加时 1 分钟也没能分出胜负。`;
+        body = `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），加时 2 分钟也没能分出胜负。`;
       } else if (outcome) {
         title.textContent = "胜利！";
         body = reason === "time"
@@ -5761,8 +5829,8 @@
       clockBarEl.classList.toggle("overtime", Boolean(G.overtime));
       clockBarEl.classList.toggle("warn", !G.overtime && G.clock <= 30);
       clockNoteEl.textContent = G.overtime
-        ? `加时赛 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
-        : `3 分钟内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
+        ? `加时赛 2 分钟 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
+        : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
       const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
       energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
@@ -5789,9 +5857,9 @@
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
       elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100, programmermaster: 118, englishfish: 118
+      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100, programmermaster: 118, magecat: 120, whitebook: 132, englishfish: 118
     };
-    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant"];
+    const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant", "magecat", "whitebook"];
 
     function aiAffordable(id) {
       if (AI_DISABLED_CARDS.includes(id)) return false;
@@ -5859,6 +5927,14 @@
         if (ownMasters === 0) score += 35;
         if (G.units.some(unit => !unit.dead && unit.team === 1 && unit.programmerMaster && countProgrammerRobots(unit) >= 6)) score -= 30;
       }
+      if (id === "whitebook") {
+        score += threats.length ? 64 + Math.min(64, threats.length * 20) : 38;
+        if (strongestThreat && strongestThreat.hp >= 900) score += 28;
+      }
+      if (id === "magecat") {
+        score += threats.length ? 58 + Math.min(60, threats.length * 18) : 30;
+        if (strongestThreat && strongestThreat.hp >= 900) score += 26;
+      }
       if (id === "englishfish") {
         score += threats.length ? 42 + Math.min(38, threats.length * 12) : 24;
         if (strongestThreat && strongestThreat.hp >= 900) score += 18;
@@ -5867,7 +5943,7 @@
       if (aiPushCount > 0 && (CARD_DEFS[id].type === "unit" || id === "superminis")) {
         score += Math.min(65, aiPushCount * 22);
       }
-      const supportOnly = ["bombmaster", "doctorstrange", "programmermaster", "englishfish", "hospital", "vampirehospital", "collector", "tornado", "spike"];
+      const supportOnly = ["bombmaster", "doctorstrange", "programmermaster", "magecat", "whitebook", "englishfish", "hospital", "vampirehospital", "collector", "tornado", "spike"];
       if (profile.style === "hard" && aiPushCount === 0 && CARD_DEFS[id].type === "unit" && !supportOnly.includes(id)) {
         score += 30;
       }
@@ -5900,7 +5976,7 @@
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster", "englishfish"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster", "magecat", "whitebook", "englishfish"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -6039,7 +6115,7 @@
           y = clamp(Math.min(H * 0.46, lead.y - rand(75, 125)), 70, H * 0.47);
         }
       }
-      if (def.bombMaster || def.programmerMaster || def.englishFish) {
+      if (def.bombMaster || def.programmerMaster || def.englishFish || def.whiteBook) {
         const royal = G.towers.filter(tower => tower.team === 0 && tower.kind === "royal")
           .sort((a, b) => a.hp - b.hp)[0];
         x = clamp((royal ? royal.x : 360) + rand(-26, 26), 70, W - 70);
@@ -6069,6 +6145,7 @@
       }
       if (!isOnline()) aiThink(dt);
       updateUnits(dt);
+      updateWhiteBookMagic(dt);
       updateTowers(dt);
       updateBuildings(dt);
       updateProjectiles(dt);
@@ -6102,7 +6179,7 @@
       if (!G.overtime) {
         G.overtime = true;
         G.clock = OVERTIME_SECONDS;
-        hint(`常规时间到，双方各摧毁 ${score.mine} 座皇家塔，进入 60 秒加时！`);
+        hint(`常规时间到，双方各摧毁 ${score.mine} 座皇家塔，进入 2 分钟加时！`);
         updateHud();
         return;
       }
@@ -6134,8 +6211,14 @@
           }
         }
         if (unit.petrified) continue;
+        if (unit.armApplied && unit.armUntil <= G.time) {
+          unit.range = unit.armBaseRange || unit.range;
+          unit.speed = unit.armBaseSpeed || unit.speed;
+          unit.armApplied = false;
+        }
         if (unit.shieldUntil && unit.shieldUntil <= G.time) unit.shield = 0;
         if (unit.frozenUntil && unit.frozenUntil > G.time) continue;
+        if (unit.stunUntil > G.time) continue;
         if (unit.englishDazeUntil > G.time) {
           const phase = G.time * 3.2 + (unit.r || 10);
           unit.x = clamp(unit.x + Math.sin(phase) * 12 * dt, 34, W - 34);
@@ -6324,6 +6407,17 @@
         }
         if (unit.timeMage && updateTimeMage(unit, dt)) continue;
         if (unit.petrifyMage && updatePetrifyMage(unit, dt)) continue;
+        if (unit.whiteBook && updateWhiteBook(unit, dt)) continue;
+        if (unit.mageCat && updateMageCat(unit, dt)) continue;
+        if (unit.runner && updateBookRunner(unit, dt)) continue;
+        if (unit.curiosityUntil > G.time) {
+          const a = Math.atan2(unit.curiosityY - unit.y, unit.curiosityX - unit.x);
+          if (Math.hypot(unit.curiosityX - unit.x, unit.curiosityY - unit.y) > 16) {
+            unit.x += Math.cos(a) * unit.speed * 1.05 * dt;
+            unit.y += Math.sin(a) * unit.speed * 1.05 * dt;
+          }
+          continue;
+        }
         const target = acquireTarget(unit);
         if (!target) continue;
         if (unit.timeBomb && target.type !== "unit") continue;
@@ -6416,6 +6510,586 @@
         addEffect("spawn", { x: unit.x, y: unit.y, r: 20, life: 0.3, maxLife: 0.3, team: unit.team });
       }
       return true;
+    }
+
+    function mageCatTarget(unit, maxRange = 430) {
+      const enemyTeam = 1 - unit.team;
+      let best = null, bestDist = maxRange;
+      for (const other of G.units) {
+        if (other.dead || other.team !== enemyTeam || other.petrified) continue;
+        const d = dist(unit, other);
+        if (d < bestDist) { bestDist = d; best = other; }
+      }
+      if (best) return best;
+      for (const structure of G.towers.concat(G.buildings)) {
+        if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
+        const d = dist(unit, structure);
+        if (d < bestDist) { bestDist = d; best = structure; }
+      }
+      return best;
+    }
+
+    function teleportMageCat(unit, focus) {
+      const safeMinY = unit.team === 0 ? H * 0.42 : 70;
+      const safeMaxY = unit.team === 0 ? H - 70 : H * 0.58;
+      let tx, ty;
+      if (focus) {
+        tx = focus.x + rand(-145, 145);
+        ty = focus.y + (unit.team === 0 ? rand(165, 250) : -rand(165, 250));
+      } else {
+        tx = rand(80, W - 80);
+        ty = unit.team === 0 ? rand(H * 0.58, H * 0.82) : rand(H * 0.18, H * 0.42);
+      }
+      tx = clamp(tx, 55, W - 55);
+      ty = clamp(ty, safeMinY, safeMaxY);
+      addEffect("teleport", { x: unit.x, y: unit.y, r: 44, color: "#8b5cf6", life: 0.5, maxLife: 0.5, team: unit.team });
+      unit.x = tx;
+      unit.y = ty;
+      unit.mageHoverPhase = rand(0, Math.PI * 2);
+      unit.teleportCd = rand(3.6, 5.0);
+      addEffect("teleport", { x: unit.x, y: unit.y, r: 56, color: "#c084fc", life: 0.66, maxLife: 0.66, team: unit.team });
+      addEffect("spellText", { x: unit.x, y: unit.y - 54, text: "幻影移形", color: "#c084fc", life: 0.8, maxLife: 0.8 });
+    }
+
+    function updateMageCat(unit, dt) {
+      let focus = mageCatTarget(unit);
+      unit.teleportCd -= dt;
+      if (unit.teleportCd <= 0) {
+        teleportMageCat(unit, focus);
+        focus = mageCatTarget(unit);
+      }
+      const safeMinY = unit.team === 0 ? H * 0.42 : 70;
+      const safeMaxY = unit.team === 0 ? H - 70 : H * 0.58;
+      if (focus) {
+        const d = dist(unit, focus);
+        const reach = unit.range + (focus.r || 0);
+        if (d > reach - 30) {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else if (d < 145) {
+          const a = Math.atan2(unit.y - focus.y, unit.x - focus.x);
+          unit.x += Math.cos(a) * unit.speed * dt;
+          unit.y += Math.sin(a) * unit.speed * dt;
+        } else {
+          const a = Math.atan2(focus.y - unit.y, focus.x - unit.x) + Math.PI / 2;
+          unit.x += Math.cos(a) * unit.speed * 0.34 * dt;
+          unit.y += Math.sin(a) * unit.speed * 0.34 * dt;
+        }
+      } else {
+        const homeY = unit.team === 0 ? H * 0.64 : H * 0.36;
+        const dx = W / 2 - unit.x, dy = homeY - unit.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > 70) {
+          unit.x += dx / d * unit.speed * 0.55 * dt;
+          unit.y += dy / d * unit.speed * 0.55 * dt;
+        }
+      }
+      unit.x = clamp(unit.x, 42, W - 42);
+      unit.y = clamp(unit.y, safeMinY, safeMaxY);
+      unit.mageSpellCd -= dt;
+      focus = mageCatTarget(unit);
+      if (focus && unit.mageSpellCd <= 0 && dist(unit, focus) <= unit.range + (focus.r || 0)) {
+        castMageSpell(unit, focus);
+        unit.mageSpellCd = unit.spellInterval || CARD_DEFS.magecat.spellInterval;
+      }
+      return true;
+    }
+
+    function castMageSpell(unit, target) {
+      let index = Math.floor(Math.random() * MAGE_SPELLS.length);
+      if (MAGE_SPELLS.length > 1 && index === unit.lastMageSpell) {
+        index = (index + 1 + Math.floor(Math.random() * (MAGE_SPELLS.length - 1))) % MAGE_SPELLS.length;
+      }
+      unit.lastMageSpell = index;
+      unit.mageSpellCycle += 1;
+      const spell = MAGE_SPELLS[index];
+      G.projectiles.push({
+        type: "spell", team: unit.team, x: unit.x, y: unit.y,
+        target, lx: target.x, ly: target.y,
+        damage: spell.damage, radius: spell.radius || 0,
+        mode: spell.mode, stun: spell.stun || 0, slow: spell.slow || 0,
+        burn: spell.burn || 0, poisonDps: spell.poisonDps || 0,
+        poisonDuration: spell.poisonDuration || 0,
+        spell: spell.name, color: spell.color, speed: 430, dead: false
+      });
+      addEffect("spellText", {
+        x: unit.x, y: unit.y - 52, text: spell.name,
+        color: spell.color, life: 1.0, maxLife: 1.0
+      });
+    }
+
+    function applyMageSpellHit(p) {
+      const power = p.boost || 1;
+      const enemyTeam = 1 - p.team;
+      const target = p.target;
+      if (target && target.hp > 0 && !target.dead && target.team === enemyTeam) {
+        const mult = target.type === "unit" ? 1 : 0.65;
+        damage(target, p.damage * power * mult);
+      }
+      const radius = p.radius || 0;
+      if (radius > 0) {
+        for (const other of G.units) {
+          if (other === target || other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
+          damage(other, p.damage * 0.62 * power);
+          if (p.burn && !other.dead) {
+            other.burnUntil = Math.max(other.burnUntil || 0, G.time + p.burn);
+            other.burnDps = Math.max(other.burnDps || 0, 24);
+          }
+        }
+        for (const structure of G.towers.concat(G.buildings)) {
+          if (structure === target || structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
+          if (dist(structure, { x: p.x, y: p.y }) > radius + (structure.r || 0)) continue;
+          damage(structure, p.damage * 0.35 * power);
+        }
+      }
+      if (target && target.hp > 0 && !target.dead && target.type === "unit" && target.team === enemyTeam) {
+        if (p.mode === "stun" && p.stun) {
+          target.stunUntil = Math.max(target.stunUntil || 0, G.time + p.stun);
+        }
+        if (p.mode === "slow" && p.slow) {
+          target.slowUntil = Math.max(target.slowUntil || 0, G.time + p.slow);
+          target.slowFactor = Math.min(target.slowFactor || 1, 0.28);
+        }
+        if (p.mode === "curse" && p.poisonDps) {
+          target.poisonUntil = Math.max(target.poisonUntil || 0, G.time + p.poisonDuration);
+          target.poisonDps = Math.max(target.poisonDps || 0, p.poisonDps);
+        }
+        if (p.burn) {
+          target.burnUntil = Math.max(target.burnUntil || 0, G.time + p.burn);
+          target.burnDps = Math.max(target.burnDps || 0, 24);
+        }
+      }
+      addEffect("mageSpell", {
+        x: p.x, y: p.y, r: Math.max(30, radius), color: p.color || "#a855f7",
+        life: 0.55, maxLife: 0.55, team: p.team
+      });
+    }
+
+    function pushTarget(unit, fromX, fromY, distance) {
+      if (!unit || unit.type !== "unit" || unit.dead) return;
+      const a = Math.atan2(unit.y - fromY, unit.x - fromX);
+      unit.x = clamp(unit.x + Math.cos(a) * distance, 34, W - 34);
+      unit.y = clamp(unit.y + Math.sin(a) * distance, 34, H - 34);
+      unit.hitFlash = 0.15;
+    }
+
+    function updateBookRunner(unit, dt) {
+      unit.runnerLife -= dt;
+      if (unit.runnerLife <= 0) {
+        unit.dead = true;
+        return true;
+      }
+      const target = mageCatTarget(unit, 1200);
+      if (!target) return true;
+      const d = dist(unit, target);
+      if (d <= unit.range + (target.r || 0)) {
+        if (target.type === "unit") {
+          damage(target, unit.damage);
+          pushTarget(target, unit.x, unit.y, 92);
+        } else {
+          damage(target, unit.damage * 0.8);
+        }
+        addEffect("burst", {
+          x: target.x, y: target.y, r: 26, color: "#f97316",
+          life: 0.35, maxLife: 0.35, team: unit.team
+        });
+        addEffect("spellText", {
+          x: unit.x, y: unit.y - 34, text: "冲撞!",
+          color: "#f97316", life: 0.6, maxLife: 0.6
+        });
+        unit.dead = true;
+        return true;
+      }
+      const a = Math.atan2(target.y - unit.y, target.x - unit.x);
+      const slowed = unit.slowUntil > G.time ? (unit.slowFactor || 0.4) : 1;
+      unit.x = clamp(unit.x + Math.cos(a) * unit.speed * slowed * dt, 34, W - 34);
+      unit.y = clamp(unit.y + Math.sin(a) * unit.speed * slowed * dt, 34, H - 34);
+      return true;
+    }
+
+    function updateWhiteBook(unit, dt) {
+      unit.bookSpellCd -= dt;
+      const target = mageCatTarget(unit, unit.range);
+      if (target && unit.bookSpellCd <= 0) {
+        castWhiteBookSpell(unit, target);
+        unit.bookSpellCd = unit.spellInterval || CARD_DEFS.whitebook.spellInterval;
+      }
+      return true;
+    }
+
+    function castWhiteBookSpell(unit, target) {
+      let index = Math.floor(Math.random() * BOOK_SPELLS.length);
+      if (BOOK_SPELLS.length > 1 && index === unit.lastBookSpell) {
+        index = (index + 1 + Math.floor(Math.random() * (BOOK_SPELLS.length - 1))) % BOOK_SPELLS.length;
+      }
+      unit.lastBookSpell = index;
+      unit.bookSpellCycle += 1;
+      const spell = BOOK_SPELLS[index];
+      addEffect("bookCast", {
+        x: unit.x, y: unit.y - 12, r: 58, color: spell.color,
+        life: 0.75, maxLife: 0.75, team: unit.team
+      });
+      addEffect("spellText", {
+        x: unit.x, y: unit.y - 62, text: spell.name,
+        color: spell.color, life: 1.0, maxLife: 1.0
+      });
+      if (spell.id === "roses") bookRoseVolley(unit, target);
+      else if (spell.id === "runners") bookSummonRunners(unit);
+      else if (spell.id === "giant") bookSummonGiant(unit);
+      else if (spell.id === "bullets") bookBulletVolley(unit, target);
+      else if (spell.id === "arms") bookArmBuff(unit);
+      else if (spell.id === "curiosity") bookCuriosityBomb(unit, target);
+      else if (spell.id === "chain") bookChainLightning(unit, target);
+      else if (spell.id === "robots") bookSummonRobots(unit);
+      else if (spell.id === "sound") bookSoundWave(unit, target);
+      else if (spell.id === "hack") bookHack(unit, target);
+      else if (spell.id === "lava") bookLavaBall(unit, target);
+      else if (spell.id === "tsunami") bookTsunami(unit);
+      else if (spell.id === "rocks") bookRockfall(unit, target);
+    }
+
+    function bookRoseVolley(unit, target) {
+      const base = Math.atan2(target.y - unit.y, target.x - unit.x);
+      for (let i = 0; i < 5; i++) {
+        const a = base + (i - 2) * 0.09;
+        G.projectiles.push({
+          type: "book", variant: "rose", team: unit.team,
+          x: unit.x, y: unit.y, target, lx: target.x, ly: target.y,
+          sx: unit.x, sy: unit.y, ox: unit.x, oy: unit.y,
+          damage: 46, radius: 0, speed: 390, delay: i * 0.07,
+          spell: "玫瑰突刺", color: "#e11d48", aimX: a,
+          dead: false
+        });
+      }
+    }
+
+    function bookSummonRunners(unit) {
+      for (let i = 0; i < 3; i++) {
+        const x = clamp(unit.x + (i - 1) * 44 + rand(-10, 10), 40, W - 40);
+        const y = clamp(unit.y + 26 + (i % 2) * 12, 34, H - 34);
+        spawnUnit(unit.team, {
+          name: "小人", hp: 360, damage: 115, interval: 1, range: 36,
+          speed: 112, radius: 13, kind: "bookrunner", sprite: "runner", runner: true
+        }, x, y, { unclamped: true, hp: 360, damage: 115, speed: 112, radius: 13, scale: 0.8, kind: "bookrunner" });
+        const runner = G.units[G.units.length - 1];
+        runner.runner = true;
+        runner.runnerLife = 8.5;
+        runner.cd = 0.15;
+        addEffect("spawn", { x, y, r: 26, life: 0.4, maxLife: 0.4, team: unit.team });
+      }
+    }
+
+    function bookSummonGiant(unit) {
+      const x = clamp(unit.x + rand(-24, 24), 50, W - 50);
+      const y = clamp(unit.y + 48, 50, H - 50);
+      spawnUnit(unit.team, {
+        name: "巨人猫球", hp: 1150, damage: 190, interval: 1.45,
+        range: 60, speed: 34, radius: 30, kind: "giantbookcat",
+        sprite: "giantbookcat", giantBookCat: true
+      }, x, y, {
+        unclamped: true, hp: 1150, damage: 190, speed: 34, radius: 30,
+        scale: 1.5, kind: "giantbookcat"
+      });
+      const giant = G.units[G.units.length - 1];
+      giant.giantBookCat = true;
+      giant.hammer = true;
+      giant.cd = 0.9;
+      addEffect("spawn", { x, y, r: 52, life: 0.55, maxLife: 0.55, team: unit.team });
+    }
+
+    function bookBulletVolley(unit, target) {
+      const enemies = G.units.filter(other =>
+        !other.dead && other.team !== unit.team && !other.petrified &&
+        dist(unit, other) <= unit.range + 40
+      ).sort((a, b) => dist(unit, a) - dist(unit, b)).slice(0, 3);
+      const targets = enemies.length ? enemies : [target];
+      for (let i = 0; i < 3; i++) {
+        const victim = targets[i % targets.length];
+        G.projectiles.push({
+          type: "book", variant: "bullet", team: unit.team,
+          x: unit.x, y: unit.y, target: victim, lx: victim.x, ly: victim.y,
+          sx: unit.x, sy: unit.y, ox: unit.x, oy: unit.y,
+          damage: 70, radius: 0, speed: 460, push: 55, stun: 2.0,
+          spell: "退敌弹幕", color: "#fbbf24", dead: false
+        });
+      }
+    }
+
+    function bookArmBuff(unit) {
+      const allies = G.units.filter(other =>
+        !other.dead && other.team === unit.team && other !== unit &&
+        dist(unit, other) <= 330
+      ).sort((a, b) => dist(unit, a) - dist(unit, b)).slice(0, 5);
+      allies.forEach(ally => {
+        if (ally.armApplied) {
+          ally.range = ally.armBaseRange || ally.range;
+          ally.speed = ally.armBaseSpeed || ally.speed;
+        }
+        ally.armBaseRange = ally.range;
+        ally.armBaseSpeed = ally.speed;
+        ally.range += 55;
+        ally.speed *= 1.3;
+        ally.armApplied = true;
+        ally.armUntil = G.time + 9;
+        addEffect("armGrant", {
+          x: ally.x, y: ally.y, r: (ally.r || 16) + 16,
+          color: "#0ea5e9", life: 0.7, maxLife: 0.7, team: unit.team
+        });
+      });
+      addEffect("mageSpell", {
+        x: unit.x, y: unit.y, r: 330, color: "#0ea5e9",
+        life: 0.6, maxLife: 0.6, team: unit.team
+      });
+    }
+
+    function bookCuriosityBomb(unit, target) {
+      G.projectiles.push({
+        type: "book", variant: "curiosity", team: unit.team,
+        x: unit.x, y: unit.y, target, lx: target.x, ly: target.y,
+        sx: unit.x, sy: unit.y, ox: unit.x, oy: unit.y,
+        damage: 0, radius: 125, speed: 330, label: true,
+        spell: "好奇炸弹", color: "#a855f7", dead: false
+      });
+    }
+
+    function bookChainLightning(unit, target) {
+      const hits = [];
+      let from = target;
+      const damageSeq = [185, 145, 115, 90, 70];
+      for (let i = 0; i < damageSeq.length; i++) {
+        if (!from || from.hp <= 0 || from.dead) break;
+        hits.push(from);
+        damage(from, damageSeq[i]);
+        addEffect("chainBolt", {
+          x1: i === 0 ? unit.x : hits[i - 1].x,
+          y1: i === 0 ? unit.y : hits[i - 1].y,
+          x2: from.x, y2: from.y, color: "#38bdf8",
+          life: 0.38, maxLife: 0.38, team: unit.team
+        });
+        const prev = from;
+        let next = null, bestDist = 230;
+        G.units.concat(G.towers, G.buildings).forEach(other => {
+          if (other === prev || other.team === unit.team || other.hp <= 0 || other.dead || other.untargetable) return;
+          if (hits.includes(other)) return;
+          const d = dist(prev, other);
+          if (d < bestDist) { bestDist = d; next = other; }
+        });
+        from = next;
+      }
+      const last = hits[hits.length - 1];
+      if (last) addEffect("mageSpell", { x: last.x, y: last.y, r: 32, color: "#38bdf8", life: 0.5, maxLife: 0.5, team: unit.team });
+    }
+
+    function bookSummonRobots(unit) {
+      if (!unit.programmerId) unit.programmerId = (G.programmerSeq = (G.programmerSeq || 0) + 1);
+      const types = [
+        PROGRAMMER_ROBOT_TYPES[Math.floor(Math.random() * PROGRAMMER_ROBOT_TYPES.length)],
+        PROGRAMMER_ROBOT_TYPES[Math.floor(Math.random() * PROGRAMMER_ROBOT_TYPES.length)]
+      ];
+      types.forEach((type, index) => spawnProgrammerRobot(unit, type, index, 2));
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 48, life: 0.5, maxLife: 0.5, team: unit.team });
+    }
+
+    function bookSoundWave(unit, target) {
+      const angle = Math.atan2(target.y - unit.y, target.x - unit.x);
+      const dirX = Math.cos(angle), dirY = Math.sin(angle);
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.petrified) continue;
+        const dx = other.x - unit.x, dy = other.y - unit.y;
+        const forward = dx * dirX + dy * dirY;
+        const lateral = Math.abs(-dx * dirY + dy * dirX);
+        if (forward < 0 || forward > 470) continue;
+        if (lateral > 58 + forward * 0.32) continue;
+        damage(other, 175);
+        other.slowUntil = Math.max(other.slowUntil || 0, G.time + 2.4);
+        other.slowFactor = Math.min(other.slowFactor || 1, 0.45);
+      }
+      addEffect("soundwave", {
+        x: unit.x, y: unit.y, angle, range: 470,
+        color: "#ec4899", life: 0.65, maxLife: 0.65, team: unit.team
+      });
+    }
+
+    function bookHack(unit, target) {
+      let victim = target && target.type === "unit" ? target : null;
+      if (!victim) {
+        victim = G.units.filter(other =>
+          !other.dead && other.team !== unit.team && !other.petrified &&
+          dist(target || unit, other) <= 260
+        ).sort((a, b) => dist(target || unit, a) - dist(target || unit, b))[0];
+      }
+      if (!victim) {
+        addEffect("spellText", { x: unit.x, y: unit.y - 80, text: "入侵失败", color: "#14b8a6", life: 0.8, maxLife: 0.8 });
+        return;
+      }
+      const converted = Math.random() < 0.4;
+      if (converted) {
+        victim.originalTeam = victim.team;
+        victim.team = unit.team;
+        victim.charmedUntil = G.time + 999;
+        victim.target = null;
+        victim.cd = 0.5;
+        victim.hackedAt = G.time;
+        addEffect("hack", { x: victim.x, y: victim.y, r: 46, color: "#14b8a6", life: 0.78, maxLife: 0.78, team: unit.team });
+        addEffect("spellText", { x: victim.x, y: victim.y - 48, text: "阵营已改写", color: "#14b8a6", life: 0.9, maxLife: 0.9 });
+      } else {
+        victim.stunUntil = Math.max(victim.stunUntil || 0, G.time + 5);
+        addEffect("hack", { x: victim.x, y: victim.y, r: 46, color: "#14b8a6", life: 0.78, maxLife: 0.78, team: unit.team });
+        addEffect("spellText", { x: victim.x, y: victim.y - 48, text: "能力封锁 5s", color: "#14b8a6", life: 0.9, maxLife: 0.9 });
+      }
+    }
+
+    function bookLavaBall(unit, target) {
+      G.projectiles.push({
+        type: "book", variant: "lava", team: unit.team,
+        x: unit.x, y: unit.y, target, lx: target.x, ly: target.y,
+        sx: unit.x, sy: unit.y, ox: unit.x, oy: unit.y,
+        damage: 235, radius: 92, speed: 330, label: true,
+        spell: "岩浆喷发", color: "#f97316", dead: false
+      });
+    }
+
+    function bookTsunami(unit) {
+      const dir = unit.team === 0 ? -1 : 1;
+      for (const other of G.units) {
+        if (other.dead || other.team === unit.team || other.petrified || other.whiteBook) continue;
+        const forward = (other.y - unit.y) * dir;
+        const lateral = Math.abs(other.x - unit.x);
+        if (forward < -20 || forward > 480) continue;
+        if (lateral > 100 + Math.abs(forward) * 0.3) continue;
+        damage(other, 135);
+        if (other.dead) continue;
+        other.y = clamp(other.y + dir * rand(150, 220), 34, H - 34);
+        other.x = clamp(other.x + rand(-45, 45), 34, W - 34);
+        other.slowUntil = Math.max(other.slowUntil || 0, G.time + 2.5);
+        other.slowFactor = Math.min(other.slowFactor || 1, 0.42);
+      }
+      addEffect("tsunami", {
+        x: unit.x, y: unit.y, dir, range: 480,
+        color: "#0284c7", life: 1.0, maxLife: 1.0, team: unit.team
+      });
+    }
+
+    function bookRockfall(unit, target) {
+      for (let i = 0; i < 7; i++) {
+        G.delayed.push({
+          kind: "rock", team: unit.team,
+          x: i === 0 ? clamp(target.x, 34, W - 34) : clamp(target.x + rand(-95, 95), 34, W - 34),
+          y: i === 0 ? clamp(target.y, 34, H - 34) : clamp(target.y + rand(-95, 95), 34, H - 34),
+          r: 54, damage: 95, fuse: 0.18 + i * 0.19, dead: false
+        });
+      }
+    }
+
+    function applyBookProjectileHit(p) {
+      const enemyTeam = 1 - p.team;
+      const target = p.target;
+      if (p.variant === "rose") {
+        if (target && target.team === enemyTeam && target.hp > 0 && !target.dead) {
+          damage(target, p.damage);
+          if (target.type === "unit" && !target.dead) {
+            target.slowUntil = Math.max(target.slowUntil || 0, G.time + 2.2);
+            target.slowFactor = Math.min(target.slowFactor || 1, 0.55);
+            target.poisonUntil = Math.max(target.poisonUntil || 0, G.time + 3);
+            target.poisonDps = Math.max(target.poisonDps || 0, 7);
+          }
+        }
+        addEffect("roseBurst", { x: p.x, y: p.y, r: 20, color: "#e11d48", life: 0.32, maxLife: 0.32, team: p.team });
+      } else if (p.variant === "bullet") {
+        if (target && target.team === enemyTeam && target.hp > 0 && !target.dead) {
+          damage(target, p.damage);
+          if (target.type === "unit" && !target.dead) {
+            pushTarget(target, p.ox || p.sx || p.x, p.oy || p.sy || p.y, p.push || 82);
+            target.stunUntil = Math.max(target.stunUntil || 0, G.time + (p.stun || 2));
+          }
+        }
+        addEffect("burst", { x: p.x, y: p.y, r: 18, color: "#fbbf24", life: 0.28, maxLife: 0.28, team: p.team });
+      } else if (p.variant === "curiosity") {
+        const radius = p.radius || 125;
+        for (const other of G.units) {
+          if (other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (other.whiteBook) continue;
+          if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
+          other.curiosityUntil = G.time + 1.5;
+          other.curiosityX = p.x;
+          other.curiosityY = p.y;
+        }
+        G.delayed.push({
+          kind: "curiosity", team: p.team, x: p.x, y: p.y,
+          r: 118, fuse: 1.5, dead: false
+        });
+        addEffect("curiosityBomb", {
+          x: p.x, y: p.y, r: 34, color: "#a855f7",
+          life: 1.5, maxLife: 1.5, team: p.team
+        });
+      } else if (p.variant === "lava") {
+        const radius = p.radius || 92;
+        if (target && target.team === enemyTeam && target.hp > 0 && !target.dead) {
+          damage(target, target.type === "unit" ? p.damage : p.damage * 0.7);
+          if (target.type === "unit" && !target.dead) {
+            target.burnUntil = Math.max(target.burnUntil || 0, G.time + 5);
+            target.burnDps = Math.max(target.burnDps || 0, 28);
+          }
+        }
+        for (const other of G.units) {
+          if (other === target || other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
+          damage(other, p.damage * 0.62);
+          if (!other.dead) {
+            other.burnUntil = Math.max(other.burnUntil || 0, G.time + 5);
+            other.burnDps = Math.max(other.burnDps || 0, 28);
+          }
+        }
+        G.towers.concat(G.buildings).forEach(structure => {
+          if (structure === target || structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) return;
+          if (dist(structure, { x: p.x, y: p.y }) > radius + (structure.r || 0)) return;
+          damage(structure, p.damage * 0.38);
+        });
+        addEffect("lavaNova", { x: p.x, y: p.y, r: radius, color: "#f97316", life: 0.7, maxLife: 0.7, team: p.team });
+        addEffect("burn", { x: p.x, y: p.y, r: radius * 0.72, color: "#f97316", life: 2.2, maxLife: 2.2, team: p.team });
+      }
+    }
+
+    function updateWhiteBookMagic(dt) {
+      if (!G || !G.delayed) return;
+      for (const item of G.delayed) {
+        item.fuse -= dt;
+        if (item.fuse > 0) continue;
+        item.dead = true;
+        const enemyTeam = 1 - item.team;
+        if (item.kind === "curiosity") {
+          for (const other of G.units) {
+            if (other.dead || other.team !== enemyTeam) continue;
+            if (dist(other, { x: item.x, y: item.y }) > (item.r || 118) + (other.r || 0)) continue;
+            damage(other, 155);
+            if (!other.dead) other.stunUntil = Math.max(other.stunUntil || 0, G.time + 0.6);
+          }
+          for (const other of G.units) {
+            if (other.team === enemyTeam && dist(other, { x: item.x, y: item.y }) < 220) other.curiosityUntil = 0;
+          }
+          addEffect("mageSpell", { x: item.x, y: item.y, r: 120, color: "#a855f7", life: 0.55, maxLife: 0.55, team: item.team });
+          addEffect("spellText", { x: item.x, y: item.y - 28, text: "轰!", color: "#a855f7", life: 0.7, maxLife: 0.7 });
+        } else if (item.kind === "rock") {
+          for (const other of G.units) {
+            if (other.dead || other.team !== enemyTeam) continue;
+            if (dist(other, { x: item.x, y: item.y }) > (item.r || 54) + (other.r || 0)) continue;
+            damage(other, item.damage || 95);
+            if (!other.dead) other.stunUntil = Math.max(other.stunUntil || 0, G.time + 0.55);
+          }
+          G.towers.concat(G.buildings).forEach(structure => {
+            if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) return;
+            if (dist(structure, { x: item.x, y: item.y }) > (item.r || 54) + (structure.r || 0)) return;
+            damage(structure, (item.damage || 95) * 0.45);
+          });
+          addEffect("rockfall", {
+            x: item.x, y: item.y, r: item.r || 54, color: "#78716c",
+            life: 0.55, maxLife: 0.55, team: item.team
+          });
+        }
+      }
+      G.delayed = G.delayed.filter(item => !item.dead);
     }
 
     function spawnIllusions(caster) {
@@ -7554,6 +8228,10 @@
         }
         return;
       }
+      if (unit.giantBookCat) {
+        unit.hammerUntil = G.time + 0.35;
+        addEffect("hammerHit", { x: target.x, y: target.y, r: 24, color: "#78716c", life: 0.3, maxLife: 0.3, team: unit.team });
+      }
       damage(target, unit.damage * power);
       if (unit.ranged) {
         addEffect("shot", { x1: unit.x, y1: unit.y, x2: target.x, y2: target.y, team: unit.team, life: 0.12, maxLife: 0.12 });
@@ -7665,6 +8343,21 @@
           const a = list[i];
           const b = list[j];
           if (a.team !== b.team || a.flying || b.flying || a.petrified || b.petrified) continue;
+          if (a.stationary || b.stationary) {
+            const fixed = a.stationary ? a : b;
+            const other = a.stationary ? b : a;
+            let dx = other.x - fixed.x;
+            let dy = other.y - fixed.y;
+            let distance = Math.hypot(dx, dy);
+            const minDistance = (fixed.r + other.r) * 0.95;
+            if (distance === 0) { dx = rand(-1, 1); dy = rand(-1, 1); distance = 0.01; }
+            if (distance < minDistance) {
+              dx /= distance; dy /= distance;
+              other.x = clamp(fixed.x + dx * minDistance, 16, W - 16);
+              other.y = clamp(fixed.y + dy * minDistance, 16, H - 16);
+            }
+            continue;
+          }
           if (a.plant || b.plant) {
             if (a.plant && b.plant) continue;
             const plant = a.plant ? a : b;
@@ -8020,6 +8713,14 @@
     function applyProjectileHit(p) {
       const enemyTeam = 1 - p.team;
       const power = p.boost || 1;
+      if (p.type === "book") {
+        applyBookProjectileHit(p);
+        return;
+      }
+      if (p.type === "spell") {
+        applyMageSpellHit(p);
+        return;
+      }
       if (p.type === "word") {
         if (p.target && p.target.hp > 0 && !p.target.dead) {
           damage(p.target, p.damage * power);
@@ -8979,6 +9680,102 @@
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (unit.whiteBook || unit.sprite === "whitebook") {
+        const t = G.time || 0;
+        ctx.strokeStyle = "rgba(148,163,184,.7)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.arc(cx, cy, size * 0.62, t * 0.8, t * 0.8 + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 3; i++) {
+          const a = t * 1.2 + i * Math.PI * 2 / 3;
+          const px = cx + Math.cos(a) * size * 0.5;
+          const py = cy + Math.sin(a) * size * 0.35 - size * 0.1;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(a + Math.PI / 2);
+          ctx.fillStyle = "rgba(255,254,248,.88)";
+          ctx.strokeStyle = "rgba(100,116,139,.45)";
+          ctx.lineWidth = 1;
+          ctx.fillRect(-4, -5.5, 8, 11);
+          ctx.strokeRect(-4, -5.5, 8, 11);
+          ctx.restore();
+        }
+      }
+      if (unit.armApplied && unit.armUntil > G.time) {
+        const t = G.time || 0;
+        const side = unit.team === 0 ? -1 : 1;
+        const sx = cx + side * size * 0.44;
+        const sy = cy + size * 0.12;
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + side * size * 0.28, sy - size * 0.35);
+        ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(sx + side * size * 0.3, sy - size * 0.4, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(sx + side * size * 0.3, sy - size * 0.4, 8 + Math.sin(t * 6) * 1.5, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (unit.giantBookCat || unit.sprite === "giantbookcat") {
+        const swing = unit.hammerUntil > G.time ? Math.sin(((unit.hammerUntil - G.time) / 0.35) * Math.PI) : 0;
+        ctx.save();
+        ctx.translate(cx + size * 0.36, cy + size * 0.05);
+        ctx.rotate(-0.55 + swing * 1.1);
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -size * 0.75); ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2.2;
+        roundRectPath(-size * 0.27, -size * 0.95, size * 0.54, size * 0.27, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.3)";
+        ctx.fillRect(-size * 0.18, -size * 0.89, size * 0.1, size * 0.16);
+        ctx.restore();
+      }
+      if (unit.mageCat || unit.sprite === "magecat") {
+        const spin = (G.time || 0) * 1.7 + (unit.mageHoverPhase || 0);
+        ctx.strokeStyle = "rgba(168,85,247,.7)";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.68, spin, spin + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 3; i++) {
+          const a = spin * 0.8 + i * Math.PI * 2 / 3;
+          ctx.fillStyle = i === 1 ? "#fbbf24" : "#e9d5ff";
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * size * 0.68, cy + Math.sin(a) * size * 0.68, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (unit.stunUntil > G.time) {
+        const spin = (G.time || 0) * 5;
+        ctx.fillStyle = "#fde68a";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          const a = spin + i * Math.PI * 2 / 3;
+          const sx = cx + Math.cos(a) * size * 0.48;
+          const sy = cy - size * 0.52 + Math.sin(a) * size * 0.1;
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const sa = -Math.PI / 2 + k * Math.PI * 2 / 5;
+            const sr = k % 2 ? 2.3 : 4.6;
+            const px = sx + Math.cos(sa) * sr;
+            const py = sy + Math.sin(sa) * sr;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
       if (unit.programmerMaster) drawProgrammerMaster(unit, cx, cy, size);
       if (unit.englishFish) drawEnglishFish(unit, cx, cy, size);
       if (unit.englishDazeUntil > G.time || unit.englishIdleUntil > G.time) {
@@ -9529,6 +10326,128 @@
         }
         return;
       }
+      if (p.type === "book") {
+        const variant = p.variant || "page";
+        const angle = p.lx !== undefined ? Math.atan2(p.ly - y, p.lx - x) : 0;
+        ctx.save();
+        if (variant === "rose") {
+          const spin = (G.time || 0) * 8 + (p.delay || 0);
+          for (let i = 0; i < 5; i++) {
+            const a = spin + i * Math.PI * 2 / 5;
+            ctx.fillStyle = i % 2 ? "#f43f5e" : "#fb7185";
+            ctx.beginPath();
+            ctx.ellipse(x + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5, 3.2, 2.1, a, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#be123c";
+          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#166534"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x - 9, y + 8); ctx.stroke();
+          ctx.strokeStyle = "#881337"; ctx.lineWidth = 1;
+          for (let i = 0; i < 4; i++) {
+            const a = spin * 0.7 + i * Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7);
+            ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10);
+            ctx.stroke();
+          }
+        } else if (variant === "bullet") {
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-9, -2.5); ctx.lineTo(5, -2.5); ctx.lineTo(9, 0); ctx.lineTo(5, 2.5); ctx.lineTo(-9, 2.5);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff7ed";
+          ctx.beginPath(); ctx.moveTo(1, -1.6); ctx.lineTo(5, 0); ctx.lineTo(1, 1.6); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        } else if (variant === "curiosity") {
+          const pulse = 0.8 + 0.2 * Math.sin((G.time || 0) * 10);
+          ctx.fillStyle = "#7c3aed";
+          ctx.strokeStyle = "#4c1d95";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, 8.5 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 4, y - 8); ctx.quadraticCurveTo(x + 10, y - 15, x + 5, y - 17); ctx.stroke();
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(x + 5, y - 17, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#f5f3ff";
+          ctx.font = "800 11px system-ui, sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("?", x, y + 0.5);
+        } else if (variant === "lava") {
+          const pulse = 0.85 + 0.15 * Math.sin((G.time || 0) * 13);
+          const glow = ctx.createRadialGradient(x, y, 1, x, y, 17);
+          glow.addColorStop(0, "#fff7ed");
+          glow.addColorStop(0.35, "#fb923c");
+          glow.addColorStop(1, "rgba(249,115,22,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(x, y, 17 * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ea580c";
+          ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fbbf24";
+          for (let i = 0; i < 4; i++) {
+            const a = (G.time || 0) * 4 + i * Math.PI / 2;
+            ctx.beginPath(); ctx.arc(x + Math.cos(a) * 8, y + Math.sin(a) * 8, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = "#fffef8";
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 1.6;
+          roundRectPath(x - 7, y - 8, 14, 16, 2);
+          ctx.fill(); ctx.stroke();
+        }
+        if (p.label && p.spell) {
+          ctx.font = "800 10px system-ui, sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,42,.72)";
+          ctx.strokeText(p.spell, x, y - 19);
+          ctx.fillStyle = p.color || "#a855f7";
+          ctx.fillText(p.spell, x, y - 19);
+        }
+        ctx.restore();
+        return;
+      }
+      if (p.type === "spell") {
+        const color = p.color || "#a855f7";
+        const pulse = 0.65 + 0.35 * Math.sin((G.time || 0) * 14);
+        ctx.save();
+        const glow = ctx.createRadialGradient(x, y, 1, x, y, 16);
+        glow.addColorStop(0, "rgba(255,255,255,.95)");
+        glow.addColorStop(0.35, color);
+        glow.addColorStop(1, "rgba(168,85,247,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.globalAlpha = 0.75 + pulse * 0.25;
+        ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.7;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 8 + pulse * 2, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 4; i++) {
+          const a = (G.time || 0) * 3 + i * Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+          ctx.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14);
+          ctx.stroke();
+        }
+        if (p.spell) {
+          ctx.globalAlpha = 0.94;
+          ctx.font = "800 10px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(15,23,42,.72)";
+          ctx.strokeText(p.spell, x, y - 18);
+          ctx.fillStyle = color;
+          ctx.fillText(p.spell, x, y - 18);
+        }
+        ctx.restore();
+        return;
+      }
       if (p.type === "word") {
         ctx.font = "800 14px system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -9615,7 +10534,259 @@
       const progress = 1 - effect.life / effect.maxLife;
       ctx.save();
       ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
-      if (effect.type === "spawn") {
+      if (effect.type === "teleport") {
+        const color = effect.color || "#a855f7";
+        const r = effect.r * (0.35 + progress * 0.95);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha *= 0.35;
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife) * 0.9;
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3 + progress * 2.2;
+          const d = r * (0.55 + (i % 3) * 0.18);
+          ctx.fillStyle = "#f5d0fe";
+          ctx.beginPath();
+          ctx.arc(effect.x + Math.cos(a) * d, effect.y + Math.sin(a) * d, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (effect.type === "mageSpell") {
+        const color = effect.color || "#a855f7";
+        const r = effect.r * (0.45 + progress * 0.8);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha *= 0.85;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + progress;
+          ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(a) * r * 0.55, effect.y + Math.sin(a) * r * 0.55);
+          ctx.lineTo(effect.x + Math.cos(a) * r * 1.12, effect.y + Math.sin(a) * r * 1.12);
+          ctx.stroke();
+        }
+        ctx.globalAlpha *= 0.4;
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+      } else if (effect.type === "bookCast") {
+        const color = effect.color || "#334155";
+        const r = effect.r * (0.4 + progress * 0.8);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 5; i++) {
+          const a = progress * 4 + i * Math.PI * 2 / 5;
+          const px = effect.x + Math.cos(a) * r * 0.7;
+          const py = effect.y + Math.sin(a) * r * 0.5;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(a + Math.PI / 2);
+          ctx.fillStyle = "rgba(255,254,248,.9)";
+          ctx.strokeStyle = "rgba(51,65,85,.5)";
+          ctx.lineWidth = 1;
+          ctx.fillRect(-5, -7, 10, 14);
+          ctx.strokeRect(-5, -7, 10, 14);
+          ctx.restore();
+        }
+      } else if (effect.type === "chainBolt") {
+        const color = effect.color || "#38bdf8";
+        const steps = 8;
+        const drawBolt = (width, alpha) => {
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = width;
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          const time = (G.time || 0) * 30;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const px = effect.x1 + (effect.x2 - effect.x1) * t;
+            const py = effect.y1 + (effect.y2 - effect.y1) * t;
+            const nx = -(effect.y2 - effect.y1);
+            const ny = effect.x2 - effect.x1;
+            const len = Math.hypot(nx, ny) || 1;
+            const jitter = (i === 0 || i === steps) ? 0 : Math.sin(time + i * 1.9) * 11;
+            const x = px + nx / len * jitter;
+            const y = py + ny / len * jitter;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        drawBolt(7, 0.25);
+        drawBolt(3, 0.9);
+        ctx.strokeStyle = "rgba(240,249,255,.9)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
+      } else if (effect.type === "soundwave") {
+        const color = effect.color || "#ec4899";
+        const angle = effect.angle || 0;
+        const range = effect.range || 470;
+        ctx.strokeStyle = color;
+        for (let i = 0; i < 5; i++) {
+          const rr = range * (0.18 + progress * 0.82) + i * 14;
+          ctx.globalAlpha = Math.max(0, (effect.life / effect.maxLife)) * (0.75 - i * 0.1);
+          ctx.lineWidth = 4 - i * 0.55;
+          ctx.beginPath();
+          ctx.arc(effect.x, effect.y, rr, angle - 0.58, angle + 0.58);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife) * 0.12;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(effect.x, effect.y);
+        ctx.arc(effect.x, effect.y, range, angle - 0.58, angle + 0.58);
+        ctx.closePath(); ctx.fill();
+      } else if (effect.type === "tsunami") {
+        const color = effect.color || "#0284c7";
+        const dir = effect.dir || -1;
+        const range = effect.range || 480;
+        const time = (G.time || 0) * 5;
+        for (let row = 0; row < 4; row++) {
+          const travel = progress * range - row * 58;
+          if (travel < 0) continue;
+          const baseY = effect.y + dir * travel;
+          const width = 95 + travel * 0.38;
+          ctx.strokeStyle = row % 2 ? "rgba(224,242,254,.88)" : color;
+          ctx.lineWidth = 7 - row * 1.2;
+          ctx.beginPath();
+          for (let x = -width; x <= width; x += 12) {
+            const py = baseY + Math.sin(x * 0.045 + time + row) * (7 + row * 2) - row * 3;
+            if (x === -width) ctx.moveTo(effect.x + x, py); else ctx.lineTo(effect.x + x, py);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(14,165,233,.18)";
+        ctx.beginPath();
+        ctx.moveTo(effect.x - 100, effect.y);
+        ctx.quadraticCurveTo(effect.x, effect.y + dir * progress * range * 0.55, effect.x + 100, effect.y);
+        ctx.quadraticCurveTo(effect.x, effect.y + dir * (progress * range * 0.55 + 18), effect.x - 100, effect.y);
+        ctx.fill();
+      } else if (effect.type === "curiosityBomb") {
+        const color = effect.color || "#a855f7";
+        const bob = Math.sin((G.time || 0) * 7) * 2.2;
+        const bx = effect.x, by = effect.y - 12 + bob;
+        ctx.fillStyle = "rgba(168,85,247,.18)";
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.8 + progress * 0.5), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#312e81";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.beginPath(); ctx.moveTo(bx + 5, by - 8); ctx.quadraticCurveTo(bx + 11, by - 16, bx + 6, by - 18); ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(bx + 6, by - 18, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f5f3ff";
+        ctx.font = "800 12px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("?", bx, by + 0.5);
+      } else if (effect.type === "rockfall") {
+        const color = effect.color || "#78716c";
+        const groundY = effect.y;
+        const drop = (1 - progress) * 220;
+        const rx = effect.x, ry = groundY - drop;
+        const size = 11 + progress * 7;
+        ctx.fillStyle = "rgba(15,23,42,.14)";
+        ctx.beginPath(); ctx.ellipse(rx, groundY + effect.r * 0.3, effect.r * (0.4 + progress * 0.6), 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#44403c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI * 2 / 8;
+          const rr = size * (i % 2 ? 0.72 : 1);
+          const px = rx + Math.cos(a) * rr;
+          const py = ry + Math.sin(a) * rr;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (progress > 0.55) {
+          ctx.globalAlpha *= 0.7;
+          ctx.strokeStyle = "rgba(120,113,108,.7)";
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 7; i++) {
+            const a = i * Math.PI / 3.5;
+            ctx.beginPath();
+            ctx.moveTo(rx + Math.cos(a) * 8, groundY + 3);
+            ctx.lineTo(rx + Math.cos(a) * (effect.r * 0.9), groundY + 7);
+            ctx.stroke();
+          }
+        }
+      } else if (effect.type === "hack") {
+        const color = effect.color || "#14b8a6";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.6 + progress * 0.7), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.9 + progress * 3;
+          const rr = effect.r * (0.25 + (i % 3) * 0.24);
+          ctx.globalAlpha *= 0.72;
+          ctx.fillRect(effect.x + Math.cos(a) * rr, effect.y + Math.sin(a) * rr, 7, 2.4);
+          ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
+        }
+      } else if (effect.type === "armGrant") {
+        const color = effect.color || "#0ea5e9";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.7 + progress * 0.5), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(effect.x + effect.r * 0.4, effect.y - effect.r * 0.4);
+        ctx.lineTo(effect.x + effect.r * 0.9, effect.y - effect.r * 0.7);
+        ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath(); ctx.arc(effect.x + effect.r * 0.95, effect.y - effect.r * 0.75, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (effect.type === "lavaNova") {
+        const color = effect.color || "#f97316";
+        const r = effect.r * (0.45 + progress * 0.8);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "rgba(249,115,22,.2)";
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r * 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fb923c";
+        for (let i = 0; i < 9; i++) {
+          const a = i * 0.77 + progress * 2;
+          const rr = r * (0.35 + (i % 4) * 0.14);
+          ctx.beginPath(); ctx.arc(effect.x + Math.cos(a) * rr, effect.y + Math.sin(a) * rr, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (effect.type === "roseBurst") {
+        const color = effect.color || "#e11d48";
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3 + progress;
+          const rr = effect.r * (0.3 + progress * 1.2);
+          ctx.fillStyle = i % 2 ? "#fb7185" : color;
+          ctx.beginPath(); ctx.ellipse(effect.x + Math.cos(a) * rr, effect.y + Math.sin(a) * rr, 3.2, 1.8, a, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (effect.type === "burn") {
+        const color = effect.color || "#f97316";
+        ctx.fillStyle = "rgba(249,115,22,.16)";
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.r * (0.9 + progress * 0.15), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = color;
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.9 + progress * 4;
+          const rr = effect.r * (0.2 + (i % 4) * 0.2);
+          ctx.beginPath(); ctx.arc(effect.x + Math.cos(a) * rr, effect.y + Math.sin(a) * rr, 3.4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (effect.type === "hammerHit") {
+        const color = effect.color || "#78716c";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.r * (0.4 + progress * 0.8), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(120,113,108,.35)";
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.2 + progress;
+          ctx.beginPath(); ctx.arc(effect.x + Math.cos(a) * effect.r, effect.y + Math.sin(a) * effect.r * 0.5, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (effect.type === "spawn") {
         ctx.strokeStyle = TEAM_COLOR[effect.team];
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -10066,12 +11237,12 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "18 张超标兵种 · 三档难度 · 能量上限 150 · 皇家塔强化";
+        sub.textContent = "20 张超标兵种 · 三档难度 · 普通赛 3 分钟 · 加时 2 分钟";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
         title.textContent = "皇室战争 · 卡牌对战";
-        sub.textContent = "3 分钟限时 · 摧毁皇家塔更多者获胜 · 平局加时 1 分钟";
+        sub.textContent = "普通赛 3 分钟 · 摧毁皇家塔更多者获胜 · 平局加时 2 分钟";
         el("#cbEnergyText").textContent = "5 / 15";
         root.querySelector(".cb-energy-note").textContent = "每 1.5 秒自动回复 1 点";
       }
@@ -10578,6 +11749,7 @@
           englishFish: !!(flags & 1073741824),
           tenseCd: (flags & 1073741824) ? 1.8 : 0, tenseCycle: 0, lastTense: -1,
           englishDazeUntil: 0, englishIdleUntil: 0, englishAgedUntil: 0, englishDazeAction: "",
+          stunUntil: 0, mageHoverPhase: 0,
           robotType: row[13] || null,
           healerBot: (flags & 536870912) && row[13] === "healer",
           shieldBot: (flags & 536870912) && row[13] === "shield",
