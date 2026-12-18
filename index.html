@@ -8300,13 +8300,15 @@
     toast($('ccAutoSync').checked ? '已开启每 60 秒自动同步' : '已关闭自动同步');
   });
 
-  window.addEventListener('catball:account-state', () => {
+  window.addEventListener('catball:account-state', (event) => {
     profileReady = false;
     if (hasLogin()) {
       if (!panel.hidden) applyAutoSync();
-    } else if (!panel.hidden) {
-      closePanel();
+      return;
     }
+    // 只有明确退出或登录过期时才关闭个人中心；普通状态刷新不再误关面板。
+    const reason = event && event.detail && event.detail.reason;
+    if (!panel.hidden && (reason === 'logout' || reason === 'expired')) closePanel();
   });
   window.addEventListener('storage', event => {
     if (event.key === STATE_KEY) {
