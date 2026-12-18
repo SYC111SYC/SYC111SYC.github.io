@@ -3,6 +3,8 @@
 
   const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code";
   const REDEEM_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/redeem";
+  const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
+  const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
   const SESSION_KEY = "catball_account_session_v1";
   const GUEST_BACKUP_KEY = "catball_account_guest_backup_v1";
   const PENDING_GIFTS_KEY = "catball_pending_gifts_v1";
@@ -54,6 +56,15 @@
   let ui = {};
   let readyResolve;
   const ready = new Promise(resolve => { readyResolve = resolve; });
+  let noticeStarted = false;
+  let noticeLoading = false;
+  let noticeQueue = [];
+  let noticeActive = null;
+  let noticeRoot = null;
+  let noticePreviousFocus = null;
+  let noticePreviousOverflow = "";
+  let noticePollTimer = null;
+  let noticeRefreshTimer = null;
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch { return null; }
@@ -1935,6 +1946,211 @@
     }
   }
 
+  // ---------- 站长弹窗通知：全服 + 定向 ----------
+  function readSeenNotices() {
+    try {
+      const value = JSON.parse(storageGet(NOTICE_SEEN_KEY) || "[]");
+      return Array.isArray(value) ? value.filter(item => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function markNoticeSeen(id) {
+    if (!id) return;
+    const seen = readSeenNotices();
+    if (seen.includes(id)) return;
+    seen.push(id);
+    while (seen.length > 300) seen.shift();
+    storageSet(NOTICE_SEEN_KEY, JSON.stringify(seen));
+  }
+
+  function ensureNoticeStyles() {
+    if (document.getElementById("cbNoticeStyles")) return;
+    const style = document.createElement("style");
+    style.id = "cbNoticeStyles";
+    style.textContent = `
+      .cb-notice-layer{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px}
+      .cb-notice-layer[hidden]{display:none!important}
+      .cb-notice-mask{position:absolute;inset:0;background:rgba(15,23,42,.56);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+      .cb-notice-card{position:relative;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 36px);display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(15,23,42,.34);overflow:hidden;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;animation:cbNoticeIn .2s ease-out}
+      .cb-notice-accent{height:5px;background:var(--notice-accent,#2563eb);flex:none}
+      .cb-notice-head{display:flex;align-items:center;gap:8px;padding:14px 18px 0;flex:none}
+      .cb-notice-badge{font-size:12px;font-weight:750;line-height:1;border-radius:999px;padding:6px 10px;background:var(--notice-soft,#eff6ff);color:var(--notice-accent,#2563eb)}
+      .cb-notice-close{margin-left:auto;width:30px;height:30px;border:0;border-radius:50%;background:#f1f5f9;color:#64748b;font-size:18px;line-height:1;cursor:pointer}
+      .cb-notice-close:hover{background:#e2e8f0;color:#334155}
+      .cb-notice-close:focus{outline:none}
+      .cb-notice-close:focus-visible{box-shadow:0 0 0 2px rgba(37,99,235,.35)}
+      .cb-notice-title{font-size:19px;line-height:1.45;color:#0f172a;padding:12px 18px 0;margin:0;word-break:break-word}
+      .cb-notice-body{padding:10px 18px 4px;font-size:14px;line-height:1.75;color:#334155;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:min(48vh,320px)}
+      .cb-notice-foot{padding:8px 18px 0;color:#94a3b8;font-size:11px;line-height:1.5;flex:none}
+      .cb-notice-ok{margin:14px 18px 18px;border:0;border-radius:11px;padding:11px 16px;background:var(--notice-accent,#2563eb);color:#fff;font-size:14px;font-weight:750;cursor:pointer;flex:none}
+      .cb-notice-ok:focus{outline:none}
+      .cb-notice-ok:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.72)}
+      .cb-notice-ok:active{transform:translateY(1px)}
+      @keyframes cbNoticeIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+      @media(max-width:480px){.cb-notice-layer{padding:12px}.cb-notice-card{width:calc(100vw - 20px);border-radius:16px}.cb-notice-title{font-size:18px}.cb-notice-body{font-size:14px}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildNoticeUi() {
+    if (noticeRoot) return noticeRoot;
+    ensureNoticeStyles();
+    const root = document.createElement("div");
+    root.className = "cb-notice-layer";
+    root.id = "cbNoticeLayer";
+    root.hidden = true;
+    root.innerHTML = `
+      <div class="cb-notice-mask" data-cb-notice-close></div>
+      <div class="cb-notice-card" role="dialog" aria-modal="true" aria-labelledby="cbNoticeTitle">
+        <div class="cb-notice-accent"></div>
+        <div class="cb-notice-head">
+          <span class="cb-notice-badge" id="cbNoticeBadge">站长公告</span>
+          <button class="cb-notice-close" type="button" data-cb-notice-close aria-label="关闭通知">×</button>
+        </div>
+        <h2 class="cb-notice-title" id="cbNoticeTitle"></h2>
+        <div class="cb-notice-body" id="cbNoticeBody"></div>
+        <div class="cb-notice-foot" id="cbNoticeFoot">猫球小站 · 站长通知</div>
+        <button class="cb-notice-ok" type="button" data-cb-notice-close>知道了</button>
+      </div>
+    `;
+    root.addEventListener("click", event => {
+      if (event.target.closest("[data-cb-notice-close]")) closeNotice();
+    });
+    document.body.appendChild(root);
+    noticeRoot = root;
+    return root;
+  }
+
+  function noticeDateText(value) {
+    const date = new Date(value || 0);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function closeNotice() {
+    if (!noticeActive || !noticeRoot) return;
+    noticeRoot.hidden = true;
+    document.body.style.overflow = noticePreviousOverflow;
+    noticeActive = null;
+    if (noticePreviousFocus && typeof noticePreviousFocus.focus === "function") {
+      try { noticePreviousFocus.focus({ preventScroll: true }); } catch { /* 忽略焦点恢复失败 */ }
+    }
+    noticePreviousFocus = null;
+    setTimeout(showNextNotice, 180);
+  }
+
+  function showNextNotice() {
+    if (noticeActive || !noticeQueue.length) return;
+    const root = buildNoticeUi();
+    let next = null;
+    while (noticeQueue.length) {
+      const candidate = noticeQueue.shift();
+      if (!candidate || !candidate.id) continue;
+      if (readSeenNotices().includes(candidate.id)) continue;
+      next = candidate;
+      break;
+    }
+    if (!next) return;
+
+    markNoticeSeen(next.id);
+    noticeActive = next;
+    const level = next.level === "warning" ? "warning" : next.level === "important" ? "important" : "info";
+    const isUser = next.scope === "user";
+    const colors = isUser
+      ? { accent: "#7c3aed", soft: "#f5f3ff", badge: "给你的通知" }
+      : level === "warning"
+        ? { accent: "#dc2626", soft: "#fff1f2", badge: "紧急通知" }
+        : level === "important"
+          ? { accent: "#d97706", soft: "#fffbeb", badge: "重要通知" }
+          : { accent: "#2563eb", soft: "#eff6ff", badge: "全服公告" };
+    const card = root.querySelector(".cb-notice-card");
+    card.style.setProperty("--notice-accent", colors.accent);
+    card.style.setProperty("--notice-soft", colors.soft);
+    root.querySelector("#cbNoticeBadge").textContent = colors.badge;
+    root.querySelector("#cbNoticeTitle").textContent = String(next.title || "站长通知");
+    root.querySelector("#cbNoticeBody").textContent = String(next.body || "");
+    const stamp = noticeDateText(next.createdAt);
+    root.querySelector("#cbNoticeFoot").textContent = [
+      isUser ? "仅发送给你的账号" : "全服公告 · 游客可见",
+      stamp,
+      "猫球小站"
+    ].filter(Boolean).join(" · ");
+
+    noticePreviousFocus = document.activeElement;
+    noticePreviousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    root.hidden = false;
+    const ok = root.querySelector(".cb-notice-ok");
+    if (ok) ok.focus({ preventScroll: true });
+  }
+
+  function queueNotices(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const known = new Set(noticeQueue.map(item => item && item.id).filter(Boolean));
+    if (noticeActive && noticeActive.id) known.add(noticeActive.id);
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const id = typeof item.id === "string" ? item.id : "";
+      if (!id || known.has(id)) continue;
+      known.add(id);
+      noticeQueue.push({
+        id,
+        scope: item.scope === "user" ? "user" : "global",
+        title: String(item.title || "").slice(0, 80),
+        body: String(item.body || "").slice(0, 2000),
+        level: item.level,
+        createdAt: item.createdAt
+      });
+    }
+    showNextNotice();
+  }
+
+  async function refreshNotices() {
+    if (noticeLoading || document.hidden) return;
+    noticeLoading = true;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+    try {
+      const response = await fetch(NOTICES_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: session ? session.token : "" }),
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) return;
+      const data = await response.json().catch(() => ({}));
+      if (data && Array.isArray(data.notices)) queueNotices(data.notices);
+    } catch (error) {
+      if (!error || error.name !== "AbortError") console.warn("弹窗通知读取失败", error);
+    } finally {
+      if (timer) clearTimeout(timer);
+      noticeLoading = false;
+    }
+  }
+
+  function scheduleNoticeRefresh(delay = 700) {
+    clearTimeout(noticeRefreshTimer);
+    noticeRefreshTimer = setTimeout(refreshNotices, delay);
+  }
+
+  function startNoticeCenter() {
+    if (noticeStarted) return;
+    noticeStarted = true;
+    ready.then(() => {
+      scheduleNoticeRefresh(260);
+      noticePollTimer = setInterval(refreshNotices, 30000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) scheduleNoticeRefresh(180);
+      });
+      window.addEventListener("catball:account-state", () => scheduleNoticeRefresh(900));
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && noticeActive) closeNotice();
+      });
+    });
+  }
+
   window.CatballAccount = {
     ready,
     ensureLogin,
@@ -1952,6 +2168,7 @@
   function start() {
     buildUi();
     initialize();
+    startNoticeCenter();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
