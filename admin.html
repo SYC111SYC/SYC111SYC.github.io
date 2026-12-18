@@ -88,6 +88,41 @@ tbody tr:hover{background:#f8fbff}
 .login-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .small-link{font-size:12px;color:var(--muted);text-decoration:none}
 .small-link:hover{color:var(--blue)}
+.insider-card{grid-column:1/-1}
+.insider-tag{display:inline-block;font-size:11px;background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+.insider-access{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#fbfdff}
+.insider-switch{position:relative;display:inline-block;width:46px;height:26px;flex:0 0 auto}
+.insider-switch input{opacity:0;width:0;height:0}
+.insider-switch span{position:absolute;inset:0;border-radius:999px;background:#cbd5e1;transition:.18s;cursor:pointer}
+.insider-switch span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 4px rgba(15,23,42,.2)}
+.insider-switch input:checked+span{background:#7c3aed}
+.insider-switch input:checked+span::after{transform:translateX(20px)}
+.insider-switch input:focus-visible+span{box-shadow:0 0 0 3px rgba(147,197,253,.5)}
+.insider-access-text{flex:1;min-width:200px}
+.insider-access-text strong{font-size:14px;color:#334155}
+.insider-access-text p{margin-top:3px;font-size:12px;color:#64748b;line-height:1.55}
+.insider-access-state{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+.insider-access-state.on{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe}
+.insider-list-head{display:flex;align-items:center;gap:8px;margin:16px 0 9px;flex-wrap:wrap}
+.insider-list-head strong{font-size:14px;color:#334155}
+.insider-list-head span{font-size:12px;color:#64748b}
+.insider-list{display:flex;flex-direction:column;gap:9px}
+.insider-application{border:1px solid #e8edf5;border-radius:11px;background:#fbfdff;padding:11px 12px}
+.insider-application-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.insider-application-head strong{font-size:13px;color:#0f172a;word-break:break-all}
+.insider-pending-tag{font-size:11px;font-weight:700;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:5px;padding:1px 6px}
+.insider-application-time{font-size:11px;color:#94a3b8}
+.insider-application-message{margin:7px 0 0;font-size:12px;color:#475569;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.insider-application-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.insider-note{flex:1;min-width:160px;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;font-size:12px;outline:none;background:#fff}
+.insider-note:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.2)}
+.insider-approve,.insider-reject{border-radius:8px;padding:7px 11px;font-size:12px;font-weight:750;border:1px solid transparent}
+.insider-approve{background:#ecfdf5;color:#15803d;border-color:#bbf7d0}
+.insider-approve:hover{background:#dcfce7}
+.insider-reject{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.insider-reject:hover{background:#ffe4e6}
+.insider-approve:disabled,.insider-reject:disabled{opacity:.5;cursor:not-allowed}
+.insider-empty{font-size:12px;color:#94a3b8;padding:12px 2px}
 .notice-card{grid-column:1/-1}
 .notice-grid{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:14px}
 .notice-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -125,7 +160,7 @@ tbody tr:hover{background:#f8fbff}
   .manage-grid{grid-template-columns:1fr}
   .notice-split{grid-template-columns:1fr}
 }
-@media(max-width:980px){.main{grid-template-columns:1fr}.notice-card{grid-column:auto}.notice-grid{grid-template-columns:1fr}.table-wrap{max-height:46vh}.container{padding:16px 12px 50px}.topbar-inner{padding:12px 14px}}
+@media(max-width:980px){.main{grid-template-columns:1fr}.notice-card{grid-column:auto}.insider-card{grid-column:auto}.notice-grid{grid-template-columns:1fr}.table-wrap{max-height:46vh}.container{padding:16px 12px 50px}.topbar-inner{padding:12px 14px}}
 </style>
 <link rel="stylesheet" href="css/account.css">
 <script src="js/account.js"></script>
@@ -291,6 +326,35 @@ tbody tr:hover{background:#f8fbff}
         </div>
       </div>
     </section>
+
+    <section class="card insider-card" id="insiderCard">
+      <div class="card-head">
+        <h2>Insider 管理</h2>
+        <span class="stat" id="insiderStat">加载中…</span>
+        <div class="spacer"></div>
+        <a class="mini-btn" href="/preview/" target="_blank" rel="noopener" style="text-decoration:none">打开预览</a>
+        <button class="mini-btn" id="insiderReload" type="button">刷新</button>
+      </div>
+      <div class="card-body">
+        <div class="insider-access">
+          <label class="insider-switch" aria-label="Insider 预览空间访问开关">
+            <input type="checkbox" id="insiderAccessToggle">
+            <span></span>
+          </label>
+          <div class="insider-access-text">
+            <strong>Insider 预览空间</strong>
+            <p>开启后只有 Insider 可以访问 /preview；站长账号始终可以进入，不受开关影响。</p>
+          </div>
+          <span class="insider-access-state" id="insiderAccessState">加载中</span>
+        </div>
+        <div class="insider-list-head">
+          <strong>待审核申请</strong>
+          <span id="insiderPendingCount">加载中…</span>
+        </div>
+        <div class="insider-list" id="insiderApplications"><span class="insider-empty">加载中…</span></div>
+        <div class="status" id="insiderMsg"></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -309,6 +373,9 @@ let managing = false;
 let notices = [];
 let noticeBusy = false;
 let noticeListing = false;
+let insiderData = null;
+let insiderLoading = false;
+let insiderBusy = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -457,10 +524,10 @@ function renderTable() {
     <tr data-email="${esc(user.email)}">
       <td><input class="row-check" type="checkbox" data-email="${esc(user.email)}" ${selected.has(user.email) ? "checked" : ""} aria-label="选择 ${esc(user.email)}"></td>
       <td>
-        <div class="email">${esc(user.email)}${user.admin ? '<span class="admin-tag">站长</span>' : ""}${user.banned ? '<span class="ban-tag">已封禁</span>' : ""}</div>
+        <div class="email">${esc(user.email)}${user.admin ? '<span class="admin-tag">站长</span>' : ""}${user.insider ? '<span class="insider-tag">Insider</span>' : ""}${user.banned ? '<span class="ban-tag">已封禁</span>' : ""}</div>
         <div class="pet">${esc(user.petName || "尚未建立存档")}</div>
         ${user.banned && user.banReason ? `<div class="ban-note">封禁原因：${esc(user.banReason)}</div>` : ""}
-        <div class="mobile-meta">积分 ${Number(user.points || 0).toLocaleString("zh-CN")} · 猫粮 ${Number(user.food || 0).toLocaleString("zh-CN")} · 装扮 ${Number(user.inventoryCount || 0)} · ${user.banned ? "已封禁 · " : ""}${esc(formatDate(user.updatedAt))}</div>
+        <div class="mobile-meta">积分 ${Number(user.points || 0).toLocaleString("zh-CN")} · 猫粮 ${Number(user.food || 0).toLocaleString("zh-CN")} · 装扮 ${Number(user.inventoryCount || 0)} · ${user.insider ? "Insider · " : ""}${user.banned ? "已封禁 · " : ""}${esc(formatDate(user.updatedAt))}</div>
       </td>
       <td class="num">${Number(user.points || 0).toLocaleString("zh-CN")}</td>
       <td class="num">${Number(user.food || 0).toLocaleString("zh-CN")}</td>
@@ -526,8 +593,7 @@ async function init() {
     return;
   }
   showMain(user?.email || "站长");
-  await loadUsers();
-  await loadNotices();
+  await Promise.all([loadUsers(), loadNotices(), loadInsider()]);
 }
 
 $("loginBtn").onclick = async () => {
@@ -539,7 +605,7 @@ $("loginBtn").onclick = async () => {
   }
 };
 
-$("reloadBtn").onclick = () => { loadUsers(); loadNotices(); };
+$("reloadBtn").onclick = () => { loadUsers(); loadNotices(); loadInsider(); };
 $("search").oninput = renderTable;
 
 $("selectAll").onchange = (event) => {
@@ -664,6 +730,116 @@ function renderNoticeHistory() {
       </div>
     </div>`;
   }).join("");
+}
+
+function renderInsider() {
+  const data = insiderData || { enabled: false, applications: [], pendingCount: 0, insiderCount: 0 };
+  const toggle = $("insiderAccessToggle");
+  const state = $("insiderAccessState");
+  toggle.checked = Boolean(data.enabled);
+  state.textContent = data.enabled ? "已开启" : "已关闭";
+  state.classList.toggle("on", Boolean(data.enabled));
+  $("insiderPendingCount").textContent = `${Number(data.pendingCount || 0)} 条待审核 · ${Number(data.insiderCount || 0)} 位 Insider`;
+  $("insiderStat").textContent = data.setupRequired ? "未初始化" : "已同步";
+
+  if (data.setupRequired) {
+    $("insiderApplications").innerHTML = '<span class="insider-empty">数据库还没初始化，请先执行 20261218_insider_preview.sql。</span>';
+    toggle.disabled = true;
+    return;
+  }
+  toggle.disabled = false;
+  const pending = (data.applications || []).filter(item => item.status === "pending");
+  if (!pending.length) {
+    $("insiderApplications").innerHTML = '<span class="insider-empty">暂时没有待审核的申请。</span>';
+    return;
+  }
+  $("insiderApplications").innerHTML = pending.map(item => `
+    <div class="insider-application" data-insider-id="${esc(item.id)}" data-insider-email="${esc(item.email)}">
+      <div class="insider-application-head">
+        <strong>${esc(item.email)}</strong>
+        <span class="insider-pending-tag">待审核</span>
+        <span class="insider-application-time">${esc(formatDate(item.createdAt))}</span>
+      </div>
+      <p class="insider-application-message">${esc(item.message || "（没有填写申请理由）")}</p>
+      <div class="insider-application-actions">
+        <input class="insider-note" type="text" maxlength="200" placeholder="拒绝理由（可选，只在拒绝时保存）">
+        <button class="insider-approve" type="button" data-insider-action="approve">通过</button>
+        <button class="insider-reject" type="button" data-insider-action="reject">拒绝</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function loadInsider() {
+  if (insiderLoading) return;
+  insiderLoading = true;
+  $("insiderStat").textContent = "加载中…";
+  try {
+    insiderData = await api("admin-insider-overview");
+    renderInsider();
+  } catch (error) {
+    insiderData = null;
+    $("insiderStat").textContent = "读取失败";
+    $("insiderAccessToggle").disabled = true;
+    $("insiderApplications").innerHTML = `<span class="insider-empty">${esc(error.code === "SETUP_REQUIRED" ? "请先执行 20261218_insider_preview.sql" : error.message)}</span>`;
+  } finally {
+    insiderLoading = false;
+  }
+}
+
+async function setInsiderAccess(enabled) {
+  if (insiderBusy) return;
+  const toggle = $("insiderAccessToggle");
+  const status = $("insiderMsg");
+  insiderBusy = true;
+  toggle.disabled = true;
+  status.className = "status";
+  status.textContent = enabled ? "正在开启预览空间…" : "正在关闭预览空间…";
+  try {
+    const data = await api("admin-insider-setting", { enabled });
+    status.className = "status ok";
+    status.textContent = data.msg || (enabled ? "预览空间已开启。" : "预览空间已关闭。");
+    await loadInsider();
+  } catch (error) {
+    toggle.checked = !enabled;
+    status.className = "status bad";
+    status.textContent = error.code === "SETUP_REQUIRED"
+      ? "请先执行 20261218_insider_preview.sql 再使用开关。"
+      : `修改失败：${error.message}`;
+  } finally {
+    insiderBusy = false;
+    toggle.disabled = false;
+  }
+}
+
+async function reviewInsider(id, email, decision, note, button) {
+  if (!id || insiderBusy) return;
+  const actionText = decision === "approve" ? "通过" : "拒绝";
+  const confirmText = decision === "approve"
+    ? `确定通过 ${email} 的 Insider 申请吗？
+通过后会立即标记账号，申请记录会自动删除。`
+    : `确定拒绝 ${email} 的 Insider 申请吗？
+拒绝理由会显示在对方个人中心。`;
+  if (!confirm(confirmText)) return;
+  insiderBusy = true;
+  const status = $("insiderMsg");
+  status.className = "status";
+  status.textContent = `正在${actionText}…`;
+  button.disabled = true;
+  try {
+    const data = await api("admin-insider-review", { id, decision, note });
+    status.className = "status ok";
+    status.textContent = data.msg || `已${actionText}。`;
+    await Promise.all([loadInsider(), loadUsers()]);
+  } catch (error) {
+    status.className = "status bad";
+    status.textContent = error.code === "SETUP_REQUIRED"
+      ? "请先执行 20261218_insider_preview.sql 再审核申请。"
+      : `操作失败：${error.message}`;
+  } finally {
+    insiderBusy = false;
+    button.disabled = false;
+  }
 }
 
 async function loadNotices() {
@@ -802,6 +978,22 @@ async function sendTo(emails, label) {
   }
 }
 
+$("insiderReload").onclick = () => loadInsider();
+$("insiderAccessToggle").onchange = (event) => setInsiderAccess(event.target.checked);
+$("insiderApplications").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-insider-action]");
+  if (!button) return;
+  const item = button.closest("[data-insider-id]");
+  if (!item) return;
+  const noteInput = item.querySelector(".insider-note");
+  reviewInsider(
+    item.dataset.insiderId,
+    item.dataset.insiderEmail,
+    button.dataset.insiderAction,
+    noteInput ? noteInput.value.trim() : "",
+    button
+  );
+});
 $("noticeSendSelected").onclick = () => sendNotice("user");
 $("noticeSendGlobal").onclick = () => sendNotice("global");
 $("noticeReload").onclick = () => loadNotices();

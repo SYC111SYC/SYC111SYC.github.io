@@ -6,6 +6,7 @@
   const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
   const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
   const SESSION_KEY = "catball_account_session_v1";
+  const ACCOUNT_UI_KEY = "catball_account_ui_v1";
   const GUEST_BACKUP_KEY = "catball_account_guest_backup_v1";
   const PENDING_GIFTS_KEY = "catball_pending_gifts_v1";
   const ECONOMY_KEY = "catball_economy_v1";
@@ -38,6 +39,9 @@
   let hydrationPromise = null;
   let nickname = "";
   let authMode = "code";
+  let panelOpenedAt = 0;
+  let overlayPointerDown = false;
+  let pendingSessionReload = false;
   let resetOrigin = "login";
   let resetCountdown = 0;
   let resetCountdownTimer = null;
@@ -65,6 +69,7 @@
   let noticePreviousOverflow = "";
   let noticePollTimer = null;
   let noticeRefreshTimer = null;
+  let insiderStatusData = null;
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch { return null; }
@@ -165,14 +170,18 @@
     try {
       const value = JSON.parse(storageGet(SESSION_KEY) || "null");
       if (value && typeof value.token === "string" && typeof value.email === "string") {
-        return { token: value.token, email: value.email };
+        return { token: value.token, email: value.email, insider: Boolean(value.insider) };
       }
     } catch { /* 无效会话按未登录处理 */ }
     return null;
   }
 
   function saveSession() {
-    if (session) storageSet(SESSION_KEY, JSON.stringify({ token: session.token, email: session.email }));
+    if (session) storageSet(SESSION_KEY, JSON.stringify({
+      token: session.token,
+      email: session.email,
+      insider: Boolean(session.insider)
+    }));
     else storageRemove(SESSION_KEY);
   }
 
@@ -236,7 +245,11 @@
   }
 
   function getUser() {
-    return session ? { email: session.email, nickname: nickname || "" } : null;
+    return session ? {
+      email: session.email,
+      nickname: nickname || "",
+      insider: Boolean(session.insider)
+    } : null;
   }
 
   function getSnapshot() {
@@ -345,6 +358,22 @@
             </div>
             <button class="cb-account-secondary cb-account-wide-action cb-account-open-set-password" type="button">设置 / 修改密码</button>
             <button class="cb-account-secondary cb-account-wide-action cb-account-open-transfer" type="button">账号财产转移</button>
+            <section class="cb-insider-card">
+              <div class="cb-insider-head">
+                <div>
+                  <strong class="cb-insider-title">Insider 预览空间</strong>
+                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览；站长账号始终可以进入。</p>
+                </div>
+                <span class="cb-insider-badge" hidden>INSIDER</span>
+              </div>
+              <p class="cb-insider-status">正在读取资格…</p>
+              <textarea class="cb-insider-input" rows="2" maxlength="500" placeholder="申请理由（可选，最多 500 字）"></textarea>
+              <div class="cb-insider-actions">
+                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格</button>
+                <button class="cb-account-secondary cb-insider-preview" type="button" hidden>进入 Insider 预览空间</button>
+              </div>
+              <p class="cb-account-message cb-insider-message" role="status"></p>
+            </section>
             <p class="cb-account-message cb-account-profile-message" role="status"></p>
           </div>
           <form class="cb-account-reset" novalidate hidden>
@@ -515,6 +544,12 @@
       refresh: root.querySelector(".cb-account-refresh"),
       logout: root.querySelector(".cb-account-logout"),
       openSetPassword: root.querySelector(".cb-account-open-set-password"),
+      insiderBadge: root.querySelector(".cb-insider-badge"),
+      insiderStatus: root.querySelector(".cb-insider-status"),
+      insiderInput: root.querySelector(".cb-insider-input"),
+      insiderApply: root.querySelector(".cb-insider-apply"),
+      insiderPreview: root.querySelector(".cb-insider-preview"),
+      insiderMessage: root.querySelector(".cb-insider-message"),
       profileMessage: root.querySelector(".cb-account-profile-message"),
       reset: root.querySelector(".cb-account-reset"),
       resetEmail: root.querySelector("input[name=resetEmail]"),
@@ -587,11 +622,17 @@
       }
     });
     ui.close.addEventListener("click", closeModal);
+    ui.overlay.addEventListener("pointerdown", event => {
+      overlayPointerDown = event.target === ui.overlay;
+    });
     ui.overlay.addEventListener("click", event => {
-      if (event.target === ui.overlay) closeModal();
+      if (event.target !== ui.overlay || !overlayPointerDown) return;
+      overlayPointerDown = false;
+      if (Date.now() - panelOpenedAt < 700) return;
+      closeModal();
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !ui.overlay.hidden) closeModal();
+      if (event.key === "Escape" && !ui.overlay.hidden && !noticeActive) closeModal();
     });
     ui.code.addEventListener("input", () => {
       ui.code.value = ui.code.value.replace(/\D/g, "").slice(0, 6);
@@ -599,7 +640,13 @@
     ui.resetCode.addEventListener("input", () => {
       ui.resetCode.value = ui.resetCode.value.replace(/\D/g, "").slice(0, 6);
     });
-    ui.tabs.forEach(tab => tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode)));
+    ui.email.addEventListener("input", () => { if (!ui.login.hidden) rememberAccountUi("login"); });
+    ui.passwordEmail.addEventListener("input", () => { if (!ui.login.hidden) rememberAccountUi("login"); });
+    ui.resetEmail.addEventListener("input", () => { if (!ui.reset.hidden) rememberAccountUi("reset"); });
+    ui.tabs.forEach(tab => tab.addEventListener("click", () => {
+      setAuthMode(tab.dataset.authMode);
+      if (!ui.login.hidden) rememberAccountUi("login");
+    }));
     ui.send.addEventListener("click", sendCode);
     ui.login.addEventListener("submit", verifyLogin);
     ui.forgot.addEventListener("click", () => openResetPanel("login"));
@@ -612,6 +659,8 @@
     });
     ui.nicknameForm.addEventListener("submit", saveNickname);
     ui.openSetPassword.addEventListener("click", () => openPanel("set-password"));
+    ui.insiderApply.addEventListener("click", applyInsider);
+    ui.insiderPreview.addEventListener("click", openPreview);
     ui.setPassword.addEventListener("submit", setAccountPassword);
     ui.setToReset.addEventListener("click", () => openResetPanel("set"));
     ui.setBack.addEventListener("click", () => openPanel("profile"));
@@ -674,7 +723,13 @@
       }
     });
     window.addEventListener("storage", event => {
-      if (event.key === SESSION_KEY && event.newValue !== event.oldValue) window.location.reload();
+      if (event.key !== SESSION_KEY || event.newValue === event.oldValue) return;
+      if (!ui.overlay.hidden) {
+        pendingSessionReload = true;
+        notify("账号状态已在其他页面更新，关闭当前窗口后会自动刷新。");
+        return;
+      }
+      window.location.reload();
     });
   }
 
@@ -703,6 +758,82 @@
     openPanel("reset");
   }
 
+  function clearAccountUiState() {
+    try { sessionStorage.removeItem(ACCOUNT_UI_KEY); } catch { /* 忽略存储不可用 */ }
+  }
+
+  function rememberAccountUi(panel) {
+    if (!ui || !ui.overlay || ui.overlay.hidden) return;
+    if (!["login", "reset", "profile", "set-password"].includes(panel)) {
+      clearAccountUiState();
+      return;
+    }
+    try {
+      const field = panel === "reset" ? ui.resetEmail : (authMode === "password" ? ui.passwordEmail : ui.email);
+      const email = String(field && field.value || "").trim() || (session ? session.email : "");
+      sessionStorage.setItem(ACCOUNT_UI_KEY, JSON.stringify({
+        panel: panel,
+        origin: resetOrigin,
+        mode: authMode,
+        email: email,
+        at: Date.now()
+      }));
+    } catch { /* 忽略存储不可用 */ }
+  }
+
+  function readAccountUiState() {
+    try {
+      const value = JSON.parse(sessionStorage.getItem(ACCOUNT_UI_KEY) || "null");
+      if (!value || !["login", "reset", "profile", "set-password"].includes(value.panel)) return null;
+      if (!Number.isFinite(value.at) || Date.now() - value.at > 6 * 60 * 60 * 1000) {
+        clearAccountUiState();
+        return null;
+      }
+      return value;
+    } catch { return null; }
+  }
+
+  function shouldRestoreAccountUi() {
+    try {
+      const navigation = performance.getEntriesByType("navigation")[0];
+      if (navigation && navigation.type) return navigation.type === "reload";
+      return performance.navigation && performance.navigation.type === 1;
+    } catch { return false; }
+  }
+
+  function restoreAccountUiState() {
+    const saved = readAccountUiState();
+    if (!saved) return;
+    if (!shouldRestoreAccountUi()) {
+      clearAccountUiState();
+      return;
+    }
+    ready.then(() => {
+      if (!ui.overlay.hidden) return;
+      authMode = saved.mode === "password" ? "password" : "code";
+      if (saved.email) {
+        ui.email.value = saved.email;
+        ui.passwordEmail.value = saved.email;
+        ui.resetEmail.value = saved.email;
+      }
+      if (saved.panel === "reset") {
+        const origin = session && (saved.origin === "profile" || saved.origin === "set") ? saved.origin : "login";
+        openResetPanel(origin);
+      } else if ((saved.panel === "profile" || saved.panel === "set-password") && session) {
+        openPanel(saved.panel);
+        if (saved.panel === "profile") loadNickname();
+      } else {
+        openPanel("login", "登录已过期，请重新登录。");
+      }
+    });
+  }
+
+  function reloadAfterClosingIfNeeded() {
+    if (!pendingSessionReload) return;
+    pendingSessionReload = false;
+    window.location.reload();
+  }
+
   function openPanel(panel, reason) {
     ui.login.hidden = panel !== "login";
     ui.profile.hidden = panel !== "profile";
@@ -725,19 +856,25 @@
     ui.resetMessage.textContent = "";
     ui.setMessage.textContent = "";
     ui.transferMessage.textContent = "";
+    ui.insiderMessage.textContent = "";
     ui.overlay.hidden = false;
+    panelOpenedAt = Date.now();
     updateUi();
     setAuthMode(authMode);
+    rememberAccountUi(panel);
     if (panel === "login") setTimeout(() => (authMode === "password" ? ui.passwordEmail : ui.email).focus(), 0);
     if (panel === "reset") setTimeout(() => ui.resetEmail.focus(), 0);
     if (panel === "set-password") setTimeout(() => ui.setPasswordInput.focus(), 0);
     if (panel === "transfer") setTimeout(() => ui.transferOldEmail.focus(), 0);
+    if (panel === "profile" && session) loadInsiderStatus();
   }
 
   function closeModal() {
     if (importResolver) finishImport("cancel");
     ui.overlay.hidden = true;
+    clearAccountUiState();
     finishLogin(false);
+    reloadAfterClosingIfNeeded();
   }
 
   function finishLogin(result) {
@@ -1333,7 +1470,7 @@
       return false;
     }
     captureGuestState();
-    session = { token: data.token, email: data.email || email };
+    session = { token: data.token, email: data.email || email, insider: Boolean(data.insider) };
     nickname = "";
     transferInitialized = false;
     transferToken = "";
@@ -1357,6 +1494,7 @@
     await loadNickname();
     ui.loginPassword.value = "";
     ui.overlay.hidden = true;
+    clearAccountUiState();
     notify("登录成功，猫球数据已同步");
     await flushPendingGifts();
     finishLogin(true);
@@ -1495,6 +1633,149 @@
     }
   }
 
+  function setInsiderMessage(message, error = false) {
+    if (!ui.insiderMessage) return;
+    ui.insiderMessage.textContent = message || "";
+    ui.insiderMessage.classList.toggle("error", Boolean(error));
+  }
+
+  function formatInsiderTime(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("zh-CN", { hour12: false });
+  }
+
+  function renderInsider(data) {
+    if (!ui.insiderStatus) return;
+    const isAdmin = Boolean(data.isAdmin);
+    const isInsider = Boolean(data.insider);
+    const application = data.application || null;
+    const pending = application && application.status === "pending";
+    const rejected = application && application.status === "rejected";
+    const canApply = Boolean(data.canApply) && !data.setupRequired;
+    const previewAllowed = Boolean(data.previewEnabled);
+
+    ui.insiderBadge.hidden = !isInsider;
+    ui.insiderBadge.textContent = isAdmin ? "站长" : "INSIDER";
+    ui.insiderInput.hidden = !canApply;
+    ui.insiderApply.hidden = !canApply;
+    ui.insiderApply.disabled = false;
+    ui.insiderPreview.hidden = !isInsider;
+    ui.insiderPreview.disabled = !previewAllowed;
+    ui.insiderPreview.textContent = previewAllowed
+      ? "进入 Insider 预览空间"
+      : "Insider 预览空间暂未开放";
+
+    if (data.setupRequired) {
+      ui.insiderStatus.textContent = "Insider 系统尚未初始化，请联系站长执行最新数据库迁移。";
+      ui.insiderApply.hidden = true;
+      ui.insiderInput.hidden = true;
+      ui.insiderPreview.hidden = true;
+      return;
+    }
+    if (isAdmin) {
+      ui.insiderStatus.textContent = "站长账号 · 可直接访问预览空间，不需要申请。";
+      return;
+    }
+    if (isInsider) {
+      ui.insiderStatus.textContent = "你已拥有 Insider 资格，可以进入预览空间。";
+      if (!previewAllowed) ui.insiderStatus.textContent += " 目前预览空间由站长暂时关闭。";
+      return;
+    }
+    if (pending) {
+      const created = formatInsiderTime(application.createdAt);
+      ui.insiderStatus.textContent = `申请审核中${created ? " · 提交于 " + created : ""}，请耐心等待站长处理。`;
+      return;
+    }
+    if (rejected) {
+      const reviewed = formatInsiderTime(application.reviewedAt);
+      const note = application.reviewNote ? ` · 理由：${application.reviewNote}` : "";
+      ui.insiderStatus.textContent = `上次申请未通过${reviewed ? " · " + reviewed : ""}${note}。可以修改理由后重新申请。`;
+      return;
+    }
+    ui.insiderStatus.textContent = previewAllowed
+      ? "还没有 Insider 资格，可以提交申请，通过后即可访问预览空间。"
+      : "还没有 Insider 资格；预览空间目前也未对外开放。";
+  }
+
+  async function loadInsiderStatus() {
+    if (!session) return false;
+    if (ui.insiderStatus) ui.insiderStatus.textContent = "正在读取资格…";
+    setInsiderMessage("");
+    try {
+      const data = await request("insider-status", { token: session.token });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return false;
+      }
+      if (!data.ok) {
+        setInsiderMessage(data.msg || "Insider 状态读取失败", true);
+        return false;
+      }
+      insiderStatusData = data;
+      if (Boolean(session.insider) !== Boolean(data.insider)) {
+        session.insider = Boolean(data.insider);
+        saveSession();
+        updateUi();
+      }
+      renderInsider(data);
+      return true;
+    } catch (error) {
+      console.error("Insider 状态读取失败", error);
+      setInsiderMessage(networkMessage(error), true);
+      if (ui.insiderStatus) ui.insiderStatus.textContent = "Insider 状态暂时无法读取。";
+      return false;
+    }
+  }
+
+  async function applyInsider() {
+    if (!session) {
+      await openProfile();
+      return;
+    }
+    if (!ui.insiderApply) return;
+    ui.insiderApply.disabled = true;
+    setInsiderMessage("正在提交申请…");
+    try {
+      const message = ui.insiderInput.value.trim();
+      const data = await request("insider-apply", { token: session.token, message });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return;
+      }
+      if (!data.ok) {
+        setInsiderMessage(data.msg || "申请提交失败", true);
+        return;
+      }
+      ui.insiderInput.value = "";
+      await loadInsiderStatus();
+      setInsiderMessage(data.msg || "申请已提交，等待站长审核。");
+      notify("Insider 申请已提交");
+      emit("insider-application");
+    } catch (error) {
+      setInsiderMessage(networkMessage(error), true);
+    } finally {
+      if (ui.insiderApply) ui.insiderApply.disabled = false;
+    }
+  }
+
+  function openPreview() {
+    window.open("/preview/", "_blank", "noopener,noreferrer");
+  }
+
+  async function openProfile() {
+    const ok = await ensureLogin("登录后可以申请 Insider 资格并进入预览空间。");
+    if (!ok) return false;
+    openPanel("profile");
+    await loadNickname();
+    return true;
+  }
+
+  function isInsider() {
+    return Boolean(session && session.insider);
+  }
+
   async function saveNickname(event) {
     event.preventDefault();
     if (!session) return;
@@ -1572,6 +1853,7 @@
     const choice = await askImport(localState);
     if (choice === "cancel") {
       ui.overlay.hidden = true;
+      clearAccountUiState();
       return false;
     }
     const initialState = choice === "import" ? localState : normalizeState(null);
@@ -1603,6 +1885,8 @@
     restoreGuestState();
     setSyncStatus("登录已过期");
     updateUi();
+    if (!ui.overlay.hidden && !ui.profile.hidden) openPanel("login", "登录已过期，请重新登录。");
+    else if (!ui.overlay.hidden && !ui.setPassword.hidden) openPanel("login", "登录已过期，请重新登录。");
     emit("expired");
     notify("登录已过期，请重新登录");
   }
@@ -1732,6 +2016,7 @@
     setSyncStatus("未登录");
     updateUi();
     ui.overlay.hidden = true;
+    clearAccountUiState();
     emit("logout");
     notify("已退出登录，已恢复本机游客数据");
     return true;
@@ -1929,6 +2214,7 @@
         return;
       }
       session.email = checked.email || session.email;
+      session.insider = Boolean(checked.insider);
       saveSession();
       setSyncStatus("正在读取云存档…");
       updateUi();
@@ -2162,13 +2448,19 @@
     redeem,
     getPendingGiftCount,
     openTransfer: openTransferPanel,
-    hasSession: () => Boolean(session && session.token)
+    openProfile,
+    openPreview,
+    isInsider,
+    refreshInsider: loadInsiderStatus,
+    hasSession: () => Boolean(session && session.token),
+    getToken: () => (session ? session.token : "")
   };
 
   function start() {
     buildUi();
     initialize();
     startNoticeCenter();
+    restoreAccountUiState();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>帖子详情</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account.css">
+    <script src="js/account.js"></script>
+    <style>
+        .comment-area { max-width: 880px; margin: 32px auto 60px; padding: 0 18px; }
+        .comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .comment-head h2 { margin: 0; font-size: 18px; }
+        .comment-tabs { display: flex; gap: 8px; margin-left: auto; }
+        .comment-tab {
+            padding: 7px 14px; border-radius: 999px; border: 1px solid #cbd5e1;
+            background: #fff; color: #334155; font-size: 13px; font-weight: 700;
+            cursor: pointer; font-family: inherit; transition: .15s;
+        }
+        .comment-tab:hover { border-color: #5b8cff; color: #5b8cff; }
+        .comment-tab.active { background: #5b8cff; border-color: #5b8cff; color: #fff; }
+        .comment-panel { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; background: #fff; }
+        .comment-panel[hidden] { display: none; }
+        .cb-comment-status { font-size: 13px; color: #64748b; margin-bottom: 10px; }
+        .cb-comment-status.error { color: #b91c1c; }
+        .cb-comment-login { margin-bottom: 12px; }
+        .cb-comment-btn {
+            padding: 8px 14px; border: 0; border-radius: 9px; background: #5b8cff;
+            color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;
+        }
+        .cb-comment-btn.ghost { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+        .cb-comment-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .cb-comment-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+        .cb-comment-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
+        .cb-comment-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+        .cb-comment-author { font-weight: 700; color: #334155; }
+        .cb-comment-body { font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; color: #1e293b; }
+        .cb-comment-empty { text-align: center; font-size: 13px; color: #94a3b8; padding: 14px 0; }
+        .cb-comment-form textarea {
+            width: 100%; min-height: 92px; resize: vertical; padding: 10px 12px;
+            border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit;
+            font-size: 14px; line-height: 1.6; box-sizing: border-box;
+        }
+        .cb-comment-form textarea:focus { outline: none; border-color: #5b8cff; box-shadow: 0 0 0 3px #5b8cff22; }
+        .cb-comment-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+        .cb-comment-count { font-size: 12px; color: #94a3b8; }
+        @media (max-width: 560px) {
+            .comment-tabs { margin-left: 0; width: 100%; }
+            .comment-tab { flex: 1; text-align: center; }
+        }
+    </style>
+<style>html.pg-pending{visibility:hidden}</style>
+<script>document.documentElement.classList.add("pg-pending");</script>
+<script src="js/preview-guard.js" data-preview-guard></script>
+</head>
+<body>
+    <header>
+        <h1>帖子详情</h1>
+        <nav>
+            <a href="index.html">← 返回首页</a>
+        </nav>
+    </header>
+
+    <main id="postDetail">加载中...</main>
+
+    <section id="commentSection" class="comment-area">
+        <div class="comment-head">
+            <h2>评论</h2>
+            <div class="comment-tabs" role="tablist" aria-label="评论渠道">
+                <button type="button" class="comment-tab active" data-channel="giscus" role="tab" aria-selected="true">Giscus 评论</button>
+                <button type="button" class="comment-tab" data-channel="catball" role="tab" aria-selected="false">猫球账户评论</button>
+            </div>
+        </div>
+
+        <div class="comment-panel" id="giscusPanel"></div>
+
+        <div class="comment-panel" id="catballPanel" hidden>
+            <p class="cb-comment-status" id="cbCommentStatus">登录猫球账户后即可发表评论，评论会保存到猫球小站的数据库。</p>
+            <div class="cb-comment-login" id="cbCommentLoginBox">
+                <button type="button" class="cb-comment-btn" id="cbCommentLogin">登录猫球账户</button>
+            </div>
+            <div class="cb-comment-list" id="cbCommentList"></div>
+            <form class="cb-comment-form" id="cbCommentForm">
+                <textarea id="cbCommentInput" maxlength="1000" placeholder="说点什么吧…（最多 1000 字）" disabled></textarea>
+                <div class="cb-comment-actions">
+                    <span class="cb-comment-count" id="cbCommentCount">0 / 1000</span>
+                    <button type="submit" class="cb-comment-btn" id="cbCommentSubmit" disabled>发表评论</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <script src="js/main.js"></script>
+    <script>
+        // 获取URL中的帖子ID
+        function getPostId() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        const postId = getPostId();
+
+        async function fetchPostsWithRetry() {
+            let lastError;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 20000);
+                try {
+                    const response = await fetch('posts.json', {
+                        cache: 'no-cache',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) {
+                        throw new Error(`posts.json 请求失败：HTTP ${response.status}`);
+                    }
+                    const text = await response.text();
+                    const data = JSON.parse(text);
+                    if (!data || !Array.isArray(data.posts)) {
+                        throw new Error('posts.json 格式无效：缺少 posts 数组');
+                    }
+                    return data;
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < 2) {
+                        await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+                    }
+                } finally {
+                    clearTimeout(timeout);
+                }
+            }
+            throw lastError;
+        }
+
+        function loadMarkedWithRetry() {
+            if (window.marked && typeof window.marked.parse === 'function') {
+                return Promise.resolve(true);
+            }
+            const sources = [
+                'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
+                'https://unpkg.com/marked/marked.min.js'
+            ];
+            return sources.reduce(function(previous, source) {
+                return previous.then(function(loaded) {
+                    if (loaded) return true;
+                    return new Promise(function(resolve) {
+                        const script = document.createElement('script');
+                        const timeout = setTimeout(function() {
+                            script.remove();
+                            resolve(false);
+                        }, 5000);
+                        script.src = source;
+                        script.onload = function() {
+                            clearTimeout(timeout);
+                            resolve(Boolean(window.marked && typeof window.marked.parse === 'function'));
+                        };
+                        script.onerror = function() {
+                            clearTimeout(timeout);
+                            resolve(false);
+                        };
+                        document.head.appendChild(script);
+                    });
+                });
+            }, Promise.resolve(false));
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/[&<>"']/g, function(character) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[character];
+            });
+        }
+
+        Promise.all([fetchPostsWithRetry(), loadMarkedWithRetry()])
+            .then(([data, markdownReady]) => {
+                const post = data.posts.find(p => p.id === postId);
+                const container = document.getElementById('postDetail');
+                
+                if (!post) {
+                    container.innerHTML = '<p class="error">帖子不存在</p>';
+                    return;
+                }
+
+                // Markdown 渲染为 HTML
+                let contentHtml;
+                let markdownWarning = '';
+                try {
+                    if (!markdownReady || !window.marked || typeof window.marked.parse !== 'function') {
+                        throw new Error('Markdown 渲染器不可用');
+                    }
+                    contentHtml = window.marked.parse(String(post.content || ''));
+                } catch (err) {
+                    console.error('Markdown 渲染失败，改用纯文本显示：', err);
+                    contentHtml = `<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(String(post.content || ''))}</pre>`;
+                    markdownWarning = '<p class="error" role="alert">Markdown渲染组件暂不可用，以下以纯文本显示稿件。</p>';
+                }
+                
+                container.innerHTML = `
+                    <article class="post-full">
+                        <h1 class="post-title">${post.title}</h1>
+                        <div class="post-meta">${post.date} · 作者：${post.author}</div>
+                        ${markdownWarning}
+                        <div class="post-content">${contentHtml}</div>
+                    </article>
+                `;
+
+                // 动态修改页面标题，确保每篇帖子对应独立评论区
+                document.title = post.title + " - 我的发帖站";
+
+                // 初始化评论区（默认恢复上次选择的渠道）
+                initComments(String(post.id || postId || ''));
+            })
+            .catch(err => {
+                document.getElementById('postDetail').innerHTML = '<p class="error">稿件加载失败，请检查网络后刷新。</p>';
+                console.error(err);
+            });
+
+        /* =========================================================
+           评论区：双渠道（Giscus / 猫球账户）
+           ========================================================= */
+        const COMMENT_CHANNEL_KEY = 'catball_post_comment_channel_v1';
+        const CATBALL_COMMENT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/post-comments';
+        let commentPostId = '';
+        let giscusLoaded = false;
+        let catballCommentsLoaded = false;
+        let commentChannel = 'giscus';
+
+        function initComments(postId) {
+            commentPostId = postId || '';
+            document.querySelectorAll('.comment-tab').forEach(function (tab) {
+                tab.addEventListener('click', function () { switchChannel(tab.dataset.channel); });
+            });
+            let saved = 'giscus';
+            try { saved = localStorage.getItem(COMMENT_CHANNEL_KEY) || 'giscus'; } catch (e) { saved = 'giscus'; }
+            switchChannel(saved === 'catball' ? 'catball' : 'giscus');
+
+            document.getElementById('cbCommentLogin').addEventListener('click', loginForComments);
+            document.getElementById('cbCommentForm').addEventListener('submit', submitCatballComment);
+            document.getElementById('cbCommentInput').addEventListener('input', function () {
+                document.getElementById('cbCommentCount').textContent = this.value.length + ' / 1000';
+            });
+            refreshCommentLoginState();
+            if (window.CatballAccount && window.CatballAccount.ready && typeof window.CatballAccount.ready.then === 'function') {
+                window.CatballAccount.ready.then(refreshCommentLoginState);
+            }
+            window.addEventListener('catball:account-state', refreshCommentLoginState);
+        }
+
+        function switchChannel(channel) {
+            commentChannel = channel === 'catball' ? 'catball' : 'giscus';
+            document.querySelectorAll('.comment-tab').forEach(function (tab) {
+                const active = tab.dataset.channel === commentChannel;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            document.getElementById('giscusPanel').hidden = commentChannel !== 'giscus';
+            document.getElementById('catballPanel').hidden = commentChannel !== 'catball';
+            try { localStorage.setItem(COMMENT_CHANNEL_KEY, commentChannel); } catch (e) { /* 忽略 */ }
+
+            if (commentChannel === 'giscus') loadGiscus();
+            else loadCatballComments();
+        }
+
+        // ---- Giscus 渠道（沿用原来的 GitHub Discussions 配置）----
+        function loadGiscus() {
+            if (giscusLoaded) return;
+            giscusLoaded = true;
+            const script = document.createElement('script');
+            script.src = 'https://giscus.app/client.js';
+            script.setAttribute('data-repo', 'SYC111SYC/SYC111SYC.github.io');
+            script.setAttribute('data-repo-id', 'R_kgDOVDpBrA');
+            script.setAttribute('data-category', 'Announcements');
+            script.setAttribute('data-category-id', 'DIC_kwDOVDpBrM4DIUKB');
+            script.setAttribute('data-mapping', 'title');
+            script.setAttribute('data-strict', '0');
+            script.setAttribute('data-reactions-enabled', '1');
+            script.setAttribute('data-emit-metadata', '0');
+            script.setAttribute('data-input-position', 'bottom');
+            script.setAttribute('data-theme', 'noborder_light');
+            script.setAttribute('data-lang', 'zh-CN');
+            script.setAttribute('crossorigin', 'anonymous');
+            script.async = true;
+            document.getElementById('giscusPanel').appendChild(script);
+        }
+
+        // ---- 猫球账户渠道 ----
+        function getCatballToken() {
+            const acc = window.CatballAccount;
+            if (acc) {
+                if (typeof acc.getToken === 'function') {
+                    try {
+                        const token = acc.getToken();
+                        if (typeof token === 'string' && token) return token;
+                    } catch (e) { /* 忽略 */ }
+                }
+                if (typeof acc.token === 'string' && acc.token) return acc.token;
+                const session = acc.session;
+                if (session && typeof session === 'object') {
+                    if (typeof session.token === 'string') return session.token;
+                    if (typeof session.access_token === 'string') return session.access_token;
+                }
+            }
+            try {
+                for (let i = 0; i < localStorage.length; i += 1) {
+                    const key = localStorage.key(i);
+                    if (!key || !/token|session|account/i.test(key)) continue;
+                    const raw = localStorage.getItem(key);
+                    if (!raw) continue;
+                    if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw.trim())) return raw.trim();
+                    try {
+                        const obj = JSON.parse(raw);
+                        const token = obj && (obj.token || obj.access_token || (obj.session && (obj.session.token || obj.session.access_token)));
+                        if (typeof token === 'string' && token) return token;
+                    } catch (e) { /* 忽略 */ }
+                }
+            } catch (e) { /* 忽略 */ }
+            return '';
+        }
+
+        function commentStatus(text, isError) {
+            const el = document.getElementById('cbCommentStatus');
+            el.textContent = text;
+            el.classList.toggle('error', Boolean(isError));
+        }
+
+        function refreshCommentLoginState() {
+            const token = getCatballToken();
+            const loginBox = document.getElementById('cbCommentLoginBox');
+            const input = document.getElementById('cbCommentInput');
+            const submit = document.getElementById('cbCommentSubmit');
+            const logged = Boolean(token);
+            if (loginBox) loginBox.hidden = logged;
+            if (input) {
+                input.disabled = !logged;
+                input.placeholder = logged ? '说点什么吧…（最多 1000 字）' : '登录后可发表评论';
+            }
+            if (submit) submit.disabled = !logged;
+            if (!logged) commentStatus('登录猫球账户后即可发表评论，评论会保存到猫球小站的数据库。');
+        }
+
+        async function loginForComments() {
+            const acc = window.CatballAccount;
+            if (!acc || typeof acc.ensureLogin !== 'function') {
+                commentStatus('账号组件未加载，请刷新页面试试。', true);
+                return;
+            }
+            commentStatus('正在打开登录…');
+            try {
+                const ok = await acc.ensureLogin('登录后才能评论喵~');
+                refreshCommentLoginState();
+                if (ok) {
+                    commentStatus('已登录，可以发表评论了。');
+                    loadCatballComments();
+                } else {
+                    commentStatus('还没有登录成功，登录完成后再来吧。', true);
+                }
+            } catch (e) {
+                console.error(e);
+                commentStatus('登录失败，请稍后再试。', true);
+            }
+        }
+
+        async function callCommentApi(payload) {
+            const response = await fetch(CATBALL_COMMENT_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            let data = null;
+            try { data = await response.json(); } catch (e) { data = null; }
+            if (response.status === 404) throw new Error('未部署 post-comments 云函数');
+            if (!response.ok || !data || data.ok !== true) {
+                throw new Error((data && data.msg) || ('HTTP ' + response.status));
+            }
+            return data;
+        }
+
+        async function loadCatballComments() {
+            const list = document.getElementById('cbCommentList');
+            if (!commentPostId) { list.innerHTML = '<p class="cb-comment-empty">帖子 ID 缺失，无法加载评论。</p>'; return; }
+            catballCommentsLoaded = true;
+            list.innerHTML = '<p class="cb-comment-empty">评论加载中…</p>';
+            try {
+                const data = await callCommentApi({ action: 'list', postId: commentPostId });
+                renderCatballComments(data.comments || []);
+                if (getCatballToken()) commentStatus('已登录，可以发表评论了。');
+            } catch (error) {
+                console.error(error);
+                list.innerHTML = '<p class="cb-comment-empty">评论加载失败。</p>';
+                commentStatus(error.message === '未部署 post-comments 云函数'
+                    ? '猫球评论服务还没部署（post-comments 云函数），暂时用不了。'
+                    : '评论加载失败：' + error.message, true);
+            }
+        }
+
+        function renderCatballComments(comments) {
+            const list = document.getElementById('cbCommentList');
+            list.innerHTML = '';
+            if (!comments.length) {
+                list.innerHTML = '<p class="cb-comment-empty">还没有评论，来抢第一条吧。</p>';
+                return;
+            }
+            comments.forEach(function (item) {
+                const wrap = document.createElement('div');
+                wrap.className = 'cb-comment-item';
+                const meta = document.createElement('div');
+                meta.className = 'cb-comment-meta';
+                const author = document.createElement('span');
+                author.className = 'cb-comment-author';
+                author.textContent = item.name || '猫球用户';
+                const time = document.createElement('span');
+                time.textContent = formatCommentTime(item.created_at);
+                meta.appendChild(author);
+                meta.appendChild(time);
+                const body = document.createElement('div');
+                body.className = 'cb-comment-body';
+                body.textContent = item.content || '';
+                wrap.appendChild(meta);
+                wrap.appendChild(body);
+                list.appendChild(wrap);
+            });
+        }
+
+        function formatCommentTime(value) {
+            const date = new Date(value);
+            if (!value || Number.isNaN(date.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+                ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        async function submitCatballComment(event) {
+            event.preventDefault();
+            const input = document.getElementById('cbCommentInput');
+            const submit = document.getElementById('cbCommentSubmit');
+            const content = input.value.trim();
+            if (!content) { commentStatus('评论内容不能为空。', true); return; }
+            if (content.length > 1000) { commentStatus('评论最多 1000 字。', true); return; }
+            let token = getCatballToken();
+            if (!token && window.CatballAccount && typeof window.CatballAccount.ensureLogin === 'function') {
+                const ok = await window.CatballAccount.ensureLogin('登录后才能评论喵~');
+                if (ok) token = getCatballToken();
+            }
+            if (!token) { commentStatus('请先登录猫球账户。', true); return; }
+
+            submit.disabled = true;
+            submit.textContent = '发表中…';
+            try {
+                await callCommentApi({ action: 'add', token: token, postId: commentPostId, content: content });
+                input.value = '';
+                document.getElementById('cbCommentCount').textContent = '0 / 1000';
+                commentStatus('评论已发表。');
+                await loadCatballComments();
+            } catch (error) {
+                console.error(error);
+                commentStatus('发表失败：' + error.message, true);
+            } finally {
+                submit.textContent = '发表评论';
+                submit.disabled = !getCatballToken();
+            }
+        }
+
+    </script>
+</body>
+</html>
