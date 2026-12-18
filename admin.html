@@ -88,6 +88,32 @@ tbody tr:hover{background:#f8fbff}
 .login-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .small-link{font-size:12px;color:var(--muted);text-decoration:none}
 .small-link:hover{color:var(--blue)}
+.notice-card{grid-column:1/-1}
+.notice-grid{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:14px}
+.notice-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.notice-body{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;resize:vertical;background:#fff;line-height:1.6;min-height:156px}
+.notice-body:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.25)}
+.notice-select{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fff;outline:none;font-size:13px}
+.notice-select:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.25)}
+.notice-history{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+.notice-history-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.notice-history-head strong{font-size:14px;color:#334155}
+.notice-history-head .stat{font-size:12px}
+.notice-list{display:flex;flex-direction:column;gap:8px;max-height:270px;overflow:auto}
+.notice-item{border:1px solid #e8edf5;border-radius:11px;background:#fbfdff;padding:10px 12px}
+.notice-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.notice-scope{font-size:11px;font-weight:700;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:5px;padding:1px 6px}
+.notice-level{font-size:11px;border-radius:5px;padding:1px 6px;background:#f1f5f9;color:#475569}
+.notice-level.important{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.notice-level.warning{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+.notice-item-title{font-size:13px;font-weight:750;color:#0f172a;word-break:break-word}
+.notice-item-state{font-size:11px;color:#64748b;margin-left:auto}
+.notice-item-state.live{color:#15803d}
+.notice-item-body{font-size:12px;color:#64748b;line-height:1.55;margin-top:5px;white-space:pre-wrap;word-break:break-word;max-height:52px;overflow:hidden}
+.notice-item-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:#94a3b8}
+.notice-recall{margin-left:auto;border:1px solid #fecdd3;background:#fff;color:#be123c;border-radius:6px;padding:3px 8px;font-size:11px}
+.notice-recall:hover{background:#fff1f2}
+.notice-empty{font-size:12px;color:#94a3b8;padding:12px 2px}
 @media(max-width:600px){
   .brand{font-size:16px;white-space:nowrap}
   .badge{display:none}
@@ -97,8 +123,9 @@ tbody tr:hover{background:#f8fbff}
   .email{font-size:13px}
   .manage{padding:12px 12px 14px}
   .manage-grid{grid-template-columns:1fr}
+  .notice-split{grid-template-columns:1fr}
 }
-@media(max-width:980px){.main{grid-template-columns:1fr}.table-wrap{max-height:46vh}.container{padding:16px 12px 50px}.topbar-inner{padding:12px 14px}}
+@media(max-width:980px){.main{grid-template-columns:1fr}.notice-card{grid-column:auto}.notice-grid{grid-template-columns:1fr}.table-wrap{max-height:46vh}.container{padding:16px 12px 50px}.topbar-inner{padding:12px 14px}}
 </style>
 <link rel="stylesheet" href="css/account.css">
 <script src="js/account.js"></script>
@@ -118,7 +145,7 @@ tbody tr:hover{background:#f8fbff}
 
 <div id="gate" class="gate">
   <h1>需要站长账号</h1>
-  <p id="gateText">请先登录被列为站长的邮箱账号，验证通过后才能查看用户列表和发送邮件。</p>
+  <p id="gateText">请先登录被列为站长的邮箱账号，验证通过后才能管理用户、发送邮件和弹窗通知。</p>
   <button id="loginBtn" type="button">登录站长账号</button>
   <div class="err" id="gateErr"></div>
 </div>
@@ -206,11 +233,70 @@ tbody tr:hover{background:#f8fbff}
         <div class="status" id="sendStatus"></div>
       </div>
     </section>
+
+    <section class="card notice-card" id="noticeCard">
+      <div class="card-head">
+        <h2>弹窗通知</h2>
+        <span class="stat">全服通知会覆盖所有页面，包含未登录游客</span>
+      </div>
+      <div class="card-body">
+        <div class="notice-grid">
+          <div>
+            <div class="field">
+              <label for="noticeTitle">通知标题</label>
+              <input class="subject" id="noticeTitle" maxlength="80" placeholder="例如：今晚 23:00 维护公告">
+            </div>
+            <div class="notice-split">
+              <div class="field">
+                <label for="noticeLevel">通知级别</label>
+                <select class="notice-select" id="noticeLevel">
+                  <option value="info">普通公告</option>
+                  <option value="important">重要通知</option>
+                  <option value="warning">紧急通知</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="noticeExpires">显示时长</label>
+                <select class="notice-select" id="noticeExpires">
+                  <option value="1">1 天</option>
+                  <option value="3">3 天</option>
+                  <option value="7" selected>7 天</option>
+                  <option value="30">30 天</option>
+                  <option value="0">不自动过期</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="field">
+              <label for="noticeBody">通知正文（纯文本）</label>
+              <textarea class="notice-body" id="noticeBody" maxlength="2000" placeholder="例如：&#10;今晚 23:00 至 23:30 进行维护。&#10;维护期间积分同步和联机功能可能短暂不可用。"></textarea>
+              <div class="hint">支持换行。每个通知只弹一次；定向通知先在用户列表勾选账号，撤回后不再显示。</div>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="noticeSendSelected" type="button" disabled>发送给选中用户</button>
+          <button class="btn danger" id="noticeSendGlobal" type="button">发送全服弹窗（含游客）</button>
+        </div>
+        <div class="status" id="noticeStatus"></div>
+        <div class="notice-history">
+          <div class="notice-history-head">
+            <strong>最近通知</strong>
+            <span class="stat" id="noticeStat">加载中…</span>
+            <div class="spacer"></div>
+            <button class="mini-btn" id="noticeReload" type="button">刷新</button>
+          </div>
+          <div class="notice-list" id="noticeHistory"><span class="notice-empty">加载中…</span></div>
+        </div>
+      </div>
+    </section>
   </div>
 </main>
 
 <script>
 const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/admin-console";
+const NOTICE_API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
 const SESSION_KEY = "catball_account_session_v1";
 const PAGE_SIZE = 30;
 
@@ -220,6 +306,9 @@ let authorizedEmail = "";
 let loading = false;
 let sending = false;
 let managing = false;
+let notices = [];
+let noticeBusy = false;
+let noticeListing = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -243,6 +332,23 @@ async function api(type, payload = {}) {
     const error = new Error(data.msg || data.message || `请求失败（${res.status}）`);
     error.status = res.status;
     error.code = data.code;
+    throw error;
+  }
+  return data;
+}
+
+async function noticeApi(type, payload = {}) {
+  const res = await fetch(NOTICE_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type, token: token(), ...payload })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(data.msg || data.message || `请求失败（${res.status}）`);
+    error.status = res.status;
+    error.code = data.code;
+    error.setupRequired = Boolean(data.setupRequired);
     throw error;
   }
   return data;
@@ -376,6 +482,13 @@ function updateSelection() {
   $("fineBtn").disabled = selected.size === 0 || managing;
   $("banBtn").disabled = selected.size === 0 || managing;
   $("unbanBtn").disabled = selected.size === 0 || managing;
+  const sendNoticeButton = $("noticeSendSelected");
+  if (sendNoticeButton) {
+    sendNoticeButton.disabled = selected.size === 0 || noticeBusy;
+    sendNoticeButton.textContent = selected.size ? `发送给选中用户（${selected.size}）` : "发送给选中用户";
+  }
+  const globalButton = $("noticeSendGlobal");
+  if (globalButton) globalButton.disabled = noticeBusy;
 }
 
 async function loadUsers() {
@@ -414,18 +527,19 @@ async function init() {
   }
   showMain(user?.email || "站长");
   await loadUsers();
+  await loadNotices();
 }
 
 $("loginBtn").onclick = async () => {
   try {
-    await window.CatballAccount.ensureLogin("登录站长账号后即可管理用户与发送邮件。");
+    await window.CatballAccount.ensureLogin("登录站长账号后即可管理用户、发送邮件和弹窗通知。");
     await init();
   } catch (error) {
     $("gateErr").textContent = error?.message || "登录失败";
   }
 };
 
-$("reloadBtn").onclick = () => loadUsers();
+$("reloadBtn").onclick = () => { loadUsers(); loadNotices(); };
 $("search").oninput = renderTable;
 
 $("selectAll").onchange = (event) => {
@@ -520,6 +634,130 @@ $("fineBtn").onclick = () => runAccountAction("fine");
 $("banBtn").onclick = () => runAccountAction("ban");
 $("unbanBtn").onclick = () => runAccountAction("unban");
 
+function noticeStateLabel(item) {
+  if (item.active) return { text: "显示中", cls: "live" };
+  if (item.expired) return { text: "已过期", cls: "" };
+  return { text: "已撤回", cls: "" };
+}
+
+function renderNoticeHistory() {
+  const box = $("noticeHistory");
+  if (!notices.length) {
+    box.innerHTML = '<span class="notice-empty">还没有发送过弹窗通知</span>';
+    return;
+  }
+  box.innerHTML = notices.map(item => {
+    const state = noticeStateLabel(item);
+    const scope = item.scope === "global" ? "全服 · 含游客" : `指定 ${Number(item.targetCount || 0)} 人`;
+    const levelText = item.level === "warning" ? "紧急" : item.level === "important" ? "重要" : "公告";
+    return `<div class="notice-item">
+      <div class="notice-item-head">
+        <span class="notice-scope">${esc(scope)}</span>
+        <span class="notice-level ${esc(item.level)}">${levelText}</span>
+        <span class="notice-item-title">${esc(item.title)}</span>
+        <span class="notice-item-state ${state.cls}">${state.text}</span>
+      </div>
+      <div class="notice-item-body">${esc(item.body)}</div>
+      <div class="notice-item-foot">
+        <span>${esc(formatDate(item.createdAt))}${item.createdBy ? ` · ${esc(item.createdBy)}` : ""}${item.expiresAt ? ` · 到期 ${esc(formatDate(item.expiresAt))}` : ""}</span>
+        ${item.active ? `<button class="notice-recall" type="button" data-notice-recall="${esc(item.id)}">撤回</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function loadNotices() {
+  if (noticeListing) return;
+  noticeListing = true;
+  $("noticeStat").textContent = "加载中…";
+  try {
+    const data = await noticeApi("admin-notices-list");
+    notices = Array.isArray(data.notices) ? data.notices : [];
+    $("noticeStat").textContent = notices.length ? `最近 ${notices.length} 条` : "暂无记录";
+    renderNoticeHistory();
+  } catch (error) {
+    notices = [];
+    $("noticeStat").textContent = "读取失败";
+    $("noticeHistory").innerHTML = `<span class="notice-empty">${esc(error.setupRequired ? "通知表还没安装，请先执行 20261217_catball_notices.sql" : error.message)}</span>`;
+  } finally {
+    noticeListing = false;
+  }
+}
+
+async function sendNotice(scope) {
+  if (noticeBusy) return;
+  const title = $("noticeTitle").value.trim();
+  const body = $("noticeBody").value.trim();
+  const level = $("noticeLevel").value;
+  const expiresDays = Number($("noticeExpires").value);
+  if (!title) return alert("请填写通知标题");
+  if (!body) return alert("请填写通知正文");
+  if (title.length > 80) return alert("通知标题最多 80 个字");
+  if (body.length > 2000) return alert("通知正文最多 2000 个字");
+  const targets = scope === "user" ? Array.from(selected) : [];
+  if (scope === "user" && !targets.length) return alert("请先在用户列表勾选要通知的账号");
+
+  const confirmText = scope === "global"
+    ? `确定发送全服弹窗吗？\n所有打开猫球小站的账号和游客都会看到。\n标题：${title}`
+    : `确定给选中的 ${targets.length} 个账号发送弹窗吗？\n标题：${title}`;
+  if (!confirm(confirmText)) return;
+
+  noticeBusy = true;
+  updateSelection();
+  const status = $("noticeStatus");
+  status.className = "status";
+  status.textContent = "正在发送…";
+  try {
+    const data = await noticeApi("admin-notice-send", {
+      scope: scope === "global" ? "global" : "user",
+      emails: targets,
+      title,
+      body,
+      level,
+      expiresDays
+    });
+    status.className = "status ok";
+    status.textContent = scope === "global"
+      ? "全服弹窗已发送，所有页面会在下次检查时弹出（含游客）。"
+      : `已发送给 ${data.count || targets.length} 个账号。`;
+    $("noticeTitle").value = "";
+    $("noticeBody").value = "";
+    await loadNotices();
+  } catch (error) {
+    status.className = "status bad";
+    status.textContent = error.setupRequired
+      ? "通知表还没安装，请先执行 20261217_catball_notices.sql"
+      : `发送失败：${error.message}`;
+  } finally {
+    noticeBusy = false;
+    updateSelection();
+  }
+}
+
+async function recallNotice(id) {
+  if (noticeBusy || !id) return;
+  if (!confirm("撤回后所有端都不再弹出这条通知，确定撤回吗？")) return;
+  noticeBusy = true;
+  updateSelection();
+  const status = $("noticeStatus");
+  status.className = "status";
+  status.textContent = "正在撤回…";
+  try {
+    await noticeApi("admin-notice-recall", { id });
+    status.className = "status ok";
+    status.textContent = "通知已撤回。";
+    await loadNotices();
+  } catch (error) {
+    status.className = "status bad";
+    status.textContent = error.setupRequired
+      ? "通知表还没安装，请先执行 20261217_catball_notices.sql"
+      : `撤回失败：${error.message}`;
+  } finally {
+    noticeBusy = false;
+    updateSelection();
+  }
+}
+
 async function sendTo(emails, label) {
   if (sending) return;
   const subject = $("subject").value.trim();
@@ -563,6 +801,14 @@ async function sendTo(emails, label) {
     updateSelection();
   }
 }
+
+$("noticeSendSelected").onclick = () => sendNotice("user");
+$("noticeSendGlobal").onclick = () => sendNotice("global");
+$("noticeReload").onclick = () => loadNotices();
+$("noticeHistory").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-notice-recall]");
+  if (button) recallNotice(button.dataset.noticeRecall);
+});
 
 $("sendSelected").onclick = () => sendTo(Array.from(selected), "选中用户");
 $("sendAll").onclick = () => sendTo(users.map(user => user.email), "全部用户");
