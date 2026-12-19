@@ -817,7 +817,7 @@ async function reviewInsider(id, email, decision, note, button) {
   const actionText = decision === "approve" ? "通过" : "拒绝";
   const confirmText = decision === "approve"
     ? `确定通过 ${email} 的 Insider 申请吗？
-通过后会立即标记账号，申请记录会自动删除。`
+通过后会立即标记账号，并扣除申请人 150 积分；积分不足 150 时无法通过。`
     : `确定拒绝 ${email} 的 Insider 申请吗？
 拒绝理由会显示在对方个人中心。`;
   if (!confirm(confirmText)) return;
