@@ -809,7 +809,7 @@ function beijingParts(ms: number) {
 
 function previewActiveRound(now = Date.now()) {
   const testStartAt = Date.parse("2026-12-19T10:00:00+08:00");
-  const testDrawAt = Date.parse("2026-12-19T11:45:00+08:00");
+  const testDrawAt = Date.parse("2026-12-19T11:15:00+08:00");
   if (now < testDrawAt) {
     return {
       id: "test-2026-12-19",

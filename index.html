@@ -5252,7 +5252,7 @@
         const PREVIEW_LOTTERY_PENDING_PREFIX = 'catball_monthly_lottery_pending_v1_';
         const ACCOUNT_API_URL = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code';
         const LOTTERY_TEST_START = Date.parse('2026-12-19T10:00:00+08:00');
-        const LOTTERY_TEST_DRAW_AT = Date.parse('2026-12-19T11:45:00+08:00');
+        const LOTTERY_TEST_DRAW_AT = Date.parse('2026-12-19T11:15:00+08:00');
         const LOTTERY_TEST_VISIBLE_END = LOTTERY_TEST_DRAW_AT;
         const LOTTERY_TIERS = {
             special: { name: '特等奖', reward: 400, lampDays: 0, permanent: true },
@@ -5354,7 +5354,7 @@
         }
 
         function activeLotteryRound(now = Date.now()) {
-            // 12月19日11:45测试场开奖后立即切换到正式场。
+            // 12月19日11:15测试场开奖后立即切换到正式场。
             if (now < LOTTERY_TEST_VISIBLE_END) return lotteryTestRound();
             const p = beijingParts(now);
             return lotteryMonthlyRound(p.year, p.month);
@@ -5520,6 +5520,12 @@
             }
         }
 
+        function previewLotteryRoundMatchesServer(data) {
+            const serverNow = Number(data && data.serverNow);
+            const expected = activeLotteryRound(Number.isFinite(serverNow) && serverNow > 0 ? serverNow : Date.now());
+            return expected.kind !== 'test' || Boolean(data && data.round && data.round.id === expected.id);
+        }
+
         function applyPreviewLotteryAccountState(data) {
             const acc = window.CatballAccount;
             if (!data || !data.state || !acc || typeof acc.applyState !== 'function') return;
@@ -5540,6 +5546,11 @@
                 const data = await previewLotteryRequest('preview-lottery-state');
                 if (!data || data.ok !== true) {
                     if (showError) setLotteryMessage((data && data.msg) || '预览抽奖读取失败', 'error');
+                    return false;
+                }
+                if (!previewLotteryRoundMatchesServer(data)) {
+                    previewLotteryState = null;
+                    setLotteryMessage('测试场服务端配置尚未更新，暂不可投注；请先部署最新抽奖服务。', 'error');
                     return false;
                 }
                 previewLotteryState = data;
@@ -5667,7 +5678,7 @@
             lotteryTitle.textContent = round.title;
             if (round.kind === 'test') {
                 lotterySubtitle.textContent = `测试场：${beijingDateLabel(round.drawAt, true)} 截止开奖；随后开放12月正式场，12月31日19:00开奖。每次 ${LOTTERY_COST} 积分，可重复参与。`;
-                lotteryEntryLabel.textContent = now >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:45截止';
+                lotteryEntryLabel.textContent = now >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:15截止';
             } else {
                 lotterySubtitle.textContent = `${round.year}年${round.month}月场 · ${beijingDateLabel(round.startAt)} 开始，${beijingDateLabel(round.drawAt, true)} 开奖。每次 ${LOTTERY_COST} 积分，可重复参与。`;
                 lotteryEntryLabel.textContent = `${round.month}月大抽奖`;
@@ -5899,7 +5910,7 @@
             else {
                 const round = activeLotteryRound();
                 lotteryEntryLabel.textContent = round.kind === 'test'
-                    ? (Date.now() >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:45截止')
+                    ? (Date.now() >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:15截止')
                     : `${round.month}月大抽奖`;
             }
         });
