@@ -808,12 +808,27 @@ function beijingParts(ms: number) {
 }
 
 function previewActiveRound(now = Date.now()) {
+  const testStartAt = Date.parse("2026-12-19T10:00:00+08:00");
+  const testDrawAt = Date.parse("2026-12-19T11:45:00+08:00");
+  if (now < testDrawAt) {
+    return {
+      id: "test-2026-12-19",
+      kind: "test",
+      year: 2026,
+      month: 12,
+      label: "测试场",
+      title: "12月测试大抽奖",
+      startAt: testStartAt,
+      drawAt: testDrawAt,
+    };
+  }
+
   const p = beijingParts(now);
   const lastDay = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
   const monthText = pad2(p.month);
   const baseStart = Date.parse(`${p.year}-${monthText}-01T00:00:00+08:00`);
   const startAt = p.year === 2026 && p.month === 12
-    ? Math.max(baseStart, Date.parse("2026-12-08T00:00:00+08:00"))
+    ? Math.max(baseStart, testDrawAt)
     : baseStart;
   const drawAt = Date.parse(`${p.year}-${monthText}-${pad2(lastDay)}T19:00:00+08:00`);
   return {
@@ -862,6 +877,14 @@ async function ensurePreviewRound(db: ReturnType<typeof createClient>, round: Re
     winning: previewWinningNumber(),
   }, { onConflict: "scope,round_id", ignoreDuplicates: true });
   if (error) throw error;
+  const { error: scheduleError } = await db.from("catball_lottery_rounds")
+    .update({
+      start_at: new Date(round.startAt).toISOString(),
+      draw_at: new Date(round.drawAt).toISOString(),
+    })
+    .eq("scope", "preview")
+    .eq("round_id", round.id);
+  if (scheduleError) throw scheduleError;
   const { data, error: readError } = await db.from("catball_lottery_rounds")
     .select("winning")
     .eq("scope", "preview")
@@ -1027,7 +1050,7 @@ async function handlePreviewLotterySettle(req: Request, email: string, body: Rec
   const access = await canUsePreview(db, email);
   if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
   const roundId = typeof body.roundId === "string" ? body.roundId.trim() : "";
-  if (!/^monthly-\d{4}-(0[1-9]|1[0-2])$/.test(roundId)) {
+  if (!/^(?:monthly-\d{4}-(0[1-9]|1[0-2])|test-\d{4}-\d{2}-\d{2})$/.test(roundId)) {
     return respond(req, { ok: false, msg: "抽奖期次无效" }, 400);
   }
   const init = await db.rpc("catball_preview_init", { p_email: email }).single();
