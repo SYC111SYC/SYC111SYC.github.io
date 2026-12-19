@@ -306,8 +306,8 @@
               <button class="mode-button" type="button" data-mode="ai"><strong>🤖 人机对战</strong><span>WASD 移动 · 鼠标瞄准 · 空格使用/攻击</span></button>
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
-              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 普通赛 3 分钟 · 加时 2 分钟 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>20 张超标兵种 · 三档难度 · 普通赛 3 分钟 · 加时 2 分钟 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>20 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -706,6 +706,7 @@
       let cosmetic = "", catName = "猫球", points = 0, mode = "", state = null, lastFrame = 0;
       let arenaScale = 1, largeConfig = null, bigOnline = false, camera = { x: VIEW_W / 2, y: VIEW_H / 2 };
       let goeasy = null, connected = false, peerId = "", opponentId = "", opponentProfile = null, onlineAttemptId = 0;
+      let pvpQuotaSessionId = "", pvpQuotaHeartbeatTimer = null;
       let activeLobby = LOBBY, activeInbox = INBOX, onlineRoster = [];
       let peers = new Map(), queueTimer = null, snapshotTimer = 0, lastInputSend = 0, inputSeq = 0;
       // ===== 本机直连通道（同一浏览器多窗口时绕过 GoEasy，解决观战方丢帧/血条不动） =====
@@ -1368,6 +1369,7 @@
           stakes: gameMode === "online" ? (onlineGuest ? { p1: otherStake, p2: localStake } : { p1: localStake, p2: otherStake }) : { p1: 0, p2: 0 }
         };
         if (gameMode === "online") {
+          beginPvpQuotaSession();
           state.host = Boolean(remote && remote.host);
           state.localPlayerId = state.host ? "p1" : "p2";
           // 联机访客端不会跑本地模拟，必须在开局时把相机放到自己的角色上，
@@ -1459,6 +1461,7 @@
       function makeLargeOnlineGame(roster, host) {
         configureArena(8, true);
         mode = "online";
+        beginPvpQuotaSession();
         const players = roster.map((profile, index) => {
           const angle = Math.PI * 2 * index / roster.length;
           const player = makePlayer(
@@ -1738,6 +1741,7 @@
 
       function showResult(winner, message = "") {
         if (!state || !state.running) return;
+        if (mode === "online") endPvpQuotaSession();
         state.running = false;
         state.winner = winner ? winner.id : "";
         overlayState = "result";
@@ -3762,8 +3766,108 @@
       function randomId() {
         return `catball-pvp-${window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
       }
+
+      function pvpQuotaClock(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0));
+        return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+      }
+
+      async function ensurePvpQuotaForOnline() {
+        const account = window.CatballAccount;
+        if (!account || typeof account.ensureLogin !== "function" || typeof account.getPvpQuota !== "function") {
+          return { ok: false, msg: "账号模块未加载，暂时不能联机。请刷新页面后重试。" };
+        }
+        let loggedIn = false;
+        try {
+          loggedIn = await account.ensureLogin("联机对战需要登录猫球账号，并消耗每月 4 分 10 秒（250 秒）联机额度。");
+        } catch (error) {
+          console.error("联机登录检查失败：", error);
+          return { ok: false, msg: "登录状态读取失败，请稍后重试。" };
+        }
+        if (!loggedIn) return { ok: false, cancelled: true };
+        try {
+          const data = await account.getPvpQuota();
+          if (!data || data.code === "UNAUTHORIZED") {
+            return { ok: false, msg: "登录已过期，请重新登录后再联机。" };
+          }
+          if (!data.ok) {
+            return { ok: false, msg: data.msg || "联机额度读取失败，请稍后重试。" };
+          }
+          if (data.active) {
+            return { ok: false, msg: "该账号已有一局联机正在进行，请等本局结束后再开始。" };
+          }
+          if (Number(data.remainingSeconds) <= 0) {
+            return {
+              ok: false,
+              msg: `本月联机额度已用完（${pvpQuotaClock(data.usedSeconds)} / ${pvpQuotaClock(data.limitSeconds)}），下个月 1 日恢复。`
+            };
+          }
+          return { ok: true, quota: data };
+        } catch (error) {
+          console.error("联机额度检查失败：", error);
+          return { ok: false, msg: "联机额度读取失败，请检查网络后重试。" };
+        }
+      }
+
+      function startPvpQuotaHeartbeat() {
+        clearInterval(pvpQuotaHeartbeatTimer);
+        pvpQuotaHeartbeatTimer = null;
+        if (!pvpQuotaSessionId) return;
+        pvpQuotaHeartbeatTimer = setInterval(() => {
+          const account = window.CatballAccount;
+          const sessionId = pvpQuotaSessionId;
+          if (!sessionId || !account || typeof account.heartbeatPvpQuota !== "function") return;
+          account.heartbeatPvpQuota(sessionId).then(data => {
+            if (!data || !data.ok) console.warn("联机额度心跳失败：", data && data.msg || "unknown");
+          }).catch(error => console.warn("联机额度心跳失败：", error));
+        }, 10000);
+      }
+
+      async function beginPvpQuotaSession() {
+        if (pvpQuotaSessionId) return;
+        const account = window.CatballAccount;
+        if (!account || typeof account.startPvpQuota !== "function") return;
+        try {
+          const data = await account.startPvpQuota();
+          if (!data || !data.ok) {
+            // 已经开始的对局绝不因为额度中途打断；只在下一局入口拦截。
+            console.warn("联机额度开局记录失败（本局继续）：", data && (data.code || data.msg));
+            return;
+          }
+          pvpQuotaSessionId = data.sessionId || "";
+          startPvpQuotaHeartbeat();
+        } catch (error) {
+          console.warn("联机额度开局记录失败（本局继续）：", error);
+        }
+      }
+
+      function endPvpQuotaSession(useBeacon = false) {
+        clearInterval(pvpQuotaHeartbeatTimer);
+        pvpQuotaHeartbeatTimer = null;
+        const sessionId = pvpQuotaSessionId;
+        pvpQuotaSessionId = "";
+        if (!sessionId) return;
+        const account = window.CatballAccount;
+        if (!account) return;
+        if (useBeacon) {
+          if (typeof account.beaconPvpQuota === "function") account.beaconPvpQuota(sessionId);
+          return;
+        }
+        if (typeof account.endPvpQuota === "function") {
+          account.endPvpQuota(sessionId).catch(error => console.warn("联机额度结算失败：", error));
+        }
+      }
+
       async function startOnline() {
         const attemptId = ++onlineAttemptId;
+        const quotaGate = await ensurePvpQuotaForOnline();
+        if (onlineAttemptId !== attemptId) return;
+        if (!quotaGate.ok) {
+          refundStake();
+          if (!quotaGate.cancelled) showMenu("暂时不能联机", quotaGate.msg);
+          else showMenu();
+          return;
+        }
         mode = "online";
         peers.clear();
         activeLobby = bigOnline ? BIG_LOBBY : LOBBY;
@@ -4069,6 +4173,7 @@
             y: state.players.find(player => player.id === state.localPlayerId).y
           };
           mode = "online";
+          beginPvpQuotaSession();
           $("gameStatus").textContent = `大战场联机 · ${roster.length} 名玩家`;
           $("shopButton").disabled = true;
           $("overlay").hidden = true;
@@ -4220,6 +4325,7 @@
       }
       function closeOnline(notifyOpponent = true) {
         onlineAttemptId++;
+        endPvpQuotaSession();
         clearInterval(queueTimer);
         queueTimer = null;
         if (notifyOpponent && connected) {
@@ -4396,9 +4502,11 @@
       window.addEventListener("catball:economy-changed", readProfile);
       if (window.CatballAccount) window.CatballAccount.ready.then(refreshAccountProfile);
       window.addEventListener("beforeunload", () => {
+        endPvpQuotaSession(true);
         if (opponentId && connected) publishDirect(opponentId, { type: "quit" });
         if (goeasy) goeasy.disconnect({});
       });
+      window.addEventListener("pagehide", () => endPvpQuotaSession(true));
       readProfile();
       showMenu();
       requestAnimationFrame(frame);
@@ -4421,8 +4529,9 @@
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
     const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion", "programmermaster", "magecat", "whitebook", "englishfish"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
-    const MATCH_SECONDS = 180;      // 皇室战争 / 超标战争普通赛 3 分钟
-    const OVERTIME_SECONDS = 120;   // 平局加时 2 分钟
+    const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
+    const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
+    const OVERTIME_SECONDS = 120;   // 单机平局加时 2 分钟
     // 积分奖励规则
     const ROYALE_ECONOMY_KEY = "catball_economy_v1";
     const ROYALE_WIN_POINTS = 30;       // 皇室战争获胜基础奖励
@@ -4795,7 +4904,7 @@
         <header class="cb-head">
           <div>
             <h2 class="cb-title">皇室战争 · 卡牌对战</h2>
-            <p class="cb-sub">普通赛 3 分钟 · 摧毁皇家塔更多者获胜 · 平局加时 2 分钟</p>
+            <p class="cb-sub">AI 赛 3 分钟 · 加时 2 分钟；联机赛 1 分钟 · 无加时</p>
           </div>
           <div class="cb-head-actions">
             <button class="cb-btn" type="button" id="cbOnline">🌐 联机对战</button>
@@ -4805,7 +4914,7 @@
         </header>
         <div class="cb-clockbar" id="cbClockBar">
           <div class="cb-clock-main"><span class="cb-clock-label">剩余时间</span><strong id="cbClockText">03:00</strong></div>
-          <span class="cb-clock-note" id="cbClockNote">3 分钟普通赛内摧毁更多皇家塔者获胜；打平进入 2 分钟加时，再平判定平局。</span>
+          <span class="cb-clock-note" id="cbClockNote">AI 赛 3 分钟内摧毁更多皇家塔者获胜，打平进入 2 分钟加时；联机赛 1 分钟，无加时，时间到按皇家塔数判定。</span>
         </div>
         <div class="cb-netbar" id="cbNetBar" hidden>
           <span class="cb-net-dot"></span>
@@ -5093,8 +5202,9 @@
     function newGame(opts = {}) {
       const allCards = (opts.mode || royaleMode) === "all";
       const aiProfile = activeAiProfile();
+      const online = isOnline();
       G = {
-        running: true, time: 0, clock: MATCH_SECONDS, overtime: false, rewarded: false,
+        running: true, time: 0, clock: online ? ONLINE_MATCH_SECONDS : MATCH_SECONDS, overtime: false, online, rewarded: false,
         superDifficulty,
         aiProfile,
         energy: battleMode === "super"
@@ -5107,13 +5217,19 @@
         decks: [[], []], hands: [[], []], queues: [[], []], allCards
       };
       activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
+      if (battleMode !== "super" && online) {
+        root.querySelector(".cb-title").textContent = "皇室战争 · 联机对战";
+        root.querySelector(".cb-sub").textContent = "联机赛 1 分钟 · 无加时 · 摧毁皇家塔更多者获胜";
+      }
       const fallback = opts.oppDeck || (net && net.matched ? (net.role === "host" ? net.guestDeck : net.hostDeck) : null);
       const enemyDeck = (fallback && fallback.length === 12) ? fallback.slice() : aiRandomDeck();
       const localDeck = playerDeck.slice();
       if (battleMode === "super") {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
-        root.querySelector(".cb-title").textContent = `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = `20 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+        root.querySelector(".cb-title").textContent = online ? "超标战争 · 联机对战" : `超标战争 · ${profile.label}难度`;
+        root.querySelector(".cb-sub").textContent = online
+          ? "20 张超标兵种 · 联机赛 1 分钟 · 无加时 · 能量上限 150"
+          : `20 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         const aiSuperHand = isOnline()
@@ -5824,7 +5940,9 @@
       let body = "";
       if (outcome === "draw") {
         title.textContent = "平局";
-        body = `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），加时 2 分钟也没能分出胜负。`;
+        body = G && G.online
+          ? `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），1 分钟联机赛无加时，判定平局。`
+          : `双方摧毁的皇家塔数量相同（${score.mine} : ${score.theirs}），加时 2 分钟也没能分出胜负。`;
       } else if (outcome) {
         title.textContent = "胜利！";
         body = reason === "time"
@@ -5850,7 +5968,9 @@
       clockBarEl.classList.toggle("warn", !G.overtime && G.clock <= 30);
       clockNoteEl.textContent = G.overtime
         ? `加时赛 2 分钟 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
-        : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
+        : G.online
+          ? `联机赛 1 分钟 · 无加时 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`
+          : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
       const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
       energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
@@ -6194,6 +6314,11 @@
       const score = towerScore();
       if (score.mine !== score.theirs) {
         endGame(score.mine > score.theirs ? myTeam : 1 - myTeam, "time");
+        return;
+      }
+      if (G.online) {
+        // 联机赛 1 分钟无加时：时间到仍平局则直接判平。
+        endGame(null, "time");
         return;
       }
       if (!G.overtime) {
@@ -11257,12 +11382,12 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "20 张超标兵种 · 三档难度 · 普通赛 3 分钟 · 加时 2 分钟";
+        sub.textContent = "20 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
         title.textContent = "皇室战争 · 卡牌对战";
-        sub.textContent = "普通赛 3 分钟 · 摧毁皇家塔更多者获胜 · 平局加时 2 分钟";
+        sub.textContent = "摧毁皇家塔更多者获胜 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "5 / 15";
         root.querySelector(".cb-energy-note").textContent = "每 1.5 秒自动回复 1 点";
       }
