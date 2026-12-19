@@ -382,14 +382,14 @@
               <div class="cb-insider-head">
                 <div>
                   <strong class="cb-insider-title">Insider 预览空间</strong>
-                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览；站长账号始终可以进入。</p>
+                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览；通过时会扣除 150 积分，积分不足 150 时无法通过。站长账号始终可以进入。</p>
                 </div>
                 <span class="cb-insider-badge" hidden>INSIDER</span>
               </div>
               <p class="cb-insider-status">正在读取资格…</p>
               <textarea class="cb-insider-input" rows="2" maxlength="500" placeholder="申请理由（可选，最多 500 字）"></textarea>
               <div class="cb-insider-actions">
-                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格</button>
+                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格（150 积分）</button>
                 <button class="cb-account-secondary cb-insider-preview" type="button" hidden>进入 Insider 预览空间</button>
               </div>
               <p class="cb-account-message cb-insider-message" role="status"></p>
@@ -1772,6 +1772,7 @@
       return;
     }
     if (!ui.insiderApply) return;
+    if (!window.confirm("Insider 申请通过后会扣除 150 积分；积分不足 150 时无法通过。确定提交申请吗？")) return;
     ui.insiderApply.disabled = true;
     setInsiderMessage("正在提交申请…");
     try {
