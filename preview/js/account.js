@@ -2,6 +2,9 @@
   "use strict";
 
   const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code";
+  const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
+  const STATE_ACTION = IS_PREVIEW ? "preview-load" : "load";
+  const SYNC_ACTION = IS_PREVIEW ? "preview-sync" : "sync";
   const REDEEM_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/redeem";
   const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
   const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
@@ -15,6 +18,7 @@
   const DEVICE_KEY = "catball_device_id_v1";
   const GUEST_TRANSFER_KEY = "catball_guest_transfer_pending_v1";
   const GUEST_TRANSFER_BACKUP_KEY = "catball_guest_transfer_backup_v1";
+  const PREVIEW_ACTION_PENDING_KEY = "catball_preview_economy_action_pending_v1";
   const DEFAULT_INVENTORY = {
     signUntil: 0,
     scooterUntil: 0,
@@ -31,6 +35,7 @@
   let session = readSession();
   let snapshot = null;
   let revision = 0;
+  let previewActivity = null;
   let hydrated = false;
   let dirty = false;
   let changeVersion = 0;
@@ -73,6 +78,76 @@
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  function setPreviewActivity(value) {
+    if (!IS_PREVIEW) return;
+    previewActivity = value && typeof value === "object" && !Array.isArray(value) ? value : null;
+    window.dispatchEvent(new CustomEvent("catball:preview-activity", { detail: previewActivity }));
+  }
+
+  function makePreviewRequestId() {
+    if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, character => {
+      const value = Math.floor(Math.random() * 16);
+      return (character === "x" ? value : (value & 3) | 8).toString(16);
+    });
+  }
+
+  function previewActionStorageKey(email, action, serializedPayload) {
+    const source = `${email}|${action}|${serializedPayload}`;
+    let hash = 2166136261;
+    for (let index = 0; index < source.length; index += 1) {
+      hash ^= source.charCodeAt(index);
+      hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    return `${PREVIEW_ACTION_PENDING_KEY}_${hash.toString(16)}`;
+  }
+
+  async function previewEconomyAction(action, payload = {}) {
+    if (!IS_PREVIEW) throw new Error("预览经济操作只能在预览空间使用");
+    await ready;
+    if (!session || !session.token) throw new Error("请先登录并完成预览存档加载");
+    if (!hydrated && !await hydrate(false)) throw new Error("预览存档尚未就绪，请刷新后重试");
+
+    const serializedPayload = JSON.stringify(payload);
+    const pendingKey = previewActionStorageKey(session.email, action, serializedPayload);
+    let pending = null;
+    try {
+      pending = JSON.parse(storageGet(pendingKey) || "null");
+    } catch { /* 损坏的请求标记会被替换 */ }
+    if (!pending || pending.action !== action ||
+        pending.email !== session.email || pending.payload !== serializedPayload ||
+        typeof pending.requestId !== "string") {
+      pending = {
+        action,
+        email: session.email,
+        payload: serializedPayload,
+        requestId: makePreviewRequestId(),
+      };
+      if (!storageSet(pendingKey, JSON.stringify(pending))) {
+        throw new Error("无法保存预览操作请求编号，请检查浏览器存储空间");
+      }
+    }
+
+    const data = await request("preview-economy-action", {
+      token: session.token,
+      action,
+      payload,
+      requestId: pending.requestId,
+    });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      throw new Error(data.msg || "登录已过期，请重新登录");
+    }
+    if (data.state) applyRemoteState(data.state, data.revision, `preview-economy-${action}`);
+    if (IS_PREVIEW) setPreviewActivity(data.activity);
+    if (!data.ok) {
+      storageRemove(pendingKey);
+      throw new Error(data.msg || "预览经济操作失败");
+    }
+    storageRemove(pendingKey);
+    return data;
   }
 
   function storageSet(key, value) {
@@ -718,7 +793,7 @@
     window.addEventListener("focus", () => {
       if (session && hydrated) {
         (dirty ? syncNow() : refresh()).then(() => flushPendingGifts());
-      } else if (!session && readGuestTransferPending()) {
+      } else if (!IS_PREVIEW && !session && readGuestTransferPending()) {
         checkGuestTransferStatus(true);
       }
     });
@@ -910,6 +985,10 @@
   }
 
   function openTransferPanel() {
+    if (IS_PREVIEW) {
+      notify("预览空间不支持跨账户财产转移");
+      return;
+    }
     if (!transferInitialized) {
       ui.transferOldEmail.value = "";
       ui.transferCodeInput.value = "";
@@ -955,6 +1034,7 @@
   }
 
   async function sendTransferVerification() {
+    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     if (!validEmail(email)) {
       setTransferMessage("请输入正确的旧账户邮箱。", true);
@@ -976,6 +1056,7 @@
   }
 
   async function verifyTransferOldEmail() {
+    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     const code = ui.transferCodeInput.value.trim();
     if (!validEmail(email) || !/^\d{6}$/.test(code)) {
@@ -1002,6 +1083,7 @@
   }
 
   async function createTransferCode() {
+    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     const target = ui.transferTargetEmail.value.trim().toLowerCase();
     if (!transferToken || transferVerifiedEmail !== email) {
@@ -1061,6 +1143,7 @@
   }
 
   async function createGuestTransferCode() {
+    if (IS_PREVIEW) return;
     if (session) {
       setTransferMessage("当前设备已登录账户，不需要本机资产转移。", true);
       return;
@@ -1247,6 +1330,7 @@
   }
 
   async function claimGuestTransfer() {
+    if (IS_PREVIEW) return;
     if (!session) {
       setTransferMessage("请先登录接收财产的账户，再回来领取。", true);
       return;
@@ -1307,6 +1391,7 @@
   }
 
   async function claimTransfer() {
+    if (IS_PREVIEW) return;
     if (!session) {
       setTransferMessage("请先登录接收财产的新账户，再回来领取。", true);
       notify("请先登录新账户");
@@ -1819,8 +1904,10 @@
 
   function applyRemoteState(state, nextRevision, reason = "cloud") {
     clearTimeout(syncTimer);
+    const incomingRevision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
+    if (IS_PREVIEW && hydrated && incomingRevision < revision) return;
     snapshot = normalizeState(state);
-    revision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
+    revision = incomingRevision;
     dirty = false;
     changeVersion += 1;
     hydrated = true;
@@ -1830,6 +1917,10 @@
     emit(reason);
   }
 
+  function applyServerState(state, nextRevision, reason = "server-state") {
+    applyRemoteState(state, nextRevision, reason);
+  }
+
   function hydrate(allowImport) {
     if (hydrationPromise) return hydrationPromise;
     hydrationPromise = performHydration(allowImport).finally(() => { hydrationPromise = null; });
@@ -1837,7 +1928,7 @@
   }
 
   async function performHydration(allowImport) {
-    const data = await request("load", { token: session.token });
+    const data = await request(STATE_ACTION, { token: session.token });
     if (data.code === "UNAUTHORIZED") {
       expireSession();
       return false;
@@ -1845,7 +1936,12 @@
     if (!data.ok) throw new Error(data.msg || "云端存档读取失败");
     if (data.state) {
       applyRemoteState(data.state, data.revision, "cloud-loaded");
+      if (IS_PREVIEW) setPreviewActivity(data.activity);
       return true;
+    }
+    if (IS_PREVIEW) {
+      setSyncStatus("请先在主站完成一次云存档同步");
+      return false;
     }
     revision = 0;
     if (!allowImport) return false;
@@ -1911,6 +2007,7 @@
   }
 
   function markDirty() {
+    if (IS_PREVIEW) return;
     if (!session || !hydrated) return;
     dirty = true;
     changeVersion += 1;
@@ -1920,7 +2017,11 @@
   }
 
   async function pushState(state, baseRevision) {
-    const data = await request("sync", { token: session.token, state, baseRevision });
+    if (IS_PREVIEW) {
+      setSyncStatus("预览积分由服务端操作记账");
+      return false;
+    }
+    const data = await request(SYNC_ACTION, { token: session.token, state, baseRevision });
     if (data.code === "UNAUTHORIZED") {
       expireSession();
       return false;
@@ -1942,6 +2043,11 @@
   }
 
   function syncNow() {
+    if (IS_PREVIEW) {
+      dirty = false;
+      clearTimeout(syncTimer);
+      return Promise.resolve(true);
+    }
     if (!session || !hydrated) return Promise.resolve(false);
     if (syncPromise) return syncPromise;
     if (!dirty) return Promise.resolve(true);
@@ -1980,7 +2086,7 @@
     }
     if (dirty && !await syncNow()) return false;
     try {
-      const data = await request("load", { token: session.token });
+      const data = await request(STATE_ACTION, { token: session.token });
       if (data.code === "UNAUTHORIZED") {
         expireSession();
         return false;
@@ -2058,6 +2164,7 @@
 
   // 登录后把本机暂存的礼品码逐个交给兑换接口并入账
   async function flushPendingGifts() {
+    if (IS_PREVIEW) return 0;
     if (!session) return 0;
     const list = readPendingGifts();
     if (!list.length) return 0;
@@ -2142,6 +2249,7 @@
     const normalized = String(code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,64}$/.test(normalized)) return { ok: false, msg: "礼品码格式无效" };
     await ready;
+    if (IS_PREVIEW) return { ok: false, msg: "预览空间暂不支持礼品码兑换" };
     // 未登录也能直接兑换：不要求账号，服务端核销后把积分加进本机存档
     if (!session) {
       try {
@@ -2202,8 +2310,10 @@
       updateUi();
       emit("ready");
       readyResolve(true);
-      checkGuestTransferStatus(false);
-      if (readGuestTransferPending()) startGuestStatusPolling();
+      if (!IS_PREVIEW) {
+        checkGuestTransferStatus(false);
+        if (readGuestTransferPending()) startGuestStatusPolling();
+      }
       return;
     }
     try {
@@ -2220,7 +2330,7 @@
       updateUi();
       const loaded = await hydrate(true);
       if (loaded) await loadNickname();
-      if (loaded) await flushPendingGifts();
+      if (loaded && !IS_PREVIEW) await flushPendingGifts();
       emit("ready");
       readyResolve(loaded);
     } catch (error) {
@@ -2442,7 +2552,10 @@
     ensureLogin,
     getUser,
     getSnapshot,
+    getPreviewActivity: () => previewActivity,
     markDirty,
+    applyState: applyServerState,
+    previewEconomyAction,
     refresh,
     signOut,
     redeem,

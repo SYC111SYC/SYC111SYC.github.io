@@ -251,7 +251,6 @@ async function handlePreviewAccess(req: Request, db: ReturnType<typeof createCli
     });
   }
   const isAdmin = adminEmails().includes(email);
-  const previewOpen = await getInsiderPreviewEnabled(db);
   if (isAdmin) {
     return respond(req, {
       ok: true,
@@ -259,10 +258,11 @@ async function handlePreviewAccess(req: Request, db: ReturnType<typeof createCli
       isAdmin: true,
       insider: true,
       previewEnabled: true,
-      previewOpen,
+      previewOpen: true,
       reason: "",
     });
   }
+  const previewOpen = await getInsiderPreviewEnabled(db);
   const isInsider = await getInsiderFlag(db, email);
   const { application } = await getLatestInsiderApplication(db, email);
   let reason = "";
@@ -593,6 +593,7 @@ function sanitizeState(value: unknown) {
 }
 
 const PROFILE_SELECT = "email,pet_name,food,points,inventory,revision,updated_at,nickname";
+const PREVIEW_SELECT = "email,pet_name,food,points,preview_points,preview_food,preview_inventory,preview_revision,preview_updated_at";
 
 function rowState(row: Record<string, unknown>) {
   return {
@@ -603,11 +604,40 @@ function rowState(row: Record<string, unknown>) {
   };
 }
 
+function rowPreviewState(row: Record<string, unknown>) {
+  return {
+    petName: row.pet_name,
+    food: Number(row.preview_food),
+    points: Number(row.preview_points),
+    inventory: row.preview_inventory || {},
+  };
+}
+
 async function loadProfile(email: string) {
   const db = await getDb();
   const { data, error } = await db.from("catball_profiles").select(PROFILE_SELECT).eq("email", email).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+async function loadPreviewProfile(email: string) {
+  const db = await getDb();
+  const { data, error } = await db.from("catball_profiles").select(PREVIEW_SELECT).eq("email", email).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+function missingPreviewSchema(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42P01" || code === "42703" || code === "42883" || code === "PGRST202";
+}
+
+function previewSetupRequired(req: Request) {
+  return respond(req, {
+    ok: false,
+    code: "SETUP_REQUIRED",
+    msg: "预览积分和大抽奖还在初始化，请先执行 20261219_preview_isolated_lottery.sql",
+  }, 500);
 }
 
 function conflict(req: Request, profile: Record<string, unknown> | null) {
@@ -617,6 +647,416 @@ function conflict(req: Request, profile: Record<string, unknown> | null) {
     msg: "其他设备已更新存档，请使用最新云端数据",
     state: profile ? rowState(profile) : null,
     revision: profile ? Number(profile.revision) : 0,
+  });
+}
+
+async function loadPreviewActivity(db: ReturnType<typeof createClient>, email: string) {
+  const { data, error } = await db.from("catball_preview_economy_activity")
+    .select("feed_date,post_food_date,checkin_date,checkin_streak,sold_date,sold_count")
+    .eq("email", email)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    feedDate: data?.feed_date || null,
+    postFoodDate: data?.post_food_date || null,
+    checkinDate: data?.checkin_date || null,
+    checkinStreak: Number(data?.checkin_streak || 0),
+    soldDate: data?.sold_date || null,
+    soldCount: Number(data?.sold_count || 0),
+  };
+}
+
+async function handlePreviewLoad(req: Request, email: string) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+  const { data, error } = await db.rpc("catball_preview_init", { p_email: email }).single();
+  if (error) {
+    if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row || row.ok !== true) {
+    return respond(req, { ok: false, msg: String(row?.msg || "预览存档读取失败") }, 500);
+  }
+  let activity: Record<string, unknown>;
+  try {
+    activity = await loadPreviewActivity(db, email);
+  } catch (activityError) {
+    if (missingPreviewSchema(activityError)) return previewSetupRequired(req);
+    throw activityError;
+  }
+  return respond(req, {
+    ok: true,
+    msg: String(row.msg || "预览存档已读取"),
+    state: row.state,
+    revision: Number(row.revision || 0),
+    activity,
+    email,
+  });
+}
+
+async function handlePreviewSync(req: Request, email: string) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+  let current: Awaited<ReturnType<typeof loadPreviewProfile>>;
+  try {
+    current = await loadPreviewProfile(email);
+  } catch (error) {
+    if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  if (!current) {
+    return respond(req, {
+      ok: false,
+      code: "SETUP_REQUIRED",
+      msg: "账号存档不存在，请先登录主站并同步一次",
+    }, 409);
+  }
+  return respond(req, {
+    ok: false,
+    code: "SERVER_AUTHORITATIVE",
+    msg: "预览经济数据只能通过服务端经济操作更新",
+    state: rowPreviewState(current),
+    revision: Number(current.preview_revision || 0),
+  }, 409);
+}
+
+async function handlePreviewEconomyAction(
+  req: Request,
+  email: string,
+  body: Record<string, unknown>,
+) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+
+  const action = typeof body.action === "string" ? body.action : "";
+  const requestId = typeof body.requestId === "string" ? body.requestId : "";
+  const payload = body.payload === undefined ? {} : body.payload;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return respond(req, { ok: false, msg: "预览经济请求编号无效" }, 400);
+  }
+  if (!isPlainObject(payload)) {
+    return respond(req, { ok: false, msg: "预览经济操作参数无效" }, 400);
+  }
+  if (JSON.stringify(payload).length > 1000) {
+    return respond(req, { ok: false, msg: "预览经济操作参数过大" }, 400);
+  }
+  const allowedActions = new Set([
+    "shop-buy",
+    "shop-draw",
+    "sell-food",
+    "equip",
+    "feed",
+    "post-food",
+    "daily-checkin",
+  ]);
+  if (!allowedActions.has(action)) {
+    return respond(req, { ok: false, msg: "不支持的预览经济操作" }, 400);
+  }
+
+  const { data, error } = await db.rpc("catball_preview_economy_action", {
+    p_email: email,
+    p_action: action,
+    p_payload: payload,
+    p_request_id: requestId,
+  }).single();
+  if (error) {
+    if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row) return respond(req, { ok: false, msg: "预览经济操作没有返回结果" }, 500);
+  let activity: Record<string, unknown>;
+  try {
+    activity = await loadPreviewActivity(db, email);
+  } catch (activityError) {
+    if (missingPreviewSchema(activityError)) return previewSetupRequired(req);
+    throw activityError;
+  }
+  return respond(req, {
+    ok: row.ok === true,
+    msg: String(row.msg || ""),
+    state: row.state || null,
+    revision: Number(row.revision || 0),
+    result: isPlainObject(row.result) ? row.result : {},
+    activity,
+  }, row.ok === true ? 200 : 409);
+}
+
+async function canUsePreview(db: ReturnType<typeof createClient>, email: string) {
+  if (adminEmails().includes(email)) return { ok: true, msg: "" };
+  const enabled = await getInsiderPreviewEnabled(db);
+  if (!enabled) return { ok: false, msg: "站长暂时关闭了 Insider 预览空间" };
+  if (!await getInsiderFlag(db, email)) return { ok: false, msg: "当前账号还不是 Insider" };
+  return { ok: true, msg: "" };
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function beijingParts(ms: number) {
+  const shifted = new Date(ms + 8 * 60 * 60 * 1000);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
+}
+
+function previewActiveRound(now = Date.now()) {
+  const p = beijingParts(now);
+  const lastDay = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
+  const monthText = pad2(p.month);
+  const baseStart = Date.parse(`${p.year}-${monthText}-01T00:00:00+08:00`);
+  const startAt = p.year === 2026 && p.month === 12
+    ? Math.max(baseStart, Date.parse("2026-12-08T00:00:00+08:00"))
+    : baseStart;
+  const drawAt = Date.parse(`${p.year}-${monthText}-${pad2(lastDay)}T19:00:00+08:00`);
+  return {
+    id: `monthly-${p.year}-${monthText}`,
+    kind: "monthly",
+    year: p.year,
+    month: p.month,
+    label: `${p.month}月场`,
+    title: `${p.month}月大抽奖`,
+    startAt,
+    drawAt,
+  };
+}
+
+function previewWinningNumber(): string {
+  const digits: string[] = [];
+  const byte = new Uint8Array(1);
+  for (let i = 0; i < 3; i += 1) {
+    do {
+      crypto.getRandomValues(byte);
+    } while (byte[0] >= 252);
+    digits.push(String(byte[0] % 6));
+  }
+  return digits.join("");
+}
+
+function roundPayload(round: ReturnType<typeof previewActiveRound>) {
+  return {
+    id: round.id,
+    kind: round.kind,
+    year: round.year,
+    month: round.month,
+    label: round.label,
+    title: round.title,
+    startAt: round.startAt,
+    drawAt: round.drawAt,
+  };
+}
+
+async function ensurePreviewRound(db: ReturnType<typeof createClient>, round: ReturnType<typeof previewActiveRound>) {
+  const { error } = await db.from("catball_lottery_rounds").upsert({
+    scope: "preview",
+    round_id: round.id,
+    start_at: new Date(round.startAt).toISOString(),
+    draw_at: new Date(round.drawAt).toISOString(),
+    winning: previewWinningNumber(),
+  }, { onConflict: "scope,round_id", ignoreDuplicates: true });
+  if (error) throw error;
+  const { data, error: readError } = await db.from("catball_lottery_rounds")
+    .select("winning")
+    .eq("scope", "preview")
+    .eq("round_id", round.id)
+    .single();
+  if (readError) throw readError;
+  return { ...round, winning: String(data.winning) };
+}
+
+function ticketPayload(ticket: Record<string, unknown>) {
+  return {
+    id: String(ticket.id || ""),
+    number: String(ticket.number || ""),
+    at: Date.parse(String(ticket.created_at || "")),
+    tier: ticket.tier || null,
+    matched: ticket.matched === null || ticket.matched === undefined ? null : Number(ticket.matched),
+    reward: ticket.reward === null || ticket.reward === undefined ? null : Number(ticket.reward),
+    settled: Boolean(ticket.settled_at),
+  };
+}
+
+async function settleDuePreviewRounds(db: ReturnType<typeof createClient>, email: string) {
+  const { data: tickets, error } = await db.from("catball_lottery_tickets")
+    .select("round_id")
+    .eq("scope", "preview")
+    .eq("email", email)
+    .is("settled_at", null);
+  if (error) throw error;
+  const roundIds = [...new Set((tickets || []).map((ticket) => String(ticket.round_id || "")).filter(Boolean))];
+  for (const roundId of roundIds) {
+    const { data: round, error: roundError } = await db.from("catball_lottery_rounds")
+      .select("draw_at")
+      .eq("scope", "preview")
+      .eq("round_id", roundId)
+      .maybeSingle();
+    if (roundError) throw roundError;
+    if (!round || Date.now() < Date.parse(String(round.draw_at || ""))) continue;
+    const { error: settleError } = await db.rpc("catball_preview_lottery_settle", {
+      p_email: email,
+      p_round_id: roundId,
+    });
+    if (settleError) throw settleError;
+  }
+}
+
+async function handlePreviewLotteryState(req: Request, email: string) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+  const init = await db.rpc("catball_preview_init", { p_email: email }).single();
+  if (init.error) {
+    if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
+    throw init.error;
+  }
+  if (!init.data || init.data.ok !== true) {
+    return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 500);
+  }
+  const round = await ensurePreviewRound(db, previewActiveRound());
+  await settleDuePreviewRounds(db, email);
+  const { data: settle, error: settleError } = await db.rpc("catball_preview_lottery_settle", {
+    p_email: email,
+    p_round_id: round.id,
+  }).single();
+  if (settleError) {
+    if (missingPreviewSchema(settleError)) return previewSetupRequired(req);
+    throw settleError;
+  }
+  const settleRow = settle as Record<string, unknown>;
+  const { data: tickets, error: ticketError } = await db.from("catball_lottery_tickets")
+    .select("id,number,created_at,tier,matched,reward,settled_at")
+    .eq("scope", "preview")
+    .eq("email", email)
+    .eq("round_id", round.id)
+    .order("created_at", { ascending: true });
+  if (ticketError) throw ticketError;
+  const now = Date.now();
+  const closed = now >= round.drawAt;
+  const ticketRows = (tickets || []).map((ticket) => ticketPayload(ticket as Record<string, unknown>));
+  const results = ticketRows
+    .filter((ticket) => ticket.settled && ticket.tier)
+    .map((ticket) => ({
+      ticketId: ticket.id,
+      number: ticket.number,
+      matched: ticket.matched,
+      tier: ticket.tier,
+      label: ticket.tier === "special" ? "特等奖"
+        : ticket.tier === "first" ? "一等奖"
+          : ticket.tier === "second" ? "二等奖"
+            : ticket.tier === "third" ? "三等奖" : "参与奖",
+      reward: ticket.reward,
+    }));
+  return respond(req, {
+    ok: true,
+    round: roundPayload(round),
+    winning: closed ? round.winning : "",
+    tickets: ticketRows,
+    results,
+    state: settleRow.state,
+    revision: Number(settleRow.revision || 0),
+    points: settleRow.state && typeof settleRow.state === "object"
+      ? Number((settleRow.state as Record<string, unknown>).points || 0)
+      : 0,
+    settledCount: Number(settleRow.settled_count || 0),
+    totalReward: Number(settleRow.total_reward || 0),
+    serverNow: now,
+  });
+}
+
+async function handlePreviewLotteryBuy(req: Request, email: string, body: Record<string, unknown>) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+  const number = typeof body.number === "string" ? body.number.trim() : "";
+  if (!/^[0-5]{3}$/.test(number)) {
+    return respond(req, { ok: false, msg: "号码必须是三位 0~5 的数字" }, 400);
+  }
+  const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return respond(req, { ok: false, msg: "抽奖请求编号无效，请刷新后重试" }, 400);
+  }
+  const init = await db.rpc("catball_preview_init", { p_email: email }).single();
+  if (init.error) {
+    if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
+    throw init.error;
+  }
+  if (!init.data || init.data.ok !== true) {
+    return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 500);
+  }
+  const round = await ensurePreviewRound(db, previewActiveRound());
+  if (Date.now() < round.startAt) return respond(req, { ok: false, msg: "本期抽奖尚未开始" }, 409);
+  if (Date.now() >= round.drawAt) return respond(req, { ok: false, msg: "本期已经截止，不能再投注" }, 409);
+  const { data, error } = await db.rpc("catball_preview_lottery_buy", {
+    p_email: email,
+    p_round_id: round.id,
+    p_number: number,
+    p_request_id: requestId,
+  }).single();
+  if (error) {
+    if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  const row = data as Record<string, unknown>;
+  if (!row || row.ok !== true) {
+    return respond(req, {
+      ok: false,
+      msg: String(row?.msg || "投注失败"),
+      state: row?.state || null,
+      revision: Number(row?.revision || 0),
+    }, 409);
+  }
+  return respond(req, {
+    ok: true,
+    msg: String(row.msg || "投注成功"),
+    ticketId: row.ticket_id,
+    round: roundPayload(round),
+    state: row.state,
+    revision: Number(row.revision || 0),
+  });
+}
+
+async function handlePreviewLotterySettle(req: Request, email: string, body: Record<string, unknown>) {
+  const db = await getDb();
+  const access = await canUsePreview(db, email);
+  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
+  const roundId = typeof body.roundId === "string" ? body.roundId.trim() : "";
+  if (!/^monthly-\d{4}-(0[1-9]|1[0-2])$/.test(roundId)) {
+    return respond(req, { ok: false, msg: "抽奖期次无效" }, 400);
+  }
+  const init = await db.rpc("catball_preview_init", { p_email: email }).single();
+  if (init.error) {
+    if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
+    throw init.error;
+  }
+  if (!init.data || init.data.ok !== true) {
+    return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 409);
+  }
+  const { data, error } = await db.rpc("catball_preview_lottery_settle", {
+    p_email: email,
+    p_round_id: roundId,
+  }).single();
+  if (error) {
+    if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row || row.ok !== true) {
+    return respond(req, { ok: false, msg: String(row?.msg || "预览抽奖结算失败") }, 409);
+  }
+  return respond(req, {
+    ok: true,
+    msg: String(row.msg || "预览抽奖结算完成"),
+    state: row.state,
+    revision: Number(row.revision || 0),
+    settledCount: Number(row.settled_count || 0),
+    totalReward: Number(row.total_reward || 0),
   });
 }
 
@@ -1174,7 +1614,7 @@ export default {
           return authFailure(req, error, "登录已过期，请重新登录");
         }
       }
-      if (["load", "sync", "redeem", "logout"].includes(String(type))) {
+      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-economy-action", "preview-lottery-state", "preview-lottery-buy", "preview-lottery-settle"].includes(String(type))) {
         let email: string;
         try {
           email = await authenticate(body.token);
@@ -1192,6 +1632,12 @@ export default {
           });
         }
         if (type === "sync") return await handleSync(req, email, body);
+        if (type === "preview-load") return await handlePreviewLoad(req, email);
+        if (type === "preview-sync") return await handlePreviewSync(req, email);
+        if (type === "preview-economy-action") return await handlePreviewEconomyAction(req, email, body);
+        if (type === "preview-lottery-state") return await handlePreviewLotteryState(req, email);
+        if (type === "preview-lottery-buy") return await handlePreviewLotteryBuy(req, email, body);
+        if (type === "preview-lottery-settle") return await handlePreviewLotterySettle(req, email, body);
         if (type === "redeem") return await handleRedeem(req, email, body);
         return respond(req, { ok: true, msg: "已退出登录（令牌到期后自动失效）", email });
       }

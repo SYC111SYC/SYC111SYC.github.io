@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script src="js/preview-storage.js" data-preview-storage></script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f7fa">
@@ -682,6 +684,7 @@
         return false;
       }
       const VIEW_W = 960, VIEW_H = 540, ECONOMY_KEY = "catball_economy_v1";
+      const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
       let W = VIEW_W, H = VIEW_H;
       const NAME_KEY = "catball_pet_name_v1", GOEASY_KEY = "BC-6c13f16b458f45548f069666edacbd91";
       const BIG_GO_EASY_KEY = "BC-cca123fa205040bdb2ec3d9c18682250";
@@ -850,6 +853,10 @@
       }
 
       async function unlockProfession(id) {
+        if (IS_PREVIEW) {
+          $("setupStatus").textContent = "预览空间暂不支持 PVP 职业积分交易。";
+          return;
+        }
         if (!Object.prototype.hasOwnProperty.call(professionSpecs, id) || unlockedProfessions.has(id)) return;
         if (unlockProfession.loginPending) return;
         unlockProfession.loginPending = true;
@@ -901,6 +908,7 @@
       }
 
       function persistArenaChanges(pointsDelta, nextBag) {
+        if (IS_PREVIEW) return false;
         try {
           const data = JSON.parse(localStorage.getItem(ECONOMY_KEY) || "{}");
           if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("积分数据格式无效");
@@ -972,8 +980,12 @@
             rewardLabel = "获胜奖励 +12 积分。";
           }
         }
+        if (IS_PREVIEW && reward > 0) {
+          reward = 0;
+          rewardLabel = "预览空间暂不发放本局积分奖励。";
+        }
         const bagChanged = JSON.stringify(nextBag) !== JSON.stringify(arenaBag);
-        const saved = !reward && !bagChanged || persistArenaChanges(reward, nextBag);
+        const saved = IS_PREVIEW || (!reward && !bagChanged) || persistArenaChanges(reward, nextBag);
         state.matchSettled = true;
         if (mode === "online" && saved) stakeReserved = false;
         if (!saved) return reward ? "积分或背包保存失败，请检查浏览器存储空间。" : "宠物或装备保存失败，请检查浏览器存储空间。";
@@ -1157,7 +1169,9 @@
         const item = { id: `${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, type };
         if (petSpecs[type]) item.hp = petSpecs[type].maxHp;
         if (!persistArenaChanges(-product.price, [...arenaBag, item])) {
-          $("shopStatus").textContent = "购买未完成，积分或背包保存失败。";
+          $("shopStatus").textContent = IS_PREVIEW
+            ? "预览空间暂不支持 PVP 物品购买。"
+            : "购买未完成，积分或背包保存失败。";
           return;
         }
         $("shopStatus").textContent = `已购买${product.name}，存入背包。`;
@@ -1187,7 +1201,9 @@
         const nextBag = arenaBag.map(entry => entry.id === id
           ? { ...entry, hp: Math.min(petSpecs[entry.type].maxHp, entry.hp + 25) } : entry);
         if (!persistArenaChanges(-15, nextBag)) {
-          $("shopStatus").textContent = "宠物修复失败，积分或背包保存失败。";
+          $("shopStatus").textContent = IS_PREVIEW
+            ? "预览空间暂不支持 PVP 宠物修复。"
+            : "宠物修复失败，积分或背包保存失败。";
           return;
         }
         $("shopStatus").textContent = `${itemName(item.type)}已恢复 25 HP。`;
@@ -2304,6 +2320,7 @@
         return true;
       }
       function grantMinorPoints(delta) {
+        if (IS_PREVIEW) return;
         try {
           const data = JSON.parse(localStorage.getItem(ECONOMY_KEY) || "{}");
           const current = Number.isSafeInteger(data.points) && data.points >= 0 ? data.points : 0;
@@ -4326,7 +4343,9 @@
             }
           }
           if (!persistArenaChanges(-stake, arenaBag)) {
-            $("setupStatus").textContent = "战利品锁定失败，请检查积分数据后重试。";
+            $("setupStatus").textContent = IS_PREVIEW
+              ? "预览空间暂不支持 PVP 积分下注。"
+              : "战利品锁定失败，请检查积分数据后重试。";
             return;
           }
           lockedStake = stake;
@@ -5221,7 +5240,7 @@
               : (id === "programmermaster"
                 ? "编程大师猫球开始编写小队：每 9.5 秒召唤 4 个随机小机器人，同一大师场上最多同时存在 8 个。"
                 : (id === "whitebook"
-                  ? "大白翻开书页开始施法：每 3.3 秒随机释放 13 种法术之一，包括召唤、增益、黑客入侵与地震落石。"
+                  ? "大白翻开书页开始施法：每 3.6 秒随机释放 13 种法术之一，包括召唤、增益、黑客入侵与地震落石。"
                   : (id === "magecat"
                     ? "魔法师猫球会不断幻影移形，但不会深入敌方腹地；每次随机念出一道哈利·波特咒语攻击敌人。"
                     : (id === "englishfish"
@@ -5762,6 +5781,7 @@
     }
 
     function awardRoyalePoints(delta) {
+      if (IS_PREVIEW) return false;
       if (!Number.isSafeInteger(delta) || delta <= 0) return false;
       try {
         const data = JSON.parse(localStorage.getItem(ROYALE_ECONOMY_KEY) || "{}");
@@ -5780,6 +5800,7 @@
     function grantRoyaleReward(outcome, score) {
       if (!G || G.rewarded) return "";
       G.rewarded = true;
+      if (IS_PREVIEW) return "预览空间暂不发放皇室战争积分奖励。";
       const profile = battleMode === "super"
         ? (SUPER_DIFFICULTY[G.superDifficulty] || SUPER_DIFFICULTY.medium)
         : AI_ROYALE_PROFILE;

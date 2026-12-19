@@ -126,6 +126,7 @@ const LOBBY_CHANNEL = "catball-lobby-syc111syc-githubio-v1";
 const INBOX_CHANNEL_PREFIX = "catball-inbox-";
 const ECONOMY_KEY = "catball_economy_v1";
 const CAT_NAME_KEY = "catball_pet_name_v1";
+const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
 const PET_VISIT_KEY = "catball_pet_visit_v1";
 const MATH_PRIZES = { 3: 4, 5: 6, 8: 11, 15: 18, 20: 22 };
 const MATH_QUESTION_SECONDS = 20;
@@ -1114,6 +1115,7 @@ function advanceMathQuestion() {
 
 function awardMathPrize(gameId, prize) {
   if (paidMathGames.has(gameId)) return true;
+  if (IS_PREVIEW) return false;
   let economy;
   try {
     economy = JSON.parse(readStorage(ECONOMY_KEY) || "{}");
@@ -1182,11 +1184,15 @@ function showMathResult(result) {
   if (!result.winnerId) {
     status = `比赛平局（${game.scores[myPeerId]}：${game.scores[targetConn.peer]}），本轮不发积分。`;
   } else if (result.winnerId === myPeerId) {
-    status = awardMathPrize(game.id, game.prize)
-      ? `你赢了！获得 ${game.prize} 积分。`
-      : `你赢了！积分保存失败，请检查浏览器存储空间。`;
+    status = IS_PREVIEW
+      ? "你赢了！预览空间暂不发放数学比赛积分。"
+      : awardMathPrize(game.id, game.prize)
+        ? `你赢了！获得 ${game.prize} 积分。`
+        : `你赢了！积分保存失败，请检查浏览器存储空间。`;
   } else {
-    status = `${winnerName}获胜，得到 ${game.prize} 积分。`;
+    status = IS_PREVIEW
+      ? `${winnerName}获胜；预览空间暂不发放数学比赛积分。`
+      : `${winnerName}获胜，得到 ${game.prize} 积分。`;
   }
   $("#mathQuestion").textContent = "本轮比赛结束";
   $("#mathProgressFill").style.width = "100%";

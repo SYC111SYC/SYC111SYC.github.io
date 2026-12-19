@@ -18,20 +18,45 @@ SKIP_HTML = {
 COPY_DIRS = ["css", "js", "images", "files", "super-mona"]
 COPY_FILES = ["posts.json"]
 
+STORAGE_SNIPPET = """<script src="{src}" data-preview-storage></script>
+"""
+
 GUARD_SNIPPET = """<style>html.pg-pending{visibility:hidden}</style>
 <script>document.documentElement.classList.add("pg-pending");</script>
 <script src="{src}" data-preview-guard></script>
 """
 
 
-def inject_guard(path: Path, script_src: str) -> None:
+def inject_preview_assets(path: Path, storage_src: str, guard_src: str) -> None:
     text = path.read_text(encoding="utf-8", errors="replace")
-    if "data-preview-guard" in text:
-        return
-    if "</head>" not in text:
-        raise RuntimeError(f"{path} 没有 </head>，无法注入预览门禁")
-    text = text.replace("</head>", GUARD_SNIPPET.replace("{src}", script_src) + "</head>", 1)
+    if "data-preview-storage" not in text:
+        snippet = STORAGE_SNIPPET.replace("{src}", storage_src)
+        charset = '<meta charset="UTF-8">'
+        if charset in text:
+            text = text.replace(charset, charset + "\n" + snippet, 1)
+        elif "<head>" in text:
+            text = text.replace("<head>", "<head>\n" + snippet, 1)
+        else:
+            raise RuntimeError(f"{path} 没有 <head>，无法注入预览隔离脚本")
+    if "data-preview-guard" not in text:
+        if "</head>" not in text:
+            raise RuntimeError(f"{path} 没有 </head>，无法注入预览门禁")
+        text = text.replace("</head>", GUARD_SNIPPET.replace("{src}", guard_src) + "</head>", 1)
     path.write_text(text, encoding="utf-8")
+
+
+TEXT_EXTENSIONS = {".html", ".css", ".js", ".json", ".txt", ".md", ".cpp", ".h", ".svg"}
+
+
+def normalize_text_tree(root: Path) -> None:
+    for path in root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        data = path.read_bytes()
+        if data.startswith(b"\xef\xbb\xbf"):
+            data = data[3:]
+        data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        path.write_bytes(data)
 
 
 def copy_file(src: Path, dst: Path) -> None:
@@ -59,14 +84,18 @@ def main() -> None:
         if source.is_file():
             copy_file(source, DST / name)
 
+    normalize_text_tree(DST)
+
     for html in DST.rglob("*.html"):
         relative = html.relative_to(DST).as_posix()
-        script_src = "../js/preview-guard.js" if relative.startswith("super-mona/") else "js/preview-guard.js"
-        inject_guard(html, script_src)
+        base = "../js/" if relative.startswith("super-mona/") else "js/"
+        inject_preview_assets(html, base + "preview-storage.js", base + "preview-guard.js")
 
     (DST / "README.txt").write_text(
         "这是 Insider 预览空间的静态副本，由 tools/build_preview.py 生成。\n"
         "所有 HTML 页面都注入了 js/preview-guard.js：未登录、非 Insider 或开关关闭时会显示门禁。\n"
+        "预览空间的积分、猫粮和库存与主站隔离，并由服务端经济操作记账；客户端不能直接同步余额。\n"
+        "无法由服务端验证结果的本地游戏奖励、积分红包、礼品码兑换和跨账户转移在预览空间不可用。\n"
         "admin.html、supabase 与备份文件不会复制到这里。\n",
         encoding="utf-8",
     )
