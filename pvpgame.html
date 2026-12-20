@@ -308,7 +308,7 @@
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
               <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>22 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
-              <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分</span></button>
+              <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -5146,7 +5146,7 @@
       deckGridEl.hidden = superMode || endlessMode || allMode;
       el("#cbDeckRandom").hidden = superMode || endlessMode || allMode;
       if (endlessMode) {
-        deckCountEl.textContent = "22 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：坚持 3 波起，每波 +4 积分。";
+        deckCountEl.textContent = "22 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：第 3 波起计入积分，每计分波 +4 积分。";
         deckConfirmEl.textContent = "开始无尽试炼";
         deckConfirmEl.disabled = false;
         el("#cbDeckPick").querySelector("h3").textContent = "无尽试炼 · 生存规则";
@@ -5297,7 +5297,7 @@
       const localDeck = playerDeck.slice();
       if (endlessMode) {
         root.querySelector(".cb-title").textContent = "♾️ 无尽试炼";
-        root.querySelector(".cb-sub").textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分";
+        root.querySelector(".cb-sub").textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分";
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = [];
@@ -6262,7 +6262,8 @@
     }
 
     function endlessReward(wavesCleared) {
-      return wavesCleared >= 3 ? wavesCleared * 4 : 0;
+      // 第 3 波开始计分：3 波 = 1 波计分，5 波 = 3 波计分，即 12 分。
+      return wavesCleared >= 3 ? (wavesCleared - 2) * 4 : 0;
     }
 
     function endEndless(reason = "exit") {
@@ -6277,9 +6278,9 @@
       if (IS_PREVIEW) {
         rewardText = "预览空间暂不发放无尽试炼积分奖励。";
       } else if (reward <= 0) {
-        rewardText = `坚持 ${waves} 波，未达到 3 波，本局没有积分奖励。`;
+        rewardText = `坚持 ${waves} 波，尚未到第 3 波，本局没有积分奖励。`;
       } else if (awardRoyalePoints(reward)) {
-        rewardText = `坚持 ${waves} 波，本局奖励 +${reward} 积分（每波 4 分）。`;
+        rewardText = `坚持 ${waves} 波，本局奖励 +${reward} 积分（第 3 波起每波 4 分，共 ${waves - 2} 波计入积分）。`;
       } else {
         rewardText = "本局积分保存失败，请检查浏览器存储空间。";
       }
@@ -7139,7 +7140,7 @@
           }
           if (updateSpecialPlant(unit, dt)) continue;
         }
-        if (unit.mosquito && !unit.vampireMosquito && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
+        if (unit.mosquito && !unit.vampireMosquito && !unit.trialEnemy && unit.mode !== "retreat" && unit.hp <= unit.maxHp * 0.3) {
           unit.mode = "retreat";
           unit.deliverTarget = null;
         }
@@ -12306,7 +12307,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "endless") {
         title.textContent = "♾️ 无尽试炼";
-        sub.textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分";
+        sub.textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else if (battleMode === "super") {
