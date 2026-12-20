@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>20 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>22 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4527,7 +4527,7 @@
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "frozenpotion", "programmermaster", "magecat", "whitebook", "englishfish"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish"];
     const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
     const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
@@ -4627,7 +4627,10 @@
       legendarycat: { name: "传奇猫屋", cost: 125, cooldown: 30, type: "building", icon: "legendarycat", hp: 1150, radius: 30, duration: 28, spawnInterval: 5, spawnCount: 1, kind: "legendarycat" },
       doctorstrange: { name: "奇异博士", cost: 110, cooldown: 32, type: "unit", icon: "doctorstrange", sprite: "cat", hp: 2800, damage: 0, interval: 0, range: 310, speed: 46, radius: 19, kind: "doctorstrange", doctorStrange: true, spellInterval: 5.0, value: "110" },
       superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
+      chesselephant: { name: "国际象球", cost: 80, cooldown: 24, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 2250, damage: 210, interval: 1.6, range: 48, speed: 58, radius: 26, kind: "chesselephant", chessBall: true, value: "80" },
+      chessmini: { name: "小国际象球", cost: 0, cooldown: 0, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 420, damage: 52, interval: 1.3, range: 36, speed: 92, radius: 13, kind: "chessmini", chessMini: true },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
+      icegod: { name: "冰冻财神猫球", cost: 90, cooldown: 26, type: "unit", icon: "icegod", sprite: "cat", hp: 2350, damage: 48, interval: 1.8, range: 360, speed: 0, radius: 23, kind: "icegod", iceGod: true, thawTime: 10, iceVolleyInterval: 0, iceVolleyCount: 8, value: "90" },
       programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
       magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "magecat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
       whitebook: { name: "大白", cost: 140, cooldown: 42, type: "unit", icon: "whitebook", sprite: "whitebook", hp: 1600, damage: 0, interval: 0, range: 620, speed: 0, radius: 22, kind: "whitebook", whiteBook: true, stationary: true, spellInterval: 3.3, value: "140" },
@@ -4698,12 +4701,21 @@
     const SVG_HOSPITAL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f0fdfa"/><rect x="10" y="12" width="44" height="42" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/><rect x="27" y="20" width="10" height="26" rx="2" fill="#ef4444"/><rect x="19" y="28" width="26" height="10" rx="2" fill="#ef4444"/><circle cx="46" cy="20" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/><path d="M46 24v10" stroke="#0369a1" stroke-width="2"/></svg>`;
     const SVG_MOSQUITO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#ecfeff"/><ellipse cx="30" cy="34" rx="13" ry="8" fill="#64748b" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="28" rx="8" ry="5" fill="#94a3b8" stroke="#334155" stroke-width="2" transform="rotate(-18 40 28)"/><circle cx="47" cy="24" r="6" fill="#0ea5e9"/><circle cx="49" cy="23" r="1.6" fill="#0f172a"/><path d="M53 22l8-3" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/><path d="M18 24l-8-6M20 30l-10-2M18 40l-9 4" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M54 40c0 5-4 8-8 8" stroke="#38bdf8" stroke-width="2" fill="none"/><circle cx="46" cy="50" r="3.6" fill="#f87171" stroke="#b91c1c" stroke-width="1.5"/></svg>`;
     const SVG_FOURCAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fef2f2"/><path d="M18 22 14 8l12 8M46 22l4-14-12 8" fill="#fca5a5" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="37" rx="17" ry="15" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/><circle cx="26" cy="34" r="2.2" fill="#1f2937"/><circle cx="38" cy="34" r="2.2" fill="#1f2937"/><path d="m30 40 2 2 2-2" stroke="#7f1d1d" stroke-width="2" fill="none"/><path d="M14 44 4 40M14 49 3 48M50 44l10-4M50 49l11-1" stroke="#ffe4e6" stroke-width="3" stroke-linecap="round"/><text x="32" y="60" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" font-family="sans-serif">4刀</text></svg>`;
+    const SVG_ICEGOD = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><circle cx="32" cy="32" r="26" fill="#bae6fd" opacity=".34"/><image href="images/catball.png" x="10" y="8" width="44" height="46" preserveAspectRatio="xMidYMid meet"/><path d="M7 18 27 5 50 9 58 39 36 58 8 49z" fill="#7dd3fc" opacity=".32" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/><path d="M13 17 23 11 25 47 15 45z" fill="#fff" opacity=".22"/><g stroke="#f0f9ff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M12 14v8M8 18h8M48 12v7M44.5 15.5h7M52 48v7M48.5 51.5h7"/></g><rect x="12" y="48" width="40" height="10" rx="4" fill="#dc2626" stroke="#fbbf24" stroke-width="1.6"/><text x="32" y="55.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fef3c7" font-family="sans-serif">冰冻财神</text></svg>`;
     const ICON_HTML = {
       cat: `<img alt="" src="images/catball.png">`,
       dog: `<img alt="" src="images/dogball.png">`,
       elephant: `<img alt="" src="images/elephantball.png">`,
       arrows: SVG_ARROWS,
       frozenpotion: SVG_FROZENPOTION,
+      icegod: SVG_ICEGOD,
+      chesselephant: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:0;bottom:0;width:38px;height:38px;border-radius:50%;background:conic-gradient(#f8fafc 0 25%,#1e293b 0 50%,#f8fafc 0 75%,#1e293b 0);opacity:.22"></span>
+        <img alt="" src="images/elephantball.png" style="position:absolute;left:2px;bottom:0;width:36px;height:36px;object-fit:contain">
+        <span style="position:absolute;left:5px;top:0;width:28px;height:11px;border-radius:3px 3px 2px 2px;background:linear-gradient(#fef08a,#f59e0b);border:1.5px solid #92400e;box-shadow:0 1px 3px #78350f55"></span>
+        <span style="position:absolute;left:9px;top:-4px;color:#fbbf24;font-size:15px;font-weight:800;line-height:15px;text-shadow:0 1px 0 #92400e">♛</span>
+        <span style="position:absolute;right:0;bottom:0;width:17px;height:17px;border-radius:4px;background:#0f172a;color:#f8fafc;font-size:12px;font-weight:800;line-height:17px;text-align:center;border:1px solid #fbbf24">♞</span>
+      </span>`,
       doghouse: SVG_HOUSE,
       legendarycat: SVG_LEGENDARYCAT,
       tank: SVG_TANK,
@@ -5228,8 +5240,8 @@
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelector(".cb-title").textContent = online ? "超标战争 · 联机对战" : `超标战争 · ${profile.label}难度`;
         root.querySelector(".cb-sub").textContent = online
-          ? "20 张超标兵种 · 联机赛 1 分钟 · 无加时 · 能量上限 150"
-          : `20 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+          ? "22 张超标兵种 · 联机赛 1 分钟 · 无加时 · 能量上限 150"
+          : `22 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         const aiSuperHand = isOnline()
@@ -5497,6 +5509,19 @@
         shield: opts.shield || 0,
         shieldUntil: opts.shield ? G.time + (opts.shieldDuration || 9999) : 0,
         frozenUntil: 0,
+        iceGod: !!def.iceGod,
+        iceGodThawAt: def.iceGod ? G.time + (def.thawTime || 10) : 0,
+        iceGodAwake: !def.iceGod,
+        iceVolleyCd: 0,
+        iceVolleyInterval: def.iceVolleyInterval ?? 1.85,
+        iceVolleyCount: def.iceVolleyCount || 8,
+        iceVolleyShot: 0,
+        chessBall: !!def.chessBall,
+        chessMini: !!def.chessMini,
+        chessPromoted: false,
+        chessPattern: 0, chessPatternIndex: 0, chessDashTimer: 0.3,
+        chessDirX: 0, chessDirY: 0, chessContactCd: 0, chessSpawnCd: 0.6,
+        chessPromoteTower: null,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
@@ -5991,13 +6016,13 @@
     // 全 AI 禁用卡：这些卡只允许玩家使用，AI 不会出牌，也不会从传奇猫屋召唤
     const AI_DISABLED_CARDS = ["animalgun"];
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
-    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "gardenercat"];
+    const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "gardenercat", "chesselephant"];
     const AI_VALUE = {
       tank: 96, flyingelephant: 90, legion: 84, elephantrider: 78,
       charm: 60, elephant: 42, lightning: 54, ice: 52, grenadecat: 50,
       fourcat: 74, mosquito: 58, bombdog: 62, slime: 76, jetcat: 60, tornado: 58, spike: 64, petrifier: 72, bomber: 86, hospital: 70, illusionist: 78, collector: 56, timemage: 70, flamedog: 50, doghouse: 52, dog: 48, cat: 42, minis: 24, arrows: 12,
       elephantdoghouse: 94, animalgun: 96, gardenercat: 112, doctorstrange: 122, bombmaster: 116, legendarycat: 104, sportscat: 72, zombiecat: 92, vampirehospital: 94,
-      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, frozenpotion: 100, programmermaster: 118, magecat: 120, whitebook: 132, englishfish: 118
+      airtank: 96, minerteam: 86, superminis: 68, superflamedog: 98, superarrows: 100, superelephant: 108, chesselephant: 104, frozenpotion: 100, programmermaster: 118, magecat: 120, whitebook: 132, englishfish: 118
     };
     const AI_DEFENDERS = ["cat", "grenadecat", "flamedog", "lightning", "ice", "dog", "minis", "charm", "sportscat", "zombiecat", "tank", "fourcat", "bombdog", "bombmaster", "superelephant", "magecat", "whitebook"];
 
@@ -6057,6 +6082,11 @@
         if (strongestThreat && strongestThreat.hp >= 1000) score += 34;
         if (profile.style === "hard" && threats.length >= 2) score += 16;
       }
+      if (id === "chesselephant") {
+        score += threats.length ? 18 : 54;
+        const enemyRoyal = G.towers.filter(tower => tower.team === 0 && tower.hp > 0 && tower.kind === "royal").length;
+        if (enemyRoyal <= 1) score += 22;
+      }
       if (id === "doctorstrange") {
         score += threats.length >= 2 ? 85 : 18;
         if (strongestThreat && strongestThreat.hp >= 800) score += 30;
@@ -6111,12 +6141,12 @@
     function aiPickGoal() {
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
       if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
-        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant"];
+        const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant", "chesselephant"];
         const readyAggressive = aggressive.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
       const bigCards = battleMode === "super"
-        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "programmermaster", "magecat", "whitebook", "englishfish"]
+        ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "programmermaster", "magecat", "whitebook", "englishfish"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
       if (!available.length) return null;
@@ -6331,6 +6361,225 @@
       endGame(null, "draw");
     }
 
+    function iceGodPickTarget(unit) {
+      const enemyTeam = 1 - unit.team;
+      let best = null;
+      let bestDistance = unit.range;
+      for (const other of G.units) {
+        if (other === unit || other.dead || other.team !== enemyTeam || other.petrified) continue;
+        const distance = dist(unit, other);
+        if (distance <= bestDistance) { best = other; bestDistance = distance; }
+      }
+      for (const structure of G.towers.concat(G.buildings)) {
+        if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
+        const distance = dist(unit, structure);
+        if (distance <= bestDistance) { best = structure; bestDistance = distance; }
+      }
+      return best;
+    }
+
+    function fireIceGodVolley(unit, target) {
+      const variants = ["firecracker", "redpacket", "ice"];
+      const continuous = (unit.iceVolleyInterval ?? 1.85) <= 0;
+      const count = continuous ? 1 : (unit.iceVolleyCount || 8);
+      const shot = unit.iceVolleyShot || 0;
+      for (let i = 0; i < count; i += 1) {
+        const angle = i / count * Math.PI * 2;
+        G.projectiles.push({
+          type: "ice", team: unit.team,
+          x: unit.x + Math.cos(angle) * 10,
+          y: unit.y + Math.sin(angle) * 7,
+          target, lx: target.x, ly: target.y,
+          damage: unit.damage,
+          speed: 390 + (i % 3) * 28,
+          splashRadius: 38,
+          variant: variants[(shot + i) % variants.length],
+          source: "icegod",
+          dead: false
+        });
+      }
+      unit.iceVolleyShot = shot + count;
+      if (!continuous || shot % 12 === 0) {
+        addEffect("ice", { x: target.x, y: target.y, r: 62, life: 0.45, maxLife: 0.45, team: unit.team });
+      }
+    }
+
+    // ---------- 国际象球 ----------
+    function chessRoyalTarget(unit) {
+      const enemyTeam = 1 - unit.team;
+      let best = null;
+      let bestDistance = Infinity;
+      for (const tower of G.towers) {
+        if (tower.team !== enemyTeam || tower.hp <= 0 || tower.untargetable || tower.kind !== "royal") continue;
+        const distance = dist(unit, tower);
+        if (distance < bestDistance) {
+          best = tower;
+          bestDistance = distance;
+        }
+      }
+      if (best) return best;
+      for (const tower of G.towers) {
+        if (tower.team !== enemyTeam || tower.hp <= 0 || tower.untargetable || tower.kind !== "king") continue;
+        const distance = dist(unit, tower);
+        if (distance < bestDistance) {
+          best = tower;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    }
+
+    function chessDashDirection(unit, tower, pattern) {
+      const dx = tower.x - unit.x;
+      const dy = tower.y - unit.y;
+      const sx = Math.sign(dx) || 1;
+      const sy = Math.sign(dy) || 1;
+      if (pattern === 1) {
+        return { x: sx * 0.7071, y: sy * 0.7071, label: "象" };
+      }
+      if (pattern === 2) {
+        let x = sx;
+        let y = sy * 2;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          x = sx * 2;
+          y = sy;
+        }
+        const length = Math.hypot(x, y) || 1;
+        return { x: x / length, y: y / length, label: "马" };
+      }
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        return { x: sx, y: 0, label: "车" };
+      }
+      return { x: 0, y: sy, label: "车" };
+    }
+
+    function promoteChessElephant(unit, tower) {
+      if (unit.chessPromoted) return;
+      unit.chessPromoted = true;
+      unit.chessPromoteTower = tower || null;
+      const bonusHp = Math.round(unit.maxHp * 0.45);
+      unit.maxHp += bonusHp;
+      unit.hp = Math.min(unit.maxHp, unit.hp + bonusHp);
+      unit.r += 4;
+      unit.speed = 0;
+      unit.range = 430;
+      unit.damage = 0;
+      unit.ranged = true;
+      unit.chessSpawnCd = 0.35;
+      addEffect("spellText", { x: unit.x, y: unit.y - 58, text: "升变！", color: "#fbbf24", life: 1.05, maxLife: 1.05 });
+      addEffect("burst", { x: unit.x, y: unit.y, r: 64, color: "#fbbf24", life: 0.55, maxLife: 0.55, team: unit.team });
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 44, life: 0.5, maxLife: 0.5, team: unit.team });
+    }
+
+    function updatePromotedChessElephant(unit, dt) {
+      let minis = 0;
+      for (const other of G.units) {
+        if (!other.dead && other.team === unit.team && other.chessMini) minis += 1;
+      }
+      unit.chessSpawnCd = (unit.chessSpawnCd || 0) - dt;
+      if (unit.chessSpawnCd > 0) return;
+      if (minis >= 10) {
+        unit.chessSpawnCd = 0.7;
+        return;
+      }
+      const count = minis <= 2 ? 3 : (minis <= 6 ? 2 : 1);
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + G.time * 0.55;
+        spawnUnit(
+          unit.team,
+          CARD_DEFS.chessmini,
+          unit.x + Math.cos(angle) * 24,
+          unit.y + Math.sin(angle) * 18,
+          { unclamped: true, chessMini: true }
+        );
+      }
+      addEffect("spawn", { x: unit.x, y: unit.y, r: 38, life: 0.45, maxLife: 0.45, team: unit.team });
+      addEffect("burst", { x: unit.x, y: unit.y, r: 30, color: "#fbbf24", life: 0.28, maxLife: 0.28, team: unit.team });
+      unit.chessSpawnCd = count === 3 ? 1.9 : (count === 2 ? 1.5 : 1.15);
+    }
+
+    function updateChessElephant(unit, dt) {
+      if (unit.chessPromoted) {
+        updatePromotedChessElephant(unit, dt);
+        return true;
+      }
+      const tower = chessRoyalTarget(unit);
+      if (!tower) return false;
+      if (dist(unit, tower) <= unit.r + tower.r + 8) {
+        promoteChessElephant(unit, tower);
+        return true;
+      }
+      unit.chessDashTimer = (unit.chessDashTimer || 0) - dt;
+      if (unit.chessDashTimer <= 0) {
+        unit.chessPattern = (unit.chessPatternIndex || 0) % 3;
+        unit.chessPatternIndex = (unit.chessPatternIndex || 0) + 1;
+        const direction = chessDashDirection(unit, tower, unit.chessPattern);
+        unit.chessDirX = direction.x;
+        unit.chessDirY = direction.y;
+        unit.chessDashTimer = unit.chessPattern === 2 ? 0.62 : 0.78;
+        addEffect("spellText", { x: unit.x, y: unit.y - 38, text: direction.label, color: "#e0f2fe", life: 0.45, maxLife: 0.45 });
+      }
+      const dashSpeed = unit.speed * (unit.chessPattern === 2 ? 3.0 : 2.25);
+      unit.x = clamp(unit.x + unit.chessDirX * dashSpeed * dt, 34, W - 34);
+      unit.y = clamp(unit.y + unit.chessDirY * dashSpeed * dt, 34, H - 34);
+
+      unit.chessContactCd = (unit.chessContactCd || 0) - dt;
+      if (unit.chessContactCd <= 0) {
+        let hitSomething = false;
+        for (const other of G.units) {
+          if (other.dead || other.team === unit.team) continue;
+          if (dist(unit, other) <= unit.r + other.r + 8) {
+            damage(other, Math.max(80, unit.damage * 0.62));
+            hitSomething = true;
+          }
+        }
+        if (hitSomething) {
+          unit.chessContactCd = 0.55;
+          addEffect("burst", { x: unit.x, y: unit.y, r: 36, color: "#bae6fd", life: 0.25, maxLife: 0.25, team: unit.team });
+        }
+      }
+
+      const touchedTower = chessRoyalTarget(unit);
+      if (touchedTower && dist(unit, touchedTower) <= unit.r + touchedTower.r + 8) {
+        promoteChessElephant(unit, touchedTower);
+      }
+      return true;
+    }
+
+    function updateIceGod(unit, dt) {
+      if (unit.frozenUntil > G.time || unit.stunUntil > G.time) {
+        if (unit.iceGodThawAt > G.time) unit.iceGodThawAt += dt;
+        return;
+      }
+      if (G.time < unit.iceGodThawAt) {
+        unit.iceGodAwake = false;
+        return;
+      }
+      if (!unit.iceGodAwake) {
+        unit.iceGodAwake = true;
+        unit.iceVolleyCd = 0;
+        addEffect("ice", { x: unit.x, y: unit.y, r: 58, life: 0.55, maxLife: 0.55, team: unit.team });
+      }
+      const interval = unit.iceVolleyInterval ?? 1.85;
+      if (interval > 0) {
+        unit.iceVolleyCd -= dt;
+        if (unit.iceVolleyCd > 0) return;
+      } else {
+        let activeIce = 0;
+        for (const projectile of G.projectiles) {
+          if (projectile.source === "icegod") activeIce += 1;
+        }
+        if (activeIce >= 140) return;
+      }
+      const target = iceGodPickTarget(unit);
+      if (!target) {
+        if (interval > 0) unit.iceVolleyCd = 0.45;
+        return;
+      }
+      fireIceGodVolley(unit, target);
+      unit.iceVolleyCd = interval > 0 ? interval : 0;
+    }
+
     function updateUnits(dt) {
       for (const unit of G.units) {
         if (unit.dead) continue;
@@ -6356,6 +6605,7 @@
           }
         }
         if (unit.petrified) continue;
+        if (unit.iceGod) { updateIceGod(unit, dt); continue; }
         if (unit.armApplied && unit.armUntil <= G.time) {
           unit.range = unit.armBaseRange || unit.range;
           unit.speed = unit.armBaseSpeed || unit.speed;
@@ -6371,6 +6621,7 @@
           continue;
         }
         if (unit.englishIdleUntil > G.time) continue;
+        if (unit.chessBall && updateChessElephant(unit, dt)) continue;
         if (unit.kind === "elephantdoghouse") {
           unit.doghouseCd -= dt;
           if (unit.doghouseCd <= 0) {
@@ -8389,7 +8640,7 @@
       const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
       const x = unit.x + Math.cos(direction) * 28;
       const y = unit.y + Math.sin(direction) * 28;
-      const creature = ["minis", "elephant", "flyingelephant", "tank", "grenadecat", "animalgun", "bombdog"][Math.floor(Math.random() * 7)];
+      const creature = ["minis", "elephant", "flyingelephant", "tank", "grenadecat", "bombdog"][Math.floor(Math.random() * 6)];
       if (creature === "minis") {
         for (let i = 0; i < 25; i++) {
           const angle = i / 25 * Math.PI * 2;
@@ -8933,6 +9184,14 @@
         addEffect("lightning", { x: p.x, y: p.y, r: p.radius, life: 0.35, maxLife: 0.35, team: p.team });
       } else if (p.type === "ice") {
         if (p.target && p.target.hp > 0) { damage(p.target, p.damage * power); applySlow(p.target); }
+        if (p.splashRadius) {
+          for (const unit of G.units) {
+            if (unit.dead || unit.team === p.team || unit === p.target || unit.petrified) continue;
+            if (dist(unit, { x: p.x, y: p.y }) > p.splashRadius + unit.r) continue;
+            damage(unit, p.damage * 0.45 * power);
+            applySlow(unit);
+          }
+        }
         addEffect("ice", { x: p.x, y: p.y, life: 0.4, maxLife: 0.4, team: p.team });
       } else if (p.type === "charm") {
         if (p.target && p.target.hp > 0) {
@@ -9648,6 +9907,130 @@
       ctx.restore();
     }
 
+    function drawIceGodUnit(unit, cx, cy, size) {
+      const total = CARD_DEFS.icegod.thawTime || 10;
+      const remain = Math.max(0, unit.iceGodThawAt - G.time);
+      if (remain > 0) {
+        const progress = clamp(1 - remain / total, 0, 1);
+        const halfW = size * 0.44;
+        const halfH = size * 0.58;
+        ctx.save();
+        ctx.fillStyle = "rgba(56,189,248,.20)";
+        ctx.strokeStyle = "rgba(224,242,254,.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW * 0.72, cy - halfH);
+        ctx.lineTo(cx + halfW * 0.56, cy - halfH * 0.92);
+        ctx.lineTo(cx + halfW, cy - halfH * 0.18);
+        ctx.lineTo(cx + halfW * 0.7, cy + halfH * 0.82);
+        ctx.lineTo(cx - halfW * 0.5, cy + halfH);
+        ctx.lineTo(cx - halfW * 0.94, cy + halfH * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.24)";
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW * 0.62, cy - halfH * 0.86);
+        ctx.lineTo(cx - halfW * 0.1, cy - halfH * 0.5);
+        ctx.lineTo(cx - halfW * 0.3, cy + halfH * 0.7);
+        ctx.lineTo(cx - halfW * 0.8, cy + halfH * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(240,249,255,.82)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW * 0.34, cy - halfH * 0.74);
+        ctx.lineTo(cx - halfW * 0.06, cy - halfH * 0.22);
+        ctx.lineTo(cx - halfW * 0.2, cy + halfH * 0.32);
+        ctx.moveTo(cx + halfW * 0.28, cy - halfH * 0.58);
+        ctx.lineTo(cx + halfW * 0.16, cy - halfH * 0.06);
+        ctx.lineTo(cx + halfW * 0.34, cy + halfH * 0.5);
+        ctx.stroke();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.stroke();
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "700 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`解冻 ${Math.round(progress * 100)}%`, cx, cy + size * 0.52);
+        ctx.restore();
+        return;
+      }
+      const pulse = 0.5 + 0.5 * Math.sin((G.time || 0) * 4.2);
+      ctx.save();
+      ctx.strokeStyle = `rgba(251,191,36,${0.55 + pulse * 0.3})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.58, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#dc2626";
+      roundRectPath(cx - size * 0.3, cy - size * 0.6, size * 0.6, size * 0.15, 5);
+      ctx.fill();
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(cx - size * 0.3, cy - size * 0.46, size * 0.6, size * 0.05);
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "800 8px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("财", cx, cy - size * 0.525);
+      ctx.restore();
+    }
+
+    function drawChessElephantOverlay(unit, cx, cy, size) {
+      if (unit.chessMini) return;
+      ctx.save();
+      if (unit.chessPromoted) {
+        ctx.strokeStyle = "rgba(251,191,36,.9)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        const crownY = cy - size / 2 - 2;
+        ctx.fillStyle = "#fbbf24";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, crownY + 5);
+        ctx.lineTo(cx - 10, crownY - 6);
+        ctx.lineTo(cx - 4, crownY + 1);
+        ctx.lineTo(cx, crownY - 7);
+        ctx.lineTo(cx + 4, crownY + 1);
+        ctx.lineTo(cx + 10, crownY - 6);
+        ctx.lineTo(cx + 12, crownY + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.arc(cx, crownY + 1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = "rgba(96,165,250,.8)";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(15,23,42,.88)";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx - size / 2 - 2, cy - size / 2 + 2, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("♞", cx - size / 2 - 2, cy - size / 2 + 2.5);
+      }
+      ctx.restore();
+    }
+
     function drawUnit(unit) {
       const image = unitImages[unit.sprite] || unitImages.cat;
       const size = unit.scale < 0.7 ? 22 : (unit.r * 2 + 16) * unit.scale;
@@ -10221,6 +10604,8 @@
         ctx.fill();
         ctx.globalAlpha = 1;
       }
+      if (unit.iceGod) drawIceGodUnit(unit, cx, cy, size);
+      if (unit.chessBall) drawChessElephantOverlay(unit, cx, cy, size);
       ctx.restore();
       drawHpBar(cx, cy - size / 2 - 11, Math.max(28, size * 0.9), unit.hp / unit.maxHp);
     }
@@ -10447,6 +10832,69 @@
       }
     }
 
+    function drawIceShardProjectile(p, x, y) {
+      const angle = p.lx !== undefined ? Math.atan2((p.ly || y) - y, (p.lx || x) - x) : 0;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      if (p.variant === "firecracker") {
+        ctx.fillStyle = "#dc2626";
+        roundRectPath(-3.4, -8, 6.8, 16, 2.4);
+        ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(-3.4, -4.5, 6.8, 2.2);
+        ctx.fillRect(-3.4, 3.2, 6.8, 2.2);
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(2.4, -8);
+        ctx.quadraticCurveTo(7, -13, 4, -16);
+        ctx.stroke();
+        ctx.fillStyle = "#fb923c";
+        ctx.beginPath();
+        ctx.arc(4, -16.5, 1.8 + Math.sin((G.time || 0) * 18) * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.variant === "redpacket") {
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.4;
+        roundRectPath(-5.5, -7, 11, 14, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7f1d1d";
+        ctx.font = "700 4.5px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("福", 0, 0.2);
+      } else {
+        const spin = (G.time || 0) * 8 + (p.x || 0) * 0.02;
+        ctx.rotate(spin);
+        ctx.fillStyle = "rgba(125,211,252,.95)";
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -9);
+        ctx.lineTo(4.6, 0);
+        ctx.lineTo(0, 9);
+        ctx.lineTo(-4.6, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(-2, 0);
+        ctx.moveTo(8, 3);
+        ctx.lineTo(2, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawProjectile(p) {
       let x, y;
       if (p.type === "grenade" || p.type === "icebucket") {
@@ -10620,10 +11068,7 @@
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke();
         }
       } else if (p.type === "ice") {
-        ctx.fillStyle = "rgba(125,211,252,.9)";
-        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+        drawIceShardProjectile(p, x, y);
       } else if (p.type === "petrify") {
         ctx.fillStyle = "#a8a29e";
         ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
@@ -11382,7 +11827,7 @@
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "20 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
+        sub.textContent = "22 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -11838,7 +12283,9 @@
           unit.slimeTier || 0,
           unit.drops || 0,
           unit.chargeState === "charge" ? 2 : (unit.chargeState === "windup" ? 1 : 0),
-          unit.robotType || ""
+          unit.robotType || "",
+          unit.iceGod ? round1(unit.iceGodThawAt) : 0,
+          (unit.chessBall ? 1 : 0) | (unit.chessPromoted ? 2 : 0) | (unit.chessMini ? 4 : 0)
         ];
       };
       return {
@@ -11857,7 +12304,13 @@
         w: G.towers.map(tower => Math.round(tower.hp)),
         p: G.projectiles
           .filter(projectile => projectile.type !== "grenade")
-          .map(projectile => [Math.round(projectile.x), Math.round(projectile.y), Math.max(0, PROJ_KEYS.indexOf(projectile.type)), ["bowling", "basketball", "dumbbell"].indexOf(projectile.weapon) + 1])
+          .map(projectile => [
+            Math.round(projectile.x), Math.round(projectile.y),
+            Math.max(0, PROJ_KEYS.indexOf(projectile.type)),
+            projectile.type === "ice"
+              ? Math.max(0, ["ice", "firecracker", "redpacket"].indexOf(projectile.variant) + 1)
+              : ["bowling", "basketball", "dumbbell"].indexOf(projectile.weapon) + 1
+          ])
       };
     }
 
@@ -11877,6 +12330,7 @@
       const previousUnits = G.units;
       G.units = (snapshot.u || []).map(row => {
         const flags = row[8];
+        const chessFlags = row[15] || 0;
         return {
           type: "unit", team: row[0], x: row[1], y: row[2], r: row[3],
           hp: row[4], maxHp: row[5],
@@ -11914,9 +12368,23 @@
             : (flags & 8388608) ? "vampiremosquito"
             : (flags & 524288) ? "elephantdoghouse"
             : (flags & 262144) ? "airtank"
-            : (flags & 256) ? "elephantrider" : null,
+            : (flags & 256) ? "elephantrider"
+            : (chessFlags & 4) ? "chessmini"
+            : (chessFlags & 1) ? "chesselephant" : null,
           drops: row[11] || 0, dropCd: (flags & 262144) ? 0.8 : 0.5,
           slashMarks: row[9] || 0,
+          iceGod: (row[14] || 0) > 0,
+          iceGodThawAt: row[14] || 0,
+          iceGodAwake: !(row[14] || 0) || G.time >= row[14],
+          iceVolleyCd: 999,
+          iceVolleyInterval: 1.85,
+          iceVolleyCount: 8,
+          chessBall: !!(chessFlags & 1),
+          chessMini: !!(chessFlags & 4),
+          chessPromoted: !!(chessFlags & 2),
+          chessPattern: 0, chessPatternIndex: 0, chessDashTimer: 0.3,
+          chessDirX: 0, chessDirY: 0, chessContactCd: 0, chessSpawnCd: 0.6,
+          chessPromoteTower: null,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
           charmedUntil: (flags & 1024) ? G.time + 1 : 0,
           hitFlash: 0, dead: false
@@ -11955,6 +12423,7 @@
       G.projectiles = (snapshot.p || []).map(row => ({
         type: PROJ_KEYS[row[2]] || "fireball", x: row[0], y: row[1],
         weapon: row[2] === 7 ? (["", "bowling", "basketball", "dumbbell"][row[3]] || "basketball") : undefined,
+        variant: row[2] === 2 && row[3] > 0 ? (["ice", "firecracker", "redpacket"][row[3] - 1] || undefined) : undefined,
         dead: false
       }));
       G.running = true;
