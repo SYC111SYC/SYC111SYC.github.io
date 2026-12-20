@@ -73,6 +73,14 @@
   let noticePollTimer = null;
   let noticeRefreshTimer = null;
   let insiderStatusData = null;
+  let membershipState = {
+    active: false,
+    tier: "",
+    expiresAt: "",
+    trialUsed: false,
+    trialAvailable: false,
+    pvpBonusSeconds: 0
+  };
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch { return null; }
@@ -243,7 +251,7 @@
 
   function emit(reason) {
     window.dispatchEvent(new CustomEvent("catball:account-state", {
-      detail: { reason, user: getUser(), snapshot: getSnapshot(), syncStatus }
+      detail: { reason, user: getUser(), snapshot: getSnapshot(), syncStatus, membership: getMembership() }
     }));
   }
 
@@ -257,6 +265,96 @@
 
   function getSnapshot() {
     return snapshot ? { state: JSON.parse(JSON.stringify(snapshot)), revision } : null;
+  }
+
+  function getMembership() {
+    return {
+      active: Boolean(membershipState.active),
+      tier: membershipState.active ? membershipState.tier : "",
+      expiresAt: membershipState.expiresAt || "",
+      trialUsed: Boolean(membershipState.trialUsed),
+      trialAvailable: Boolean(membershipState.trialAvailable),
+      pvpBonusSeconds: Number(membershipState.pvpBonusSeconds) || 0
+    };
+  }
+
+  function resetMembership() {
+    membershipState = {
+      active: false,
+      tier: "",
+      expiresAt: "",
+      trialUsed: false,
+      trialAvailable: false,
+      pvpBonusSeconds: 0
+    };
+  }
+
+  async function loadMembership(notifyChange = true) {
+    if (!session) {
+      resetMembership();
+      if (notifyChange) emit("membership-guest");
+      return { ok: false, msg: "未登录" };
+    }
+    try {
+      const data = await request("membership-status", { token: session.token });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return data;
+      }
+      if (data.ok) {
+        membershipState = {
+          active: Boolean(data.active),
+          tier: typeof data.tier === "string" ? data.tier : "",
+          expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : "",
+          trialUsed: Boolean(data.trialUsed),
+          trialAvailable: Boolean(data.trialAvailable),
+          pvpBonusSeconds: Number(data.pvpBonusSeconds) || 0
+        };
+        if (notifyChange) emit("membership");
+      }
+      return data;
+    } catch (error) {
+      console.error("会员状态读取失败", error);
+      return { ok: false, msg: networkMessage(error) };
+    }
+  }
+
+  async function buyMembership(tier, months) {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再购买会员" };
+    const data = await request("membership-purchase", {
+      token: session.token,
+      tier,
+      months
+    });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      return data;
+    }
+    if (data.ok) {
+      if (data.state && Number.isSafeInteger(Number(data.revision))) {
+        applyRemoteState(data.state, Number(data.revision), "membership-purchased");
+      }
+      await loadMembership(false);
+      emit("membership");
+    }
+    return data;
+  }
+
+  async function startMembershipTrial() {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再领取会员试用" };
+    const data = await request("membership-trial", { token: session.token });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      return data;
+    }
+    if (data.ok) {
+      if (data.state && Number.isSafeInteger(Number(data.revision))) {
+        applyRemoteState(data.state, Number(data.revision), "membership-trial");
+      }
+      await loadMembership(false);
+      emit("membership");
+    }
+    return data;
   }
 
   function setSyncStatus(value) {
@@ -382,14 +480,14 @@
               <div class="cb-insider-head">
                 <div>
                   <strong class="cb-insider-title">Insider 预览空间</strong>
-                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览；通过时会扣除 150 积分，积分不足 150 时无法通过。站长账号始终可以进入。</p>
+                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览。基础审核费 150 积分，会员价：Super 120 / Pro 45 / Ultimate 15；积分不足对应费用时无法通过。站长账号始终可以进入。</p>
                 </div>
                 <span class="cb-insider-badge" hidden>INSIDER</span>
               </div>
               <p class="cb-insider-status">正在读取资格…</p>
               <textarea class="cb-insider-input" rows="2" maxlength="500" placeholder="申请理由（可选，最多 500 字）"></textarea>
               <div class="cb-insider-actions">
-                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格（150 积分）</button>
+                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格（150 积分起）</button>
                 <button class="cb-account-secondary cb-insider-preview" type="button" hidden>进入 Insider 预览空间</button>
               </div>
               <p class="cb-account-message cb-insider-message" role="status"></p>
@@ -565,6 +663,7 @@
       pvpQuotaPercent: root.querySelector(".cb-pvp-quota-percent"),
       pvpQuotaTrack: root.querySelector(".cb-pvp-quota-track"),
       pvpQuotaFill: root.querySelector(".cb-pvp-quota-fill"),
+      pvpQuotaDesc: root.querySelector(".cb-pvp-quota-desc"),
       pvpQuotaCopy: root.querySelector(".cb-pvp-quota-copy"),
       pvpQuotaRefresh: root.querySelector(".cb-pvp-quota-refresh"),
       pvpQuotaMessage: root.querySelector(".cb-pvp-quota-message"),
@@ -1772,7 +1871,7 @@
       return;
     }
     if (!ui.insiderApply) return;
-    if (!window.confirm("Insider 申请通过后会扣除 150 积分；积分不足 150 时无法通过。确定提交申请吗？")) return;
+    if (!window.confirm("Insider 申请通过后会按会员等级扣除 150 / 120 / 45 / 15 积分；积分不足对应费用时无法通过。确定提交申请吗？")) return;
     ui.insiderApply.disabled = true;
     setInsiderMessage("正在提交申请…");
     try {
@@ -1820,6 +1919,14 @@
     if (ui.pvpQuotaTrack) {
       ui.pvpQuotaTrack.setAttribute("aria-valuemax", String(limit));
       ui.pvpQuotaTrack.setAttribute("aria-valuenow", String(Math.min(used, limit)));
+    }
+    if (ui.pvpQuotaDesc) {
+      const bonus = Math.max(0, Number(data.membershipBonusSeconds) || 0);
+      const tier = String(data.membershipTier || "");
+      const tierName = tier === "ultimate" ? "Ultimate" : tier === "pro" ? "Pro" : tier === "super" ? "Super" : "";
+      ui.pvpQuotaDesc.textContent = bonus > 0
+        ? `基础 250 秒 + ${tierName} 会员 ${bonus} 秒，本月共 ${formatQuotaClock(limit)}；仅联机对局消耗，额度用完不会打断正在进行的一局。`
+        : "每个自然月 4 分 10 秒（250 秒），仅联机对局消耗；额度用完不会打断正在进行的一局。";
     }
     if (ui.pvpQuotaCopy) {
       const month = String(data.month || "").replace("-", " 年 ") + " 月";
@@ -1984,6 +2091,7 @@
     transferInitialized = false;
     transferToken = "";
     transferVerifiedEmail = "";
+    resetMembership();
     saveSession();
     restoreGuestState();
     setSyncStatus("登录已过期");
@@ -2078,6 +2186,7 @@
       try {
         const loaded = await hydrate(true);
         if (loaded) await loadNickname();
+        if (loaded) await loadMembership(false);
         return loaded;
       } catch { return false; }
     }
@@ -2091,6 +2200,8 @@
       if (!data.ok) throw new Error(data.msg || "读取失败");
       if (data.state) applyRemoteState(data.state, data.revision, "cloud-refreshed");
       await loadNickname();
+      await loadMembership(false);
+      emit("membership");
       return Boolean(data.state);
     } catch (error) {
       console.error("猫球云存档刷新失败", error);
@@ -2114,6 +2225,7 @@
     transferInitialized = false;
     transferToken = "";
     transferVerifiedEmail = "";
+    resetMembership();
     saveSession();
     restoreGuestState();
     setSyncStatus("未登录");
@@ -2280,6 +2392,10 @@
       if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
       const points = Number(data.awarded ?? data.points) || 0;
       if (applyRedeemResult(data)) {
+        if (data.membership) {
+          await loadMembership(false);
+          emit("membership-gift");
+        }
         return { ok: true, msg: data.message || `兑换成功，获得 ${points} 积分`, points };
       }
       // 旧版兑换接口只核销、不带最新存档：本地入账后必须等待云同步完成再返回
@@ -2323,6 +2439,7 @@
       updateUi();
       const loaded = await hydrate(true);
       if (loaded) await loadNickname();
+      if (loaded) await loadMembership(false);
       if (loaded) await flushPendingGifts();
       emit("ready");
       readyResolve(loaded);
@@ -2571,7 +2688,11 @@
         return false;
       }
     },
-    loadPvpQuota
+    loadPvpQuota,
+    getMembership,
+    refreshMembership: () => loadMembership(),
+    startMembershipTrial,
+    buyMembership
   };
 
   function start() {
