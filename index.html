@@ -2550,17 +2550,59 @@
             font-weight: 800;
         }
 
-        /* ---------- 顶级玩家像素墨镜 ---------- */
+        /* ---------- 顶级玩家彩虹帽 + 彩虹拖尾 ---------- */
         .pet-topcat {
-            top: 25px;
-            left: 14px;
+            top: 4px;
+            left: 26px;
             z-index: 3;
-            width: 66px;
-            height: 24px;
-            filter: drop-shadow(0 2px 2px rgba(15, 23, 42, .28));
+            width: 38px;
+            height: 27px;
+            filter: drop-shadow(0 2px 2px rgba(15, 23, 42, .16));
         }
 
-        .pet-topcat svg { display: block; width: 100%; height: 100%; }
+        .pet-topcat svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            shape-rendering: geometricPrecision;
+        }
+
+        .pet-rainbow-trail {
+            top: 10px;
+            left: -3px;
+            z-index: 2;
+            width: 96px;
+            height: 26px;
+            overflow: visible;
+            opacity: .72;
+            transform-origin: 48px 13px;
+            filter: drop-shadow(0 1px 2px rgba(73, 45, 120, .18));
+            will-change: opacity, transform;
+        }
+
+        .pet-rainbow-trail.active {
+            display: block;
+            animation: topcatTrailSway 2.2s ease-in-out infinite;
+        }
+
+        .pet-rainbow-trail .trail-left,
+        .pet-rainbow-trail .trail-right {
+            opacity: 0;
+            transition: opacity .16s ease;
+        }
+
+        .pet-rainbow-trail[data-dir="left"] .trail-left,
+        .pet-rainbow-trail[data-dir="both"] .trail-left,
+        .pet-rainbow-trail[data-dir="both"] .trail-right,
+        .pet-rainbow-trail[data-dir="right"] .trail-right {
+            opacity: 1;
+        }
+
+        @keyframes topcatTrailSway {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(2px) rotate(1deg); }
+        }
 
     </style>
     <link rel="stylesheet" href="css/account.css">
@@ -2834,7 +2876,7 @@
                                     <li>Insider 申请 1 折（15 积分）</li>
                                     <li>站名金色标识</li>
                                     <li>全站商品 7 折</li>
-                                    <li>可装备专属「顶级玩家」像素墨镜</li>
+                                    <li>可装备专属「顶级玩家」彩虹渐变帽（含彩虹拖尾）</li>
                                 </ul>
                                 <div class="membership-actions">
                                     <button class="membership-buy" type="button" data-membership-tier="ultimate" data-membership-months="1" data-membership-cost="1500">1 个月 · 1500 积分</button>
@@ -2962,7 +3004,6 @@
             <a href="clock.html">世界时间</a>
             <a href="connect.html">联机</a>
             <a href="giftcard.html">礼品卡</a>
-            <a href="/preview">insider空间</a>
             <a href="pvpgame.html">对战游戏~</a>
         </nav>
     </header>
@@ -3091,6 +3132,36 @@
             <path d="M13 23h43l-13-14H31m12 0h15l10 14m-10-14V3" fill="none" stroke="#65a8d7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M31 9h12" stroke="#ff9d55" stroke-width="4" stroke-linecap="round"/>
         </svg>
+        <svg class="pet-cosmetic pet-rainbow-trail" id="petRainbowTrail" viewBox="0 0 96 26" data-dir="left" aria-hidden="true">
+            <defs>
+                <linearGradient id="topcatTrailLeft" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="-40" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+                <linearGradient id="topcatTrailRight" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="136" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+            </defs>
+            <g class="trail-left">
+                <path d="M26 13C18 4 10 22 0 13S-22 5 -40 15" fill="none" stroke="url(#topcatTrailLeft)" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+                <path d="M25 17C17 8 9 26 -1 17S-21 9 -36 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>
+                <path d="M28 8C20 0 12 15 2 7S-22 2 -38 9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+            </g>
+            <g class="trail-right">
+                <path d="M70 13C78 4 86 22 96 13S118 5 136 15" fill="none" stroke="url(#topcatTrailRight)" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+                <path d="M71 17C79 8 87 26 97 17S117 9 132 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>
+                <path d="M68 8C76 0 84 15 94 7S118 2 134 9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+            </g>
+        </svg>
         <div id="pet" class="pet"></div>
         <svg class="pet-cosmetic pet-brush" id="petBrush" viewBox="0 0 18 54" aria-hidden="true">
             <rect x="5" y="3" width="8" height="4" rx="2" fill="#f29aa7" stroke="#9d4c5b" stroke-width="1.2"/>
@@ -3099,16 +3170,30 @@
             <path d="M7.5 44.5h3l-1.5 3-1.5-3Z" fill="#3f4650"/>
             <path d="M7 9.5v27" stroke="#ffe58f" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
-        <svg class="pet-cosmetic pet-topcat" id="petTopcat" viewBox="0 0 66 24" aria-hidden="true">
-            <path d="M0 6h9v4H4v3H0zM57 6h9v7h-4v-3h-5z" fill="#1f2937"/>
-            <path d="M8 5h22v3h4v2h1v7H23v-2h-3v-4h-1v1H9v-2H7v-4h1z" fill="#111827"/>
-            <path d="M14 9h13v6H14z" fill="#77d7ff" fill-opacity=".72"/>
-            <path d="M15 10h4v2h-4zM21 12h5v2h-5z" fill="#e0f7ff" fill-opacity=".75"/>
-            <path d="M36 5h22v3h-1v-1h-4v2h-2v7h-9v-1h-4v-4h-1v-2h-3v-3z" fill="#111827"/>
-            <path d="M40 9h13v6H40z" fill="#77d7ff" fill-opacity=".72"/>
-            <path d="M41 10h4v2h-4zM47 12h5v2h-5z" fill="#e0f7ff" fill-opacity=".75"/>
-            <path d="M30 10h6v3h-6z" fill="#374151"/>
-            <path d="M9 6h3v2H9zM46 6h4v2h-4z" fill="#f5c542"/>
+        <svg class="pet-cosmetic pet-topcat" id="petTopcat" viewBox="0 0 48 34" aria-hidden="true">
+            <defs>
+                <linearGradient id="topcatRainbowHat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+                <linearGradient id="topcatRainbowBrim" gradientUnits="userSpaceOnUse" x1="48" y1="0" x2="0" y2="0">
+                    <stop offset="0" stop-color="#9b7bff"/>
+                    <stop offset=".2" stop-color="#4bb8ff"/>
+                    <stop offset=".4" stop-color="#5ee6a8"/>
+                    <stop offset=".6" stop-color="#ffd166"/>
+                    <stop offset=".8" stop-color="#ff9f1c"/>
+                    <stop offset="1" stop-color="#ff4d6d"/>
+                </linearGradient>
+            </defs>
+            <path d="M9 24 11 8Q11 4 15 4H33Q37 4 37 8L39 24Z" fill="url(#topcatRainbowHat)" stroke="#2f2b26" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M3 23H45Q48 23 48 26Q48 30 44 30H4Q0 30 0 26Q0 23 3 23Z" fill="url(#topcatRainbowBrim)" stroke="#2f2b26" stroke-width="1.2" stroke-linejoin="round"/>
+            <rect x="10" y="18" width="28" height="5" rx="1.5" fill="#fff" opacity=".55"/>
+            <path d="M35 10h2v2h2v2h-2v2h-2v-2h-2v-2h2z" fill="#fff" opacity=".92"/>
+            <path d="M11 9h3v2h-3z" fill="#fff" opacity=".7"/>
         </svg>
         <div class="pet-cosmetic pet-glasses" id="petGlasses" title="拖走眼镜，猫球会追着要回来">
             <svg viewBox="0 0 70 30" aria-hidden="true">
@@ -3758,12 +3843,22 @@
             petState.idleTimer = randomRange(60, 170);
         }
 
+        function updateTopcatTrail() {
+            const trail = document.getElementById('petRainbowTrail');
+            if (!trail || !trail.classList.contains('active')) return;
+            const vx = petState.vx || 0;
+            const dir = vx > 0.06 ? 'left' : vx < -0.06 ? 'right' : (trail.dataset.dir || 'left');
+            if (trail.dataset.dir !== dir) trail.dataset.dir = dir;
+            trail.style.opacity = String(Math.min(.94, .58 + Math.abs(vx) * .32));
+        }
+
         function setPetPosition() {
             const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
             const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
             petState.x = clamp(petState.x, 8, maxX);
             petState.y = clamp(petState.y, 8, maxY);
             petWrap.style.transform = `translate3d(${petState.x}px, ${petState.y}px, 0)`;
+            updateTopcatTrail();
         }
 
         function syncDoodleLayer() {
@@ -5345,7 +5440,12 @@
             petWrap.classList.toggle('brush-mode', brushActive);
             const topcatActive = storeInventory.equipped === 'topcat' && activeMembershipTier() === 'ultimate';
             const petTopcat = document.getElementById('petTopcat');
+            const petTrail = document.getElementById('petRainbowTrail');
             if (petTopcat) petTopcat.classList.toggle('active', topcatActive);
+            if (petTrail) {
+                petTrail.classList.toggle('active', topcatActive);
+                if (topcatActive) updateTopcatTrail();
+            }
             if (!isMagnifierActive() && petState.tour) endMagnifierTour();
         }
 
@@ -5371,7 +5471,7 @@
                 available.push({ id: 'lucky', name: '幸运灯牌', until: storeInventory.luckyUntil });
             }
             if (activeMembershipTier() === 'ultimate') {
-                available.push({ id: 'topcat', name: '顶级玩家 · 像素墨镜', membership: true });
+                available.push({ id: 'topcat', name: '顶级玩家 · 彩虹渐变帽', membership: true });
             }
             choices.innerHTML = '';
             const none = document.createElement('button');
@@ -5663,7 +5763,7 @@
             if (equipButton) {
                 const equipId = equipButton.dataset.equip;
                 if (equipId === 'topcat' && activeMembershipTier() !== 'ultimate') {
-                    setEconomyMessage('「顶级玩家」像素墨镜仅 Ultimate 会员有效期内可装备。', true);
+                    setEconomyMessage('「顶级玩家」彩虹渐变帽仅 Ultimate 会员有效期内可装备。', true);
                     return;
                 }
                 const nextInventory = { ...storeInventory, equipped: equipId };
