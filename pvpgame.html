@@ -308,6 +308,7 @@
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
               <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>22 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
             <section id="difficultyPanel" hidden>
@@ -4368,6 +4369,9 @@
         else if (button.dataset.mode === "super") {
           if (window.CardBattle) window.CardBattle.open("super");
         }
+        else if (button.dataset.mode === "endless") {
+          if (window.CardBattle) window.CardBattle.open("endless");
+        }
         else showSetup("online", true);
       }));
       document.querySelectorAll("[data-difficulty]").forEach(button => button.addEventListener("click", () => {
@@ -4527,8 +4531,9 @@
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
+    const isSuperRules = () => battleMode === "super" || battleMode === "endless";
     const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish"];
-    const activeCardOrder = () => battleMode === "super" ? SUPER_CARD_ORDER : CARD_ORDER;
+    const activeCardOrder = () => isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
     const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
     const OVERTIME_SECONDS = 120;   // 单机平局加时 2 分钟
@@ -4568,7 +4573,7 @@
       } catch (error) { return "medium"; }
     })();
     function activeAiProfile() {
-      return battleMode === "super" ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
+      return isSuperRules() ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
     }
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
     const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
@@ -4844,6 +4849,22 @@
       .cb-energy-track{height:10px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:8px 0 6px}
       .cb-energy-fill{height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#5b8cff);transition:width .12s linear}
       .cb-energy-note{margin:0;font-size:11px;color:#64748b}
+      .cb-trial{border:1px solid #e2b86b;border-radius:12px;padding:10px 11px;background:linear-gradient(180deg,#fff8e8,#fffdf7);box-shadow:0 6px 20px #b4530914}
+      .cb-trial[hidden]{display:none}
+      .cb-trial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:13px}
+      .cb-trial-head strong{color:#92400e}
+      .cb-trial-quit{border:1px solid #f0c36d;border-radius:7px;background:#fff;color:#9a3412;padding:3px 7px;font:700 10px inherit;cursor:pointer}
+      .cb-trial-stats{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:#78350f;margin-bottom:6px}
+      .cb-trial-stats b{font-variant-numeric:tabular-nums;color:#b45309}
+      .cb-trial-phase{font-size:11px;line-height:1.45;color:#92400e;background:#ffedd5;border:1px solid #fed7aa;border-radius:7px;padding:5px 7px;margin-bottom:8px}
+      .cb-trial-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      .cb-trial-grid button{border:1px solid #efcf95;border-radius:8px;background:#fff;padding:6px 7px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;font-family:inherit;color:#713f12;transition:.12s}
+      .cb-trial-grid button:last-child{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between}
+      .cb-trial-grid button strong{font-size:11px}
+      .cb-trial-grid button span{font-size:10px;color:#a16207}
+      .cb-trial-grid button:hover:not(:disabled){border-color:#d97706;background:#fffbeb}
+      .cb-trial-grid button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.2)}
+      .cb-trial-note{margin:6px 0 0;font-size:10px;line-height:1.35;color:#a16207}
       .cb-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
       .cb-card{position:relative;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:8px 6px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#243244;transition:.12s}
       .cb-card:hover{border-color:#5b8cff}
@@ -4925,7 +4946,7 @@
           </div>
         </header>
         <div class="cb-clockbar" id="cbClockBar">
-          <div class="cb-clock-main"><span class="cb-clock-label">剩余时间</span><strong id="cbClockText">03:00</strong></div>
+          <div class="cb-clock-main"><span class="cb-clock-label" id="cbClockLabel">剩余时间</span><strong id="cbClockText">03:00</strong></div>
           <span class="cb-clock-note" id="cbClockNote">AI 赛 3 分钟内摧毁更多皇家塔者获胜，打平进入 2 分钟加时；联机赛 1 分钟，无加时，时间到按皇家塔数判定。</span>
         </div>
         <div class="cb-netbar" id="cbNetBar" hidden>
@@ -4952,6 +4973,27 @@
               <div class="cb-energy-head"><span>能量</span><strong id="cbEnergyText">5 / 15</strong></div>
               <div class="cb-energy-track"><div class="cb-energy-fill" id="cbEnergyFill"></div></div>
               <p class="cb-energy-note">每 1.5 秒自动回复 1 点</p>
+            </div>
+            <div class="cb-trial" id="cbTrial" hidden>
+              <div class="cb-trial-head">
+                <strong>♾️ 无尽试炼</strong>
+                <button class="cb-trial-quit" type="button" id="cbTrialQuit">结束试炼</button>
+              </div>
+              <div class="cb-trial-stats">
+                <span>第 <b id="cbTrialWave">0</b> 波</span>
+                <span>XP <b id="cbTrialXp">0</b></span>
+                <span>连击 <b id="cbTrialCombo">×1.0</b></span>
+                <span>已清 <b id="cbTrialCleared">0</b> 波</span>
+              </div>
+              <div class="cb-trial-phase" id="cbTrialPhase">准备中…</div>
+              <div class="cb-trial-grid">
+                <button type="button" data-trialup="energy"><strong>能量上限</strong><span>+15 · <b id="cbTrialCostEnergy">12</b> XP</span></button>
+                <button type="button" data-trialup="cooldown"><strong>兵种冷却</strong><span>-8% · <b id="cbTrialCostCooldown">15</b> XP</span></button>
+                <button type="button" data-trialup="units"><strong>兵种强化</strong><span>+10% HP/攻击 · <b id="cbTrialCostUnits">18</b> XP</span></button>
+                <button type="button" data-trialup="tower"><strong>皇家塔升级</strong><span>+8% 生命 · <b id="cbTrialCostTower">20</b> XP</span></button>
+                <button type="button" data-trialup="heal"><strong>皇家塔回血</strong><span>回复 20% · <b id="cbTrialCostHeal">8</b> XP</span></button>
+              </div>
+              <p class="cb-trial-note">只有清空一波后的休息时间可以升级；升级会永久保留到本局结束。</p>
             </div>
             <div class="cb-hand" id="cbHand"></div>
             <p class="cb-hint" id="cbHint">点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。</p>
@@ -4995,8 +5037,15 @@
     const netBar = el("#cbNetBar");
     const netStatusEl = el("#cbNetStatus");
     const clockBarEl = el("#cbClockBar");
+    const clockLabelEl = el("#cbClockLabel");
     const clockTextEl = el("#cbClockText");
     const clockNoteEl = el("#cbClockNote");
+    const trialEl = el("#cbTrial");
+    const trialWaveEl = el("#cbTrialWave");
+    const trialXpEl = el("#cbTrialXp");
+    const trialComboEl = el("#cbTrialCombo");
+    const trialClearedEl = el("#cbTrialCleared");
+    const trialPhaseEl = el("#cbTrialPhase");
     const deckPickEl = el("#cbDeckPick");
     const deckGridEl = el("#cbDeckGrid");
     const deckCountEl = el("#cbDeckCount");
@@ -5078,9 +5127,10 @@
 
     function renderDeckPicker() {
       const superMode = battleMode === "super";
+      const endlessMode = battleMode === "endless";
       const allMode = royaleMode === "all";
-      pickAllEl.classList.toggle("active", superMode || allMode);
-      pickDeckEl.classList.toggle("active", !superMode && !allMode);
+      pickAllEl.classList.toggle("active", superMode || endlessMode || allMode);
+      pickDeckEl.classList.toggle("active", !superMode && !endlessMode && !allMode);
       superDiffEl.hidden = !superMode;
       if (superMode) {
         pickAllEl.hidden = true;
@@ -5090,11 +5140,18 @@
           button.classList.toggle("active", button.dataset.superdiff === superDifficulty);
         });
       } else {
-        pickAllEl.hidden = false;
-        pickDeckEl.hidden = false;
+        pickAllEl.hidden = endlessMode;
+        pickDeckEl.hidden = endlessMode;
       }
-      deckGridEl.hidden = superMode || allMode;
-      el("#cbDeckRandom").hidden = superMode || allMode;
+      deckGridEl.hidden = superMode || endlessMode || allMode;
+      el("#cbDeckRandom").hidden = superMode || endlessMode || allMode;
+      if (endlessMode) {
+        deckCountEl.textContent = "22 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：坚持 3 波起，每波 +4 积分。";
+        deckConfirmEl.textContent = "开始无尽试炼";
+        deckConfirmEl.disabled = false;
+        el("#cbDeckPick").querySelector("h3").textContent = "无尽试炼 · 生存规则";
+        return;
+      }
       if (superMode) {
         const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         deckCountEl.textContent = profile.win > 0
@@ -5139,7 +5196,7 @@
     }
 
     function confirmDeck() {
-      if (battleMode === "super") {
+      if (battleMode === "super" || battleMode === "endless") {
         deckPickEl.hidden = true;
         const callback = deckStartCallback;
         deckStartCallback = null;
@@ -5212,45 +5269,40 @@
     }
 
     function newGame(opts = {}) {
+      const endlessMode = battleMode === "endless";
       const allCards = (opts.mode || royaleMode) === "all";
       const aiProfile = activeAiProfile();
       const online = isOnline();
       G = {
-        running: true, time: 0, clock: online ? ONLINE_MATCH_SECONDS : MATCH_SECONDS, overtime: false, online, rewarded: false,
+        running: true, time: 0, clock: endlessMode ? 0 : (online ? ONLINE_MATCH_SECONDS : MATCH_SECONDS), overtime: false, online, rewarded: false,
         superDifficulty,
         aiProfile,
-        energy: battleMode === "super"
+        energy: isSuperRules()
           ? [30, (isOnline() ? 30 : aiProfile.startEnergy)]
           : [5, (isOnline() ? 5 : aiProfile.startEnergy)],
         cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [], delayed: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
         aiTimer: aiProfile.thinkMin + 0.18, aiGoal: null, hudClock: 0,
-        decks: [[], []], hands: [[], []], queues: [[], []], allCards
+        decks: [[], []], hands: [[], []], queues: [[], []], allCards: endlessMode ? true : allCards,
+        endless: endlessMode ? createEndlessState() : null
       };
       activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
-      if (battleMode !== "super" && online) {
+      if (battleMode !== "super" && battleMode !== "endless" && online) {
         root.querySelector(".cb-title").textContent = "皇室战争 · 联机对战";
         root.querySelector(".cb-sub").textContent = "联机赛 1 分钟 · 无加时 · 摧毁皇家塔更多者获胜";
       }
       const fallback = opts.oppDeck || (net && net.matched ? (net.role === "host" ? net.guestDeck : net.hostDeck) : null);
       const enemyDeck = (fallback && fallback.length === 12) ? fallback.slice() : aiRandomDeck();
       const localDeck = playerDeck.slice();
-      if (battleMode === "super") {
-        const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
-        root.querySelector(".cb-title").textContent = online ? "超标战争 · 联机对战" : `超标战争 · ${profile.label}难度`;
-        root.querySelector(".cb-sub").textContent = online
-          ? "22 张超标兵种 · 联机赛 1 分钟 · 无加时 · 能量上限 150"
-          : `22 张超标兵种 · ${profile.label} AI · 能量上限 150 · 皇家塔强化`;
+      if (endlessMode) {
+        root.querySelector(".cb-title").textContent = "♾️ 无尽试炼";
+        root.querySelector(".cb-sub").textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分";
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
-        const aiSuperHand = isOnline()
-          ? SUPER_CARD_ORDER.slice()
-          : SUPER_CARD_ORDER.filter(id => !AI_DISABLED_CARDS.includes(id));
-        G.decks[1] = aiSuperHand;
-        G.hands[1] = aiSuperHand;
-        G.allCards = true;
-      } else if (allCards) {
+        G.decks[1] = [];
+        G.hands[1] = [];
+      } else if (battleMode === "super") {
         G.decks[0] = CARD_ORDER.slice();
         G.hands[0] = CARD_ORDER.slice();
         G.decks[1] = CARD_ORDER.slice();
@@ -5268,7 +5320,14 @@
         damage: kind === "king" ? 70 : 60, range: 250,
         interval: kind === "king" ? 1.1 : 1.0, cd: 0.8
       });
-      if (battleMode === "super") {
+      if (endlessMode) {
+        G.towers = [
+          tower(0, "king", 360, 880, 5000),
+          tower(0, "royal", 190, 782, 2600),
+          tower(0, "royal", 530, 782, 2600)
+        ];
+        G.towers.forEach(tower => { tower.damage = tower.kind === "king" ? 140 : 120; tower.range = 300; });
+      } else if (battleMode === "super") {
         G.towers = [
           tower(0, "king", 360, 880, 5000),
           tower(0, "royal", 190, 782, 2600),
@@ -5289,9 +5348,243 @@
         ];
       }
       resultEl.hidden = true;
-      hint("点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
+      hint(endlessMode
+        ? "第 1 波即将从出怪口涌出。先用卡牌建立防线，清空一波后进入休息并升级。"
+        : "点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
       renderHand();
+      renderEndlessPanel();
       updateHud();
+    }
+
+    // ---------- 无尽试炼 ----------
+    const ENDLESS_BASE_ENERGY = 150;
+    const ENDLESS_MAX_LEVEL = 5;
+    const ENDLESS_POOL = [
+      { id: "cat", min: 1 }, { id: "dog", min: 1 }, { id: "grenadecat", min: 2 },
+      { id: "flamedog", min: 2 }, { id: "tank", min: 3 }, { id: "mosquito", min: 3 },
+      { id: "bomber", min: 4 }, { id: "fourcat", min: 4 }, { id: "slime", min: 5 },
+      { id: "zombiecat", min: 6 }, { id: "chesselephant", min: 7 },
+      { id: "superflamedog", min: 8 }, { id: "superelephant", min: 9 },
+      { id: "airtank", min: 10 }
+    ];
+
+    function createEndlessState() {
+      return {
+        phase: "rest", restTimer: 4, wave: 0, wavesCleared: 0,
+        xp: 0, earnedXp: 0, maxCombo: 0, kills: 0, combo: 0, comboTimer: 0,
+        energyCap: ENDLESS_BASE_ENERGY, levels: { energy: 0, cooldown: 0, units: 0, tower: 0 },
+        queue: [], waveTotal: 0, waveSpawned: 0, spawnTimer: 0,
+        hpMultiplier: 1, damageMultiplier: 1, speedMultiplier: 1,
+        portal: { x: W / 2, y: 92 }
+      };
+    }
+
+    function currentEnergyCap(team = 0) {
+      if (G && G.endless && team === 0) return G.endless.energyCap;
+      return isSuperRules() ? SUPER_MAX_ENERGY : MAX_ENERGY;
+    }
+
+    function endlessCooldownFactor() {
+      return G && G.endless ? Math.max(0.5, 1 - (G.endless.levels.cooldown || 0) * 0.08) : 1;
+    }
+
+    function endlessUpgradeCost(kind) {
+      const level = G && G.endless ? G.endless.levels[kind] || 0 : 0;
+      if (kind === "heal") return 8;
+      if (kind === "energy") return 12 + level * 10;
+      if (kind === "cooldown") return 15 + level * 12;
+      if (kind === "units") return 18 + level * 12;
+      if (kind === "tower") return 20 + level * 14;
+      return 0;
+    }
+
+    function endlessXpMultiplier() {
+      return 1 + Math.min(10, Math.max(0, (G.endless.combo || 1) - 1)) * 0.08;
+    }
+
+    function endlessWavePlan(wave) {
+      const allowed = ENDLESS_POOL.filter(entry => entry.min <= wave);
+      const count = Math.min(22, 4 + Math.floor((wave - 1) * 1.5));
+      const ids = [];
+      for (let i = 0; i < count; i++) {
+        const entry = allowed[Math.floor(Math.random() * allowed.length)] || ENDLESS_POOL[0];
+        ids.push(entry.id);
+      }
+      if (wave % 5 === 0) ids[ids.length - 1] = "superelephant";
+      return {
+        ids, count,
+        hp: 1 + (wave - 1) * 0.2 + (wave % 5 === 0 ? 0.25 : 0),
+        damage: 1 + (wave - 1) * 0.12,
+        speed: 1 + Math.min(0.35, (wave - 1) * 0.03)
+      };
+    }
+
+    function startEndlessWave() {
+      if (!G || !G.endless || !G.running) return;
+      const state = G.endless;
+      const wave = state.wave + 1;
+      const plan = endlessWavePlan(wave);
+      state.wave = wave;
+      state.phase = "combat";
+      state.restTimer = 0;
+      state.queue = plan.ids.slice();
+      state.waveTotal = plan.count;
+      state.waveSpawned = 0;
+      state.spawnTimer = 0.25;
+      state.hpMultiplier = plan.hp;
+      state.damageMultiplier = plan.damage;
+      state.speedMultiplier = plan.speed;
+      hint(`第 ${wave} 波来袭：${plan.count} 个敌人正从出怪口涌出。`);
+      addEffect("spellText", { x: W / 2, y: H * 0.26, text: `第 ${wave} 波`, color: "#f97316", life: 1.2, maxLife: 1.2 });
+      updateHud();
+    }
+
+    function spawnEndlessEnemy(id) {
+      const state = G.endless;
+      const def = CARD_DEFS[id];
+      if (!def || !def.hp) return null;
+      const elite = state.wave % 5 === 0 && state.waveSpawned === state.waveTotal - 1;
+      const hp = Math.round(def.hp * state.hpMultiplier * (elite ? 1.35 : 1));
+      const damage = Math.round((def.damage || 0) * state.damageMultiplier);
+      const unit = spawnUnit(1, def, state.portal.x + rand(-28, 28), state.portal.y + rand(8, 32), {
+        unclamped: true, hp, damage,
+        speed: (def.speed || 60) * state.speedMultiplier,
+        trialEnemy: true, trialWave: state.wave
+      });
+      addEffect("spawn", { x: unit ? unit.x : state.portal.x, y: unit ? unit.y : state.portal.y, r: 32, life: 0.35, maxLife: 0.35, team: 1 });
+      return unit;
+    }
+
+    function finishEndlessWave() {
+      const state = G.endless;
+      if (!state || state.phase !== "combat") return;
+      state.phase = "rest";
+      state.restTimer = 10;
+      state.wavesCleared += 1;
+      state.combo = 0;
+      state.comboTimer = 0;
+      const reward = state.wavesCleared >= 3 ? state.wavesCleared * 4 : 0;
+      hint(`第 ${state.wave} 波已清空！休息 10 秒，可以花 XP 升级。当前累计 ${state.xp} XP，结算预告 +${reward} 积分。`);
+      addEffect("spellText", { x: W / 2, y: H * 0.35, text: `波次清空 · 休息 10s`, color: "#16a34a", life: 1.5, maxLife: 1.5 });
+      updateHud();
+    }
+
+    function gainEndlessXp(unit) {
+      const state = G.endless;
+      if (!state || state.phase !== "combat" || !unit || unit.team !== 1) return;
+      state.kills += 1;
+      state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+      state.comboTimer = 3.2;
+      state.maxCombo = Math.max(state.maxCombo || 0, state.combo);
+      const base = 3 + Math.floor(Math.max(0, state.wave - 1) / 2);
+      const gain = Math.max(1, Math.round(base * endlessXpMultiplier()));
+      state.xp += gain;
+      state.earnedXp = (state.earnedXp || 0) + gain;
+      addEffect("spellText", {
+        x: unit.x, y: unit.y - 12,
+        text: `+${gain} XP${state.combo > 1 ? ` · ${state.combo} 连击` : ""}`,
+        color: "#f59e0b", life: 0.8, maxLife: 0.8
+      });
+    }
+
+    function updateEndless(dt) {
+      const state = G && G.endless;
+      if (!state || !G.running) return;
+      if (state.comboTimer > 0) {
+        state.comboTimer = Math.max(0, state.comboTimer - dt);
+        if (state.comboTimer <= 0) state.combo = 0;
+      }
+      if (state.phase === "rest") {
+        state.restTimer = Math.max(0, state.restTimer - dt);
+        if (state.restTimer <= 0) startEndlessWave();
+        return;
+      }
+      if (state.phase !== "combat") return;
+      state.spawnTimer -= dt;
+      if (state.queue.length && state.spawnTimer <= 0) {
+        spawnEndlessEnemy(state.queue.shift());
+        state.waveSpawned += 1;
+        const pace = Math.max(0.35, 0.95 - state.wave * 0.025);
+        state.spawnTimer = pace * rand(0.75, 1.25);
+      }
+      const aliveEnemies = G.units.some(unit => !unit.dead && unit.team === 1);
+      if (!state.queue.length && state.waveSpawned >= state.waveTotal && !aliveEnemies) finishEndlessWave();
+    }
+
+    function upgradeEndless(kind) {
+      const state = G && G.endless;
+      if (!state || !G.running || state.phase !== "rest") {
+        hint("只能在清空一波后的休息时间升级。");
+        return false;
+      }
+      const maxed = kind !== "heal" && (state.levels[kind] || 0) >= ENDLESS_MAX_LEVEL;
+      if (maxed) { hint("这项升级已经满级。"); return false; }
+      const cost = endlessUpgradeCost(kind);
+      if (state.xp < cost) { hint(`XP 不足：${kind === "heal" ? "回血" : "升级"}需要 ${cost} XP。`); return false; }
+      if (kind === "heal") {
+        const wounded = G.towers.filter(tower => tower.team === 0 && tower.hp > 0 && tower.hp < tower.maxHp);
+        if (!wounded.length) { hint("所有皇家塔都是满血，不需要回血。"); return false; }
+        state.xp -= cost;
+        wounded.forEach(tower => { tower.hp = Math.min(tower.maxHp, tower.hp + tower.maxHp * 0.2); });
+        addEffect("spellText", { x: W / 2, y: H * 0.72, text: "皇家塔回复 20%", color: "#22c55e", life: 0.9, maxLife: 0.9 });
+        hint("皇家塔已回复 20% 最大生命。");
+        updateHud();
+        return true;
+      }
+      state.xp -= cost;
+      state.levels[kind] = (state.levels[kind] || 0) + 1;
+      if (kind === "energy") {
+        state.energyCap += 15;
+        G.energy[0] = Math.min(state.energyCap, G.energy[0] + 15);
+      } else if (kind === "cooldown") {
+        activeCardOrder().forEach(id => { G.cd[0][id] = Math.max(0, (G.cd[0][id] || 0) * 0.92); });
+      } else if (kind === "units") {
+        G.units.filter(unit => !unit.dead && unit.team === 0).forEach(unit => {
+          const hpGain = Math.round(unit.maxHp * 0.1);
+          unit.maxHp += hpGain;
+          unit.hp = Math.min(unit.maxHp, unit.hp + hpGain);
+          if (unit.damage > 0) unit.damage = Math.round(unit.damage * 1.1);
+        });
+      } else if (kind === "tower") {
+        G.towers.filter(tower => tower.team === 0 && tower.hp > 0).forEach(tower => {
+          const hpGain = Math.round(tower.maxHp * 0.08);
+          tower.maxHp += hpGain;
+          tower.hp = Math.min(tower.maxHp, tower.hp + hpGain);
+          tower.damage = Math.round(tower.damage * 1.05);
+        });
+      }
+      addEffect("spellText", { x: W / 2, y: H * 0.55, text: `升级成功 · ${kind}`, color: "#d97706", life: 0.9, maxLife: 0.9 });
+      hint("升级成功，效果已应用。");
+      updateHud();
+      return true;
+    }
+
+    function renderEndlessPanel() {
+      if (!trialEl) return;
+      if (!G || !G.endless) { trialEl.hidden = true; return; }
+      trialEl.hidden = false;
+      const state = G.endless;
+      const aliveEnemies = G.units.filter(unit => !unit.dead && unit.team === 1).length;
+      const remainingSpawns = state.queue.length;
+      trialWaveEl.textContent = state.wave || "准备";
+      trialXpEl.textContent = state.xp;
+      trialComboEl.textContent = `×${endlessXpMultiplier().toFixed(2).replace(/0$/, "")}`;
+      trialClearedEl.textContent = state.wavesCleared;
+      trialPhaseEl.textContent = state.phase === "rest"
+        ? `休息 ${Math.ceil(state.restTimer)}s · 可升级${state.wave ? "；下一波会自动开始" : "；第一波即将到来"}`
+        : state.phase === "over"
+          ? `试炼结束 · 已清 ${state.wavesCleared} 波`
+          : `战斗中 · 场上 ${aliveEnemies} 敌人 · 待出 ${remainingSpawns} · 已出 ${state.waveSpawned}/${state.waveTotal}`;
+      const canUpgrade = state.phase === "rest";
+      trialEl.querySelectorAll("[data-trialup]").forEach(button => {
+        const kind = button.dataset.trialup;
+        const level = kind === "heal" ? 0 : state.levels[kind] || 0;
+        const cost = endlessUpgradeCost(kind);
+        const costEl = button.querySelector("b");
+        if (costEl) costEl.textContent = kind !== "heal" && level >= ENDLESS_MAX_LEVEL ? "已满" : cost;
+        const wounded = kind === "heal" && G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp < tower.maxHp);
+        button.disabled = !canUpgrade || state.xp < cost || (kind !== "heal" && level >= ENDLESS_MAX_LEVEL) || (!wounded && kind === "heal");
+      });
     }
 
     function hint(text) { hintEl.textContent = text; }
@@ -5392,7 +5685,7 @@
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       G.energy[team] -= def.cost;
-      G.cd[team][id] = def.cooldown * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
+      G.cd[team][id] = def.cooldown * endlessCooldownFactor() * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
       if (id === "superarrows") {
         G.units.forEach(unit => {
           if (!unit.dead && unit.team !== team) damage(unit, 700);
@@ -5457,14 +5750,17 @@
     }
 
     function spawnUnit(team, def, x, y, opts = {}) {
-      const hp = opts.hp ?? def.hp;
+      const playerLevel = G && G.endless && team === 0 ? (G.endless.levels.units || 0) : 0;
+      const playerHpMult = 1 + playerLevel * 0.1;
+      const playerDamageMult = 1 + playerLevel * 0.1;
+      const hp = Math.round((opts.hp ?? def.hp) * playerHpMult);
       const spawnX = clamp(x, 34, W - 34);
       const spawnY = clamp(opts.unclamped ? y : ownHalfSpawnY(team, y), 34, H - 34);
       G.units.push({
         type: "unit", team, x: spawnX, y: spawnY,
         r: opts.radius ?? def.radius,
         hp, maxHp: hp,
-        damage: opts.damage ?? def.damage,
+        damage: Math.round((opts.damage ?? def.damage) * playerDamageMult),
         interval: def.interval, range: def.range,
         speed: opts.speed ?? def.speed,
         ranged: !!def.ranged, grenade: !!def.grenade, cone: !!def.cone,
@@ -5559,8 +5855,10 @@
         cd: 0.45, target: null, dead: false,
         burnUntil: 0, burnDps: 0, hitFlash: 0,
         stunUntil: 0,
-        slowUntil: 0, slowFactor: 1, charmedUntil: 0, originalTeam: -1
+        slowUntil: 0, slowFactor: 1, charmedUntil: 0, originalTeam: -1,
+        trialEnemy: !!opts.trialEnemy, trialWave: opts.trialWave || 0
       });
+      return G.units[G.units.length - 1];
     }
 
     function castArrows(team, x, y) {
@@ -5808,7 +6106,7 @@
         if (Math.hypot(building.x - x, building.y - y) > def.detectRadius) return;
         if (building.collectCd && building.collectCd > G.time) return;
         building.collectCd = G.time + def.gainCd;
-        G.energy[building.team] = Math.min(battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY, G.energy[building.team] + def.gain);
+        G.energy[building.team] = Math.min(currentEnergyCap(building.team), G.energy[building.team] + def.gain);
         addEffect("spawn", { x: building.x, y: building.y - building.r * 0.4, r: building.r + 12, life: 0.35, maxLife: 0.35, team: building.team });
       });
     }
@@ -5831,6 +6129,10 @@
     function killUnit(unit) {
       if (unit.dead) return;
       unit.dead = true;
+      if (G && G.endless && !unit.xpAwarded && unit.team === 1) {
+        unit.xpAwarded = true;
+        gainEndlessXp(unit);
+      }
       if (unit.reviveTarget) { unit.reviveTarget.reviveProgress = 0; unit.reviveTarget = null; }
       addEffect("burst", { x: unit.x, y: unit.y, r: unit.r * 1.7, life: 0.32, maxLife: 0.32, team: unit.team });
       if (unit.slime && unit.slimeTier > 1) {
@@ -5959,6 +6261,39 @@
       return `本局奖励 +${total} 积分（${parts.join("，")}）。`;
     }
 
+    function endlessReward(wavesCleared) {
+      return wavesCleared >= 3 ? wavesCleared * 4 : 0;
+    }
+
+    function endEndless(reason = "exit") {
+      if (!G || !G.endless || !G.running) return "";
+      G.running = false;
+      G.selected = null;
+      const state = G.endless;
+      state.phase = "over";
+      const waves = state.wavesCleared;
+      const reward = endlessReward(waves);
+      let rewardText = "";
+      if (IS_PREVIEW) {
+        rewardText = "预览空间暂不发放无尽试炼积分奖励。";
+      } else if (reward <= 0) {
+        rewardText = `坚持 ${waves} 波，未达到 3 波，本局没有积分奖励。`;
+      } else if (awardRoyalePoints(reward)) {
+        rewardText = `坚持 ${waves} 波，本局奖励 +${reward} 积分（每波 4 分）。`;
+      } else {
+        rewardText = "本局积分保存失败，请检查浏览器存储空间。";
+      }
+      const title = el("#cbResultTitle");
+      const copy = el("#cbResultCopy");
+      title.textContent = reason === "defeat" ? "试炼失败…" : "试炼结束";
+      const body = `你坚持了 ${waves} 波，击杀 ${state.kills || 0} 个敌人，累计获得 ${state.earnedXp || 0} XP，最高 ${state.maxCombo || 0} 连击。`;
+      copy.textContent = `${body} ${rewardText}`;
+      resultEl.hidden = false;
+      hint(rewardText);
+      updateHud();
+      return rewardText;
+    }
+
     function showResult(outcome, reason = "king") {
       const score = G ? towerScore() : { mine: 0, theirs: 0 };
       const title = el("#cbResultTitle");
@@ -5987,6 +6322,33 @@
 
     function updateHud() {
       if (!G) return;
+      if (G.endless) {
+        const state = G.endless;
+        clockLabelEl.textContent = "试炼进度";
+        clockTextEl.textContent = state.phase === "rest" ? `休 ${Math.ceil(state.restTimer)}s` : `第 ${state.wave} 波`;
+        clockBarEl.classList.remove("overtime", "warn");
+        const alive = G.units.filter(unit => !unit.dead && unit.team === 1).length;
+        clockNoteEl.textContent = state.phase === "rest"
+          ? `已清 ${state.wavesCleared} 波 · XP ${state.xp} · 休息时升级 · 下一波自动开始`
+          : `已清 ${state.wavesCleared} 波 · 场上 ${alive} 敌人 · 击杀 XP ${state.xp} · 连击 ×${endlessXpMultiplier().toFixed(2)}`;
+        const maxEnergy = currentEnergyCap(myTeam);
+        energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
+        energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
+        (G.hands[myTeam] || []).forEach(id => {
+          const card = handEl.querySelector(`[data-card="${id}"]`);
+          if (!card) return;
+          const def = CARD_DEFS[id];
+          const cd = G.cd[myTeam][id] || 0;
+          card.classList.toggle("disabled", G.energy[myTeam] < def.cost || cd > 0);
+          card.classList.toggle("selected", G.selected === id);
+          const cdEl = card.querySelector(".cb-cd");
+          if (cd > 0) { cdEl.hidden = false; cdEl.textContent = Math.ceil(cd); }
+          else cdEl.hidden = true;
+        });
+        renderEndlessPanel();
+        return;
+      }
+      clockLabelEl.textContent = "剩余时间";
       const remain = Math.max(0, Math.ceil(G.clock));
       const mm = String(Math.floor(remain / 60)).padStart(2, "0");
       const ss = String(remain % 60).padStart(2, "0");
@@ -5998,7 +6360,7 @@
         : G.online
           ? `联机赛 1 分钟 · 无加时 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`
           : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
-      const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+      const maxEnergy = currentEnergyCap(myTeam);
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
       energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
       (G.hands[myTeam] || []).forEach(id => {
@@ -6302,12 +6664,12 @@
     function step(dt) {
       if (!G || !G.running) return;
       G.time += dt;
-      G.clock = Math.max(0, G.clock - dt);
+      if (!G.endless) G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // 皇室战争每 1.5 秒回复 1 格；超标战争每 0.05 秒回复 1 格
-        const regenSeconds = battleMode === "super" ? 0.05 : 1.5;
-        const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
-        const aiSide = !isOnline() && team === 1;
+        // 皇室战争每 1.5 秒回复 1 格；超标战争 / 无尽试炼每 0.05 秒回复 1 格
+        const regenSeconds = isSuperRules() ? 0.05 : 1.5;
+        const maxEnergy = currentEnergyCap(team);
+        const aiSide = !isOnline() && !G.endless && team === 1;
         const regenMult = aiSide ? (G.aiProfile.regen || 1) : 1;
         const energyCap = aiSide ? Math.min(maxEnergy, G.aiProfile.energyCap || maxEnergy) : maxEnergy;
         G.energy[team] = Math.min(energyCap, G.energy[team] + dt / regenSeconds * regenMult);
@@ -6315,7 +6677,7 @@
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
         });
       }
-      if (!isOnline()) aiThink(dt);
+      if (!isOnline() && !G.endless) aiThink(dt);
       updateUnits(dt);
       updateWhiteBookMagic(dt);
       updateTowers(dt);
@@ -6325,9 +6687,14 @@
       G.units = G.units.filter(unit => !unit.dead);
       G.buildings = G.buildings.filter(building => building.hp > 0 && building.duration > 0);
       const king0 = G.towers.find(tower => tower.team === 0 && tower.kind === "king");
+      if (G.endless) {
+        updateEndless(dt);
+        if (king0 && king0.hp <= 0) endEndless("defeat");
+        return;
+      }
       const king1 = G.towers.find(tower => tower.team === 1 && tower.kind === "king");
-      if (king1.hp <= 0) endGame(0, "king");
-      else if (king0.hp <= 0) endGame(1, "king");
+      if (king1 && king1.hp <= 0) endGame(0, "king");
+      else if (king0 && king0.hp <= 0) endGame(1, "king");
       else if (G.clock <= 0) resolveTimeUp();
     }
 
@@ -11812,6 +12179,63 @@
       ctx.restore();
     }
 
+    function drawEndlessPortal() {
+      if (!G || !G.endless) return;
+      const state = G.endless;
+      const p = state.portal;
+      const t = G.time || 0;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.9);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 72);
+      glow.addColorStop(0, "rgba(239,68,68,.18)");
+      glow.addColorStop(0.6, "rgba(239,68,68,.08)");
+      glow.addColorStop(1, "rgba(239,68,68,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(t * 0.18);
+      ctx.strokeStyle = `rgba(185,28,28,${0.55 + pulse * 0.35})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 43, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(248,113,113,.8)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 35, Math.sin(a) * 35);
+        ctx.lineTo(Math.cos(a) * 60, Math.sin(a) * 60);
+        ctx.stroke();
+      }
+      ctx.rotate(-t * 0.36);
+      const hole = ctx.createRadialGradient(0, 0, 2, 0, 0, 36);
+      hole.addColorStop(0, "#450a0a");
+      hole.addColorStop(0.65, "#7f1d1d");
+      hole.addColorStop(1, "#111827");
+      ctx.fillStyle = hole;
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fca5a5";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 35, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(254,226,226,.75)";
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("出怪口", 0, 1);
+      ctx.restore();
+      ctx.fillStyle = "#991b1b";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(state.phase === "rest" ? `下一波 ${Math.ceil(state.restTimer)}s` : `第 ${state.wave} 波 · 敌人 ${G.units.filter(unit => !unit.dead && unit.team === 1).length}`, p.x, p.y + 70);
+    }
+
     function draw() {
       if (!G) return;
       ctx.clearRect(0, 0, W, H);
@@ -11844,6 +12268,7 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(6, top ? 6 : H / 2 + 2, W - 12, H / 2 - 8);
       }
+      if (G.endless) drawEndlessPortal();
       G.towers.forEach(drawTower);
       G.buildings.forEach(drawBuilding);
       G.units.filter(unit => !unit.dead).sort((a, b) => a.y - b.y).forEach(drawUnit);
@@ -11876,10 +12301,15 @@
 
     function open(mode) {
       if (!root.hidden) return;
-      battleMode = mode === "super" ? "super" : "royale";
+      battleMode = mode === "super" ? "super" : (mode === "endless" ? "endless" : "royale");
       const title = root.querySelector(".cb-title");
       const sub = root.querySelector(".cb-sub");
-      if (battleMode === "super") {
+      if (battleMode === "endless") {
+        title.textContent = "♾️ 无尽试炼";
+        sub.textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 3 波起每波 4 积分";
+        el("#cbEnergyText").textContent = "30 / 150";
+        root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
+      } else if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
         sub.textContent = "22 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
@@ -11890,6 +12320,8 @@
         el("#cbEnergyText").textContent = "5 / 15";
         root.querySelector(".cb-energy-note").textContent = "每 1.5 秒自动回复 1 点";
       }
+      el("#cbOnline").hidden = battleMode === "endless";
+      trialEl.hidden = true;
       root.hidden = false;
       previousOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
@@ -11900,9 +12332,18 @@
       if (!rafId) rafId = requestAnimationFrame(loop);
     }
 
+    function requestClose() {
+      if (battleMode === "endless" && G && G.running) {
+        endEndless("exit");
+        return;
+      }
+      close();
+    }
+
     function close() {
       root.hidden = true;
       deckPickEl.hidden = true;
+      trialEl.hidden = true;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
       document.documentElement.style.overflow = previousOverflow;
@@ -11929,18 +12370,22 @@
       cancelSelection();
     });
 
-    el("#cbClose").addEventListener("click", close);
+    el("#cbClose").addEventListener("click", requestClose);
     el("#cbBack").addEventListener("click", close);
     el("#cbRestart").addEventListener("click", restartGame);
     el("#cbAgain").addEventListener("click", restartGame);
     el("#cbOnline").addEventListener("click", () => { if (net) cancelNet(); else startNet(); });
     el("#cbNetCancel").addEventListener("click", () => cancelNet());
+    el("#cbTrialQuit").addEventListener("click", () => { if (G && G.endless && G.running) endEndless("exit"); });
+    root.querySelectorAll("[data-trialup]").forEach(button => {
+      button.addEventListener("click", () => upgradeEndless(button.dataset.trialup));
+    });
 
     window.addEventListener("keydown", event => {
       if (root.hidden) return;
       if (event.key === "Escape") {
         if (G && G.selected) cancelSelection();
-        else close();
+        else requestClose();
         return;
       }
       const index = Number(event.key) - 1;
