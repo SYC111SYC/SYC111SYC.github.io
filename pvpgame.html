@@ -4630,7 +4630,7 @@
       chesselephant: { name: "国际象球", cost: 80, cooldown: 24, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 2250, damage: 210, interval: 1.6, range: 48, speed: 58, radius: 26, kind: "chesselephant", chessBall: true, value: "80" },
       chessmini: { name: "小国际象球", cost: 0, cooldown: 0, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 420, damage: 52, interval: 1.3, range: 36, speed: 92, radius: 13, kind: "chessmini", chessMini: true },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
-      icegod: { name: "冰冻财神猫球", cost: 90, cooldown: 26, type: "unit", icon: "icegod", sprite: "cat", hp: 2350, damage: 48, interval: 1.8, range: 360, speed: 0, radius: 23, kind: "icegod", iceGod: true, thawTime: 10, iceVolleyInterval: 0, iceVolleyCount: 8, value: "90" },
+      icegod: { name: "冰冻财神猫球", cost: 90, cooldown: 26, type: "unit", icon: "icegod", sprite: "cat", hp: 1763, damage: 48, interval: 1.8, range: 360, speed: 0, radius: 23, kind: "icegod", iceGod: true, thawTime: 10, iceVolleyInterval: 0, iceVolleyCount: 8, value: "90" },
       programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
       magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "magecat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
       whitebook: { name: "大白", cost: 140, cooldown: 42, type: "unit", icon: "whitebook", sprite: "whitebook", hp: 1600, damage: 0, interval: 0, range: 620, speed: 0, radius: 22, kind: "whitebook", whiteBook: true, stationary: true, spellInterval: 3.3, value: "140" },
@@ -5512,6 +5512,8 @@
         iceGod: !!def.iceGod,
         iceGodThawAt: def.iceGod ? G.time + (def.thawTime || 10) : 0,
         iceGodAwake: !def.iceGod,
+        iceGodPhase: def.iceGod ? "fire" : "",
+        iceGodPhaseEnd: def.iceGod ? G.time + 3 : 0,
         iceVolleyCd: 0,
         iceVolleyInterval: def.iceVolleyInterval ?? 1.85,
         iceVolleyCount: def.iceVolleyCount || 8,
@@ -6361,21 +6363,23 @@
       endGame(null, "draw");
     }
 
-    function iceGodPickTarget(unit) {
+    function iceGodFocusTarget(unit) {
       const enemyTeam = 1 - unit.team;
-      let best = null;
-      let bestDistance = unit.range;
+      let focus = null;
+      let best = Infinity;
+      // 和炸弹大师一样：优先盯最近的敌方单位，没有单位再盯建筑
       for (const other of G.units) {
         if (other === unit || other.dead || other.team !== enemyTeam || other.petrified) continue;
         const distance = dist(unit, other);
-        if (distance <= bestDistance) { best = other; bestDistance = distance; }
+        if (distance < best) { best = distance; focus = other; }
       }
+      if (focus) return focus;
       for (const structure of G.towers.concat(G.buildings)) {
         if (structure.team !== enemyTeam || structure.hp <= 0 || structure.untargetable) continue;
         const distance = dist(unit, structure);
-        if (distance <= bestDistance) { best = structure; bestDistance = distance; }
+        if (distance < best) { best = distance; focus = structure; }
       }
-      return best;
+      return focus;
     }
 
     function fireIceGodVolley(unit, target) {
@@ -6558,8 +6562,62 @@
       if (!unit.iceGodAwake) {
         unit.iceGodAwake = true;
         unit.iceVolleyCd = 0;
+        unit.iceGodPhase = "fire";
+        unit.iceGodPhaseEnd = G.time + 3;
         addEffect("ice", { x: unit.x, y: unit.y, r: 58, life: 0.55, maxLife: 0.55, team: unit.team });
       }
+      if (!unit.iceGodPhase) {
+        unit.iceGodPhase = "fire";
+        unit.iceGodPhaseEnd = G.time + 3;
+      }
+      if (unit.iceGodPhaseEnd <= G.time) {
+        if (unit.iceGodPhase === "fire") {
+          unit.iceGodPhase = "rest";
+          unit.iceGodPhaseEnd = G.time + 5;
+        } else {
+          unit.iceGodPhase = "fire";
+          unit.iceGodPhaseEnd = G.time + 3;
+        }
+        unit.iceVolleyCd = 0;
+      }
+      const focus = iceGodFocusTarget(unit);
+      let moving = false;
+      if (focus) {
+        const distance = dist(unit, focus);
+        if (distance > 330) {
+          // 距离太远：朝目标推进
+          const angle = Math.atan2(focus.y - unit.y, focus.x - unit.x);
+          unit.x += Math.cos(angle) * 40 * dt;
+          unit.y += Math.sin(angle) * 40 * dt;
+          moving = true;
+        } else if (distance < 175) {
+          // 距离太近：向后退，保持投掷距离
+          const angle = Math.atan2(unit.y - focus.y, unit.x - focus.x);
+          unit.x += Math.cos(angle) * 36 * dt;
+          unit.y += Math.sin(angle) * 36 * dt;
+          moving = true;
+        } else {
+          // 处于舒适距离：横向绕行寻找角度
+          const angle = Math.atan2(focus.y - unit.y, focus.x - unit.x) + Math.PI / 2;
+          unit.x += Math.cos(angle) * 40 * 0.28 * dt;
+          unit.y += Math.sin(angle) * 40 * 0.28 * dt;
+          moving = true;
+        }
+      }
+      unit.x = clamp(unit.x, 46, W - 46);
+      // 和炸弹大师一样留在己方后场，不越过中线
+      unit.y = unit.team === 0 ? clamp(unit.y, H * 0.58, H - 48) : clamp(unit.y, 48, H * 0.42);
+      unit.iceGodMoving = moving;
+      if (moving) {
+        unit.iceGodMoveFx = (unit.iceGodMoveFx || 0) - dt;
+        if (unit.iceGodMoveFx <= 0) {
+          unit.iceGodMoveFx = 0.5;
+          addEffect("ice", { x: unit.x, y: unit.y + 8, r: 16, life: 0.35, maxLife: 0.35, team: unit.team });
+        }
+      }
+      // 发射 3 秒，休息 5 秒；休息期间仍会按炸弹大师 AI 调整站位
+      if (unit.iceGodPhase !== "fire") return;
+
       const interval = unit.iceVolleyInterval ?? 1.85;
       if (interval > 0) {
         unit.iceVolleyCd -= dt;
@@ -6571,12 +6629,8 @@
         }
         if (activeIce >= 140) return;
       }
-      const target = iceGodPickTarget(unit);
-      if (!target) {
-        if (interval > 0) unit.iceVolleyCd = 0.45;
-        return;
-      }
-      fireIceGodVolley(unit, target);
+      if (!focus) return;
+      fireIceGodVolley(unit, focus);
       unit.iceVolleyCd = interval > 0 ? interval : 0;
     }
 
@@ -12376,6 +12430,8 @@
           iceGod: (row[14] || 0) > 0,
           iceGodThawAt: row[14] || 0,
           iceGodAwake: !(row[14] || 0) || G.time >= row[14],
+          iceGodPhase: "fire",
+          iceGodPhaseEnd: G.time + 3,
           iceVolleyCd: 999,
           iceVolleyInterval: 1.85,
           iceVolleyCount: 8,
