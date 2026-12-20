@@ -6887,7 +6887,22 @@
           bestDistance = distance;
         }
       }
-      return best;
+      if (best) return best;
+      // 无尽试炼没有敌方皇家塔，国际象球改为把出怪口当作升变目标。
+      if (G && G.endless && G.endless.portal) {
+        const portal = G.endless.portal;
+        return {
+          x: portal.x,
+          y: portal.y,
+          r: 40,
+          team: enemyTeam,
+          kind: "portal",
+          portal: true,
+          hp: 1,
+          maxHp: 1
+        };
+      }
+      return null;
     }
 
     function chessDashDirection(unit, tower, pattern) {
