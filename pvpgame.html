@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>22 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>23 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
@@ -4532,7 +4532,7 @@
     let battleMode = "royale";
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
     const isSuperRules = () => battleMode === "super" || battleMode === "endless";
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish"];
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "grannycat", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish"];
     const activeCardOrder = () => isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
     const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
@@ -4576,7 +4576,7 @@
       return isSuperRules() ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
     }
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "grannycat", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
@@ -4634,6 +4634,8 @@
       superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
       chesselephant: { name: "国际象球", cost: 80, cooldown: 24, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 2250, damage: 210, interval: 1.6, range: 48, speed: 58, radius: 26, kind: "chesselephant", chessBall: true, value: "80" },
       chessmini: { name: "小国际象球", cost: 0, cooldown: 0, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 420, damage: 52, interval: 1.3, range: 36, speed: 92, radius: 13, kind: "chessmini", chessMini: true },
+      grannycat: { name: "猫球老太与狗球", cost: 80, cooldown: 24, type: "unit", icon: "grannycat", sprite: "grannycat", hp: 1450, damage: 105, interval: 1.55, range: 46, speed: 46, radius: 22, kind: "grannycat", grannyCat: true, value: "80" },
+      grannydog: { name: "老太猫球的狗球", cost: 0, cooldown: 0, type: "unit", icon: "dog", sprite: "dog", hp: 430, damage: 72, interval: 0.95, range: 34, speed: 96, radius: 14, kind: "grannydog", grannyDog: true },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
       icegod: { name: "冰冻财神猫球", cost: 100, cooldown: 26, type: "unit", icon: "icegod", sprite: "cat", hp: 1763, damage: 48, interval: 1.8, range: 360, speed: 0, radius: 23, kind: "icegod", iceGod: true, thawTime: 10, iceVolleyInterval: 0, iceVolleyCount: 8, value: "100" },
       programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
@@ -4700,6 +4702,8 @@
     const SVG_RUNNER_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="48" cy="88" rx="21" ry="5" fill="rgba(15,23,42,.16)"/><circle cx="51" cy="23" r="11" fill="#fed7aa" stroke="#9a3412" stroke-width="2.4"/><path d="M42 18q9-7 18 0" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/><path d="M45 35q11-4 20 4" fill="#f97316" stroke="#9a3412" stroke-width="2.4"/><path d="M49 36 44 60" stroke="#f97316" stroke-width="6" stroke-linecap="round"/><path d="M49 36 56 53" stroke="#f97316" stroke-width="6" stroke-linecap="round"/><path d="M44 60 32 78M56 53 70 73" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M31 78l-6 11M70 73l8 11" stroke="#334155" stroke-width="4" stroke-linecap="round"/><path d="M47 40 33 48M50 42 66 34" stroke="#fed7aa" stroke-width="4" stroke-linecap="round"/><circle cx="47" cy="21" r="1.8" fill="#1f2937"/><circle cx="55" cy="21" r="1.8" fill="#1f2937"/><path d="M50 26q3 2 5-1" stroke="#9a3412" stroke-width="1.6" fill="none"/></svg>`;
     const SVG_MAGECAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f5f3ff"/><circle cx="32" cy="33" r="25" fill="#ddd6fe" opacity=".62"/><circle cx="32" cy="33" r="22" fill="none" stroke="#c4b5fd" stroke-width="1.4" stroke-dasharray="5 4"/><image href="images/catball.png" x="10" y="6" width="44" height="48" preserveAspectRatio="xMidYMid meet"/><path d="M18 21q14 7 28 0" fill="#7c3aed" stroke="#4c1d95" stroke-width="2" stroke-linejoin="round"/><path d="M23 21q6-17 9-20 4 8 11 20z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" stroke-linejoin="round"/><path d="M34 2q4 3 2 7" stroke="#4c1d95" stroke-width="1.4" fill="none"/><path d="M45 50 55 36" stroke="#92400e" stroke-width="3" stroke-linecap="round"/><path d="M54 34 57 30 56 36 60 35 57 38" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M11 15l1.4 2.8 3.1.5-2.3 2.2.5 3.2-2.7-1.4-2.7 1.4.5-3.2-2.3-2.2 3.1-.5z" fill="#fbbf24"/><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#6d28d9" font-family="sans-serif">魔法师</text></svg>`;
     const SVG_MAGECAT_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="48" cy="88" rx="24" ry="7" fill="rgba(15,23,42,.18)"/><circle cx="48" cy="50" r="42" fill="#a855f7" opacity=".13"/><circle cx="48" cy="50" r="33" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="7 5" opacity=".55"/><path d="M25 31q23-15 46 31" fill="#7c3aed" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/><path d="M35 29q12-25 16-27 6 14 20 29z" fill="#8b5cf6" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/><path d="M50 4q8 5 5 13" stroke="#3b0764" stroke-width="2.4" fill="none"/><path d="M38 30l-4-11 10 6M58 30l5-11-9 6" fill="#1f2937" stroke="#1f2937" stroke-width="2.5"/><ellipse cx="48" cy="49" rx="24" ry="20" fill="#fff" stroke="#1f2937" stroke-width="3.2"/><circle cx="39" cy="45" r="3.4" fill="#1f2937"/><circle cx="57" cy="45" r="3.4" fill="#1f2937"/><circle cx="40" cy="43.8" r="1.1" fill="#fff"/><circle cx="58" cy="43.8" r="1.1" fill="#fff"/><path d="m44 54 4 3 4-3" stroke="#6d28d9" stroke-width="2.4" fill="none"/><path d="M24 52 13 49M24 57 12 59M72 52l11-3M72 57l12 2" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><path d="M27 64q21 16 42 64z" fill="#6d28d9" stroke="#4c1d95" stroke-width="2.4"/><path d="M70 74 85 45" stroke="#92400e" stroke-width="4.2" stroke-linecap="round"/><path d="M83 42 88 35 86 44 93 42 87 47" fill="#fbbf24" stroke="#b45309" stroke-width="1.6"/><g fill="#fbbf24" stroke="#b45309" stroke-width="1"><path d="M18 23l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><path d="M75 21l1.4 2.8 3.1.5-2.3 2.2.5 3.2-2.7-1.4-2.7 1.4.5-3.2-2.3-2.2 3.1-.5z"/><path d="M83 59l1 2 2.3.4-1.7 1.6.4 2.3-2-1-2 1 .4-2.3-1.7-1.6 2.3-.4z"/></g></svg>`;
+    const SVG_GRANNYCAT_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="47" cy="87" rx="28" ry="7" fill="rgba(15,23,42,.18)"/><path d="M28 34 21 12l18 12M66 34l9-22-18 12" fill="#b9b3ae" stroke="#57534e" stroke-width="3" stroke-linejoin="round"/><ellipse cx="47" cy="48" rx="31" ry="29" fill="#c7c1bb" stroke="#57534e" stroke-width="3"/><path d="M18 53q29 20 58 0l-2 24q-27 13-54 0z" fill="#be123c" stroke="#7f1d1d" stroke-width="2.4" stroke-linejoin="round"/><path d="M37 19q10-11 21 0" fill="#e7e5e4" stroke="#78716c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="48" cy="15" r="9" fill="#f5f5f4" stroke="#78716c" stroke-width="2.4"/><path d="M42 14q6-6 12 0" stroke="#a8a29e" stroke-width="2" fill="none"/><circle cx="37" cy="45" r="8" fill="#fff" stroke="#b45309" stroke-width="2.4"/><circle cx="59" cy="45" r="8" fill="#fff" stroke="#b45309" stroke-width="2.4"/><path d="M45 45h6" stroke="#b45309" stroke-width="2.4"/><circle cx="37" cy="45" r="2.4" fill="#1f2937"/><circle cx="59" cy="45" r="2.4" fill="#1f2937"/><path d="m43 56 4 3 4-3" stroke="#57534e" stroke-width="2.2" fill="none"/><path d="M30 61q-16 12-21 26" stroke="#a16207" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M9 87q7-2 13 0" stroke="#713f12" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M69 60 82 82" stroke="#a16207" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const SVG_GRANNYGUN_UNIT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><ellipse cx="47" cy="87" rx="30" ry="7" fill="rgba(15,23,42,.2)"/><path d="M28 34 20 10l19 13M66 34l10-24-19 13" fill="#b9b3ae" stroke="#57534e" stroke-width="3" stroke-linejoin="round"/><ellipse cx="47" cy="48" rx="32" ry="30" fill="#c7c1bb" stroke="#57534e" stroke-width="3"/><path d="M19 52q28 22 56 0l-3 27q-25 12-50 0z" fill="#991b1b" stroke="#450a0a" stroke-width="2.4" stroke-linejoin="round"/><path d="M36 18q12-12 23 0" fill="#f5f5f4" stroke="#78716c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="48" cy="13" r="9" fill="#e7e5e4" stroke="#78716c" stroke-width="2.4"/><circle cx="36" cy="44" r="9" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.6"/><circle cx="60" cy="44" r="9" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.6"/><path d="M45 44h6" stroke="#b91c1c" stroke-width="2.6"/><circle cx="36" cy="44" r="2.8" fill="#991b1b"/><circle cx="60" cy="44" r="2.8" fill="#991b1b"/><path d="M27 34 40 39M68 34 55 39" stroke="#57534e" stroke-width="3" stroke-linecap="round"/><path d="m42 57 5 3 5-3" stroke="#450a0a" stroke-width="2.4" fill="none"/><path d="M50 62 91 31" stroke="#334155" stroke-width="9" stroke-linecap="round"/><path d="M57 58 64 67" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/><path d="M81 38 91 30" stroke="#b45309" stroke-width="4" stroke-linecap="round"/><path d="M91 29l8-7M92 32l11-3M89 25l5-9M86 34l9 1" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><circle cx="91" cy="30" r="3" fill="#fef08a"/></svg>`;
     const SVG_ENGLISHFISH = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><circle cx="32" cy="32" r="25" fill="#dbeafe" opacity=".55"/><path d="M13 35 2 25v20z" fill="#38bdf8" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/><ellipse cx="33" cy="34" rx="18" ry="13" fill="#7dd3fc" stroke="#0369a1" stroke-width="2.4"/><path d="M33 21 27 12l11 4z" fill="#38bdf8" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/><circle cx="42" cy="30" r="2.7" fill="#0f172a"/><circle cx="42.8" cy="29.2" r=".9" fill="#fff"/><path d="M46 38q3 2 6-1" stroke="#0369a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M30 12l13 5-13 5-13-5z" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/><path d="M30 17v4" stroke="#0f172a" stroke-width="3"/><rect x="18" y="46" width="28" height="10" rx="2" fill="#fff7ed" stroke="#b45309" stroke-width="1.8"/><path d="M32 46v10" stroke="#b45309" stroke-width="1.8"/><text x="25" y="53" text-anchor="middle" font-size="7" font-weight="700" fill="#b45309" font-family="sans-serif">A</text><text x="39" y="53" text-anchor="middle" font-size="7" font-weight="700" fill="#b45309" font-family="sans-serif">B</text><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1" font-family="sans-serif">英鱼</text></svg>`;
     const SVG_SPIKE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f8fafc"/><circle cx="32" cy="33" r="23" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><g fill="#94a3b8" stroke="#475569" stroke-width="1.6" stroke-linejoin="round"><path d="M32 4l5 9-10 0z"/><path d="M53 11l-1 10-8-5z"/><path d="M60 32l-9 5 0-10z"/><path d="M53 53l-9-1 5-8z"/><path d="M32 60l-5-9 10 0z"/><path d="M11 53l1-10 8 5z"/><path d="M4 32l9-5 0 10z"/><path d="M11 11l9 1-5 8z"/></g><circle cx="32" cy="33" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><circle cx="32" cy="33" r="5" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M32 19v6M32 47v-6M18 33h6M46 33h-6" stroke="#475569" stroke-width="2" stroke-linecap="round"/></svg>`;
     const SVG_BOMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#dbeafe"/><path d="M6 40c8-2 12 0 16 4M58 18c-6 0-10 2-12 6" stroke="#bfdbfe" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 5c3.2 0 5.4 3.2 5.4 8.6v11.4l16.6 10.4v6.2l-16.6-4.6v7.6l5.8 4.6v4.2L32 51.8 20.8 55.6v-4.2l5.8-4.6v-7.6L10 43.8v-6.2l16.6-10.4V13.6C26.6 8.2 28.8 5 32 5z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 8.5c2 0 3.2 2.2 3.2 5.4v13.2l14.6 9.2v2.6L35.2 34.6v10.2l5.2 4.2v1.8L32 48.6l-8.4 2.2v-1.8l5.2-4.2V34.6L13.4 38.9v-2.6l14.6-9.2V13.9c0-3.2 1.2-5.4 3.2-5.4z" fill="#bfdbfe" stroke="none"/><ellipse cx="32" cy="20" rx="3.3" ry="4.6" fill="#0ea5e9" stroke="#075985" stroke-width="1.2"/><circle cx="32" cy="56" r="2.4" fill="#f59e0b"/><path d="M32 58v3" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -4762,6 +4766,15 @@
         <span style="position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;background:#1f2937;color:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px #0006">💣</span>
         <span style="position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#f97316;color:#fff;font-size:10px;font-weight:800;line-height:15px;text-align:center">✹</span>
       </span>`,
+      grannycat: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:0;bottom:0;width:35px;height:35px;border-radius:50%;background:#e7e5e4;border:2px solid #78716c"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:1px;bottom:0;width:34px;height:34px;object-fit:contain;filter:grayscale(.45) sepia(.08)">
+        <span style="position:absolute;left:2px;top:1px;width:21px;height:12px;border-radius:12px 12px 4px 4px;background:#f5f5f4;border:1.5px solid #78716c"></span>
+        <span style="position:absolute;left:7px;top:8px;width:15px;height:8px;border-bottom:2px solid #b45309;border-radius:0 0 8px 8px"></span>
+        <span style="position:absolute;left:-1px;bottom:2px;width:5px;height:18px;border-radius:3px;background:#a16207;transform:rotate(16deg)"></span>
+        <img alt="" src="images/dogball.png" style="position:absolute;right:-3px;bottom:-2px;width:24px;height:24px;object-fit:contain;filter:drop-shadow(0 1px 1px #0004)">
+        <span style="position:absolute;right:8px;bottom:7px;width:12px;height:2px;background:#be123c;transform:rotate(24deg);border-radius:2px"></span>
+      </span>`,
       programmermaster: `<span style="position:relative;display:inline-block;width:46px;height:42px">
         <span style="position:absolute;left:1px;bottom:1px;width:37px;height:37px;border:2px solid #0ea5e9;border-radius:50%;box-shadow:0 0 8px #0ea5e966;transform:rotate(-8deg)"></span>
         <img alt="" src="images/catball.png" style="position:absolute;left:2px;bottom:1px;width:35px;height:35px;object-fit:contain">
@@ -4800,6 +4813,12 @@
     const mageCatImage = new Image();
     mageCatImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_MAGECAT_UNIT);
     unitImages.magecat = mageCatImage;
+    const grannyCatImage = new Image();
+    grannyCatImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_GRANNYCAT_UNIT);
+    unitImages.grannycat = grannyCatImage;
+    const grannyGunImage = new Image();
+    grannyGunImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_GRANNYGUN_UNIT);
+    unitImages.grannygun = grannyGunImage;
     const whiteBookImage = new Image();
     whiteBookImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG_WHITEBOOK_UNIT);
     unitImages.whitebook = whiteBookImage;
@@ -5223,7 +5242,7 @@
       deckGridEl.hidden = superMode || endlessMode || allMode;
       el("#cbDeckRandom").hidden = superMode || endlessMode || allMode;
       if (endlessMode) {
-        deckCountEl.textContent = "22 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：第 3 波起计入积分，每计分波 +4 积分。";
+        deckCountEl.textContent = "23 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：第 3 波起计入积分，每计分波 +4 积分。";
         deckConfirmEl.textContent = "开始无尽试炼";
         deckConfirmEl.disabled = false;
         el("#cbDeckPick").querySelector("h3").textContent = "无尽试炼 · 生存规则";
@@ -5312,7 +5331,7 @@
     const SB_URL_ROYALE = "https://rnrppmyrvauogudyjekq.supabase.co";
     const NET_LOBBY = "catball-royale-lobby-syc111syc-v1";
     const NET_INBOX = "cbroyal-in-";
-    const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber", "englishfish", "magecat", "whitebook", "giantbookcat", "runner"];
+    const SPRITE_KEYS = ["cat", "dog", "elephant", "fourcat", "mosquito", "bomber", "englishfish", "magecat", "whitebook", "giantbookcat", "runner", "grannycat", "grannygun"];
     const PROJ_KEYS = ["fireball", "lightning", "ice", "charm", "timebomb", "petrify", "restore", "sports", "word", "spell", "book"];
     let net = null;          // 当前联机会话
     let netSyncClock = 0;
@@ -5735,6 +5754,10 @@
       G.selected = null;
       renderHand();
       updateHud();
+      if (id === "grannycat") {
+        hint("猫球老太与狗球已出发：狗球会拉着老太猫球冲锋撕咬；狗球阵亡后，老太猫球暴怒变为神枪手，回满血量、最大生命 +40%、移速 +20%，高速射击敌人。");
+        return;
+      }
       hint(id === "biocatapult"
         ? "生物投石机已部署；让己方生物靠近装填，装满 3 格后会将每种生物复制 3 只投向敌方。"
         : (id === "gardenercat"
@@ -5769,6 +5792,17 @@
       return group;
     }
 
+    function spawnGrannyCombo(team, x, y) {
+      const granny = spawnUnit(team, CARD_DEFS.grannycat, x, y, { cardId: "grannycat" });
+      const dog = spawnUnit(team, CARD_DEFS.grannydog, x + rand(-8, 8), y + (team === 0 ? -28 : 28), {
+        cardId: "grannydog", petOwner: granny, scale: 0.78
+      });
+      granny.petDog = dog;
+      dog.petOwner = granny;
+      addEffect("spawn", { x: dog.x, y: dog.y, r: 24, life: 0.35, maxLife: 0.35, team });
+      return granny;
+    }
+
     function castCard(team, id, x, y) {
       const def = CARD_DEFS[id];
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
@@ -5790,6 +5824,8 @@
         spawnSuperMinis(team, x, y);
       } else if (id === "flyingelephant") {
         spawnFlyingElephant(team, x, y);
+      } else if (id === "grannycat") {
+        spawnGrannyCombo(team, x, y);
       } else if (def.type === "unit") {
         spawnUnit(team, def, x, y);
       } else if (id === "legion") {
@@ -5909,6 +5945,8 @@
         chessPattern: 0, chessPatternIndex: 0, chessDashTimer: 0.3,
         chessDirX: 0, chessDirY: 0, chessContactCd: 0, chessSpawnCd: 0.6,
         chessPromoteTower: null,
+        grannyCat: !!def.grannyCat, grannyGun: !!def.grannyGun, grannyDog: !!def.grannyDog,
+        petOwner: opts.petOwner || null, petDog: null, grannyEnraged: false,
         bombDog: !!def.bombDog, suicide: !!def.bombDog,
         slime: !!def.slime, slimeTier: opts.slimeTier ?? (def.slimeTier || 0),
         jetcat: !!def.jetcat,
@@ -6223,6 +6261,7 @@
         gainEndlessXp(unit);
       }
       if (unit.reviveTarget) { unit.reviveTarget.reviveProgress = 0; unit.reviveTarget = null; }
+      if (unit.grannyDog && unit.petOwner && !unit.petOwner.dead) enrageGranny(unit.petOwner);
       addEffect("burst", { x: unit.x, y: unit.y, r: unit.r * 1.7, life: 0.32, maxLife: 0.32, team: unit.team });
       if (unit.slime && unit.slimeTier > 1) {
         const tier = unit.slimeTier - 1;
@@ -7022,6 +7061,104 @@
       return true;
     }
 
+    function updateGrannyDog(unit, dt) {
+      const owner = unit.petOwner;
+      if (!owner || owner.dead) {
+        killUnit(unit);
+        return true;
+      }
+      const target = acquireTarget(unit);
+      if (target) {
+        const distance = dist(unit, target);
+        const reach = unit.range + unit.r + (target.r || 0);
+        if (distance > reach) {
+          const angle = Math.atan2(target.y - unit.y, target.x - unit.x);
+          const leashDistance = dist(unit, owner);
+          const dragFactor = leashDistance > 62 ? 0.56 : 1;
+          unit.x = clamp(unit.x + Math.cos(angle) * unit.speed * dragFactor * dt, 34, W - 34);
+          unit.y = clamp(unit.y + Math.sin(angle) * unit.speed * dragFactor * dt, 34, H - 34);
+        } else {
+          unit.cd -= dt;
+          if (unit.cd <= 0) {
+            unit.cd = unit.interval;
+            attackTarget(unit, target);
+          }
+        }
+        const behindAngle = Math.atan2(unit.y - target.y, unit.x - target.x);
+        unit.grannyBackX = unit.x + Math.cos(behindAngle) * 40;
+        unit.grannyBackY = unit.y + Math.sin(behindAngle) * 40;
+      } else {
+        unit.y = clamp(unit.y + (unit.team === 0 ? -1 : 1) * unit.speed * 0.55 * dt, 34, H - 34);
+        unit.grannyBackX = unit.x;
+        unit.grannyBackY = unit.y + (unit.team === 0 ? 40 : -40);
+      }
+      const follow = Math.min(1, dt * 8);
+      owner.x += (unit.grannyBackX - owner.x) * follow;
+      owner.y += (unit.grannyBackY - owner.y) * follow;
+      owner.x = clamp(owner.x, 34, W - 34);
+      owner.y = clamp(owner.y, 34, H - 34);
+      return true;
+    }
+
+    function updateGrannyCat(unit, dt) {
+      if (unit.grannyGun) return false;
+      const dog = unit.petDog;
+      if (!dog || dog.dead) {
+        enrageGranny(unit);
+        return false;
+      }
+      const target = acquireTarget(unit);
+      if (target) {
+        const distance = dist(unit, target);
+        const reach = unit.range + unit.r + (target.r || 0);
+        if (distance <= reach) {
+          unit.cd -= dt;
+          if (unit.cd <= 0) {
+            unit.cd = unit.interval;
+            attackTarget(unit, target);
+          }
+        }
+      }
+      const backX = dog.grannyBackX ?? dog.x;
+      const backY = dog.grannyBackY ?? (dog.y + (unit.team === 0 ? 40 : -40));
+      const dx = backX - unit.x;
+      const dy = backY - unit.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const step = Math.min(distance, unit.speed * dt * (distance > 70 ? 1.6 : 1));
+      unit.x = clamp(unit.x + dx / distance * step, 34, W - 34);
+      unit.y = clamp(unit.y + dy / distance * step, 34, H - 34);
+      return true;
+    }
+
+    function enrageGranny(unit) {
+      if (!unit || unit.dead || unit.grannyGun || unit.grannyEnraged) return;
+      unit.grannyEnraged = true;
+      unit.grannyGun = true;
+      unit.petDog = null;
+      unit.maxHp = Math.round(unit.maxHp * 1.4);
+      unit.hp = unit.maxHp;
+      unit.speed = Math.round(unit.speed * 1.2 * 10) / 10;
+      unit.range = 340;
+      unit.damage = 48;
+      unit.interval = 0.34;
+      unit.ranged = true;
+      unit.r = Math.max(unit.r, 24);
+      unit.scale = Math.max(unit.scale || 1, 1.08);
+      unit.sprite = "grannygun";
+      unit.cd = 0.18;
+      addEffect("spellText", { x: unit.x, y: unit.y - 44, text: "暴怒！神枪手老太猫球", color: "#fca5a5", life: 0.9, maxLife: 0.9 });
+      addEffect("burst", { x: unit.x, y: unit.y, r: 58, life: 0.5, maxLife: 0.5, team: unit.team });
+    }
+
+    function fireGrannyGun(unit, target, power = 1) {
+      const angle = Math.atan2(target.y - unit.y, target.x - unit.x);
+      const x = unit.x + Math.cos(angle) * 32;
+      const y = unit.y + Math.sin(angle) * 32;
+      addEffect("shot", { x1: x, y1: y, x2: target.x, y2: target.y, team: unit.team, life: 0.12, maxLife: 0.12 });
+      addEffect("burst", { x, y, r: 12, life: 0.16, maxLife: 0.16, team: unit.team });
+      damage(target, unit.damage * power);
+    }
+
     function updateIceGod(unit, dt) {
       if (unit.frozenUntil > G.time || unit.stunUntil > G.time) {
         if (unit.iceGodThawAt > G.time) unit.iceGodThawAt += dt;
@@ -7148,6 +7285,8 @@
         }
         if (unit.englishIdleUntil > G.time) continue;
         if (unit.chessBall && updateChessElephant(unit, dt)) continue;
+        if (unit.grannyDog && updateGrannyDog(unit, dt)) continue;
+        if (unit.grannyCat && updateGrannyCat(unit, dt)) continue;
         if (unit.kind === "elephantdoghouse") {
           unit.doghouseCd -= dt;
           if (unit.doghouseCd <= 0) {
@@ -9053,6 +9192,10 @@
         fireAnimalGun(unit, target);
         return;
       }
+      if (unit.grannyGun) {
+        fireGrannyGun(unit, target, power);
+        return;
+      }
       if (unit.sportsCat) {
         fireSportsballs(unit, target);
         return;
@@ -10733,6 +10876,29 @@
         ctx.beginPath();
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
+      }
+      if (unit.grannyCat && unit.petDog && !unit.petDog.dead) {
+        const dog = unit.petDog;
+        const startX = cx + (dog.x > unit.x ? size * 0.28 : -size * 0.28);
+        const startY = cy + size * 0.16;
+        ctx.strokeStyle = "#be123c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.quadraticCurveTo((startX + dog.x) / 2, Math.max(startY, dog.y) + 12, dog.x, dog.y - 4);
+        ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(dog.x, dog.y - 4, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (unit.grannyGun) {
+        const pulse = 0.5 + 0.5 * Math.sin((G.time || 0) * 12);
+        ctx.strokeStyle = `rgba(248,113,113,${0.3 + pulse * 0.3})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2);
+        ctx.stroke();
       }
       if (unit.whiteBook || unit.sprite === "whitebook") {
         const t = G.time || 0;
@@ -12416,7 +12582,7 @@
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "22 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
+        sub.textContent = "23 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -12890,7 +13056,8 @@
           unit.chargeState === "charge" ? 2 : (unit.chargeState === "windup" ? 1 : 0),
           unit.robotType || "",
           unit.iceGod ? round1(unit.iceGodThawAt) : 0,
-          (unit.chessBall ? 1 : 0) | (unit.chessPromoted ? 2 : 0) | (unit.chessMini ? 4 : 0)
+          (unit.chessBall ? 1 : 0) | (unit.chessPromoted ? 2 : 0) | (unit.chessMini ? 4 : 0),
+          unit.grannyCat ? (unit.grannyGun ? 3 : 1) : (unit.grannyDog ? 2 : 0)
         ];
       };
       return {
@@ -12936,6 +13103,7 @@
       G.units = (snapshot.u || []).map(row => {
         const flags = row[8];
         const chessFlags = row[15] || 0;
+        const grannyType = row[16] || 0;
         return {
           type: "unit", team: row[0], x: row[1], y: row[2], r: row[3],
           hp: row[4], maxHp: row[5],
@@ -12992,6 +13160,13 @@
           chessPattern: 0, chessPatternIndex: 0, chessDashTimer: 0.3,
           chessDirX: 0, chessDirY: 0, chessContactCd: 0, chessSpawnCd: 0.6,
           chessPromoteTower: null,
+          grannyCat: grannyType === 1 || grannyType === 3,
+          grannyGun: grannyType === 3,
+          grannyDog: grannyType === 2,
+          grannyEnraged: grannyType === 3,
+          grannyRange: grannyType === 3 ? 340 : undefined,
+          ranged: grannyType === 3 ? true : undefined,
+          petOwner: null, petDog: null,
           slowUntil: (flags & 512) ? G.time + 1 : 0,
           charmedUntil: (flags & 1024) ? G.time + 1 : 0,
           hitFlash: 0, dead: false
@@ -13015,6 +13190,31 @@
           unit.y = best.y;
         });
       }
+      // 联机快照里狗球与老太猫球是两条记录，按同队最近距离重新牵上绳；
+      // 如果老太猫球已经是 3 型（暴怒态）就不需要再绑定狗球。
+      const grannyCats = G.units.filter(unit => unit.grannyCat && !unit.grannyGun);
+      const grannyDogs = G.units.filter(unit => unit.grannyDog);
+      grannyDogs.forEach(dog => {
+        let best = null, bestDistance = 220;
+        grannyCats.forEach(granny => {
+          if (granny.petDog || granny.team !== dog.team) return;
+          const distance = Math.hypot(granny.x - dog.x, granny.y - dog.y);
+          if (distance < bestDistance) { bestDistance = distance; best = granny; }
+        });
+        if (!best) return;
+        dog.petOwner = best;
+        best.petDog = dog;
+      });
+      grannyCats.forEach(granny => {
+        if (granny.petDog) return;
+        granny.grannyGun = true;
+        granny.grannyEnraged = true;
+        granny.sprite = "grannygun";
+        granny.ranged = true;
+        granny.range = 340;
+        granny.interval = 0.34;
+        granny.damage = 48;
+      });
       G.buildings = (snapshot.b || []).map(row => ({
         type: "building", team: row[0], x: row[1], y: row[2], r: row[3],
         hp: row[4], maxHp: row[5], duration: row[6],
