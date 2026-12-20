@@ -4852,8 +4852,16 @@
       .cb-trial{border:1px solid #e2b86b;border-radius:12px;padding:10px 11px;background:linear-gradient(180deg,#fff8e8,#fffdf7);box-shadow:0 6px 20px #b4530914}
       .cb-trial[hidden]{display:none}
       .cb-trial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:13px}
-      .cb-trial-head strong{color:#92400e}
-      .cb-trial-quit{border:1px solid #f0c36d;border-radius:7px;background:#fff;color:#9a3412;padding:3px 7px;font:700 10px inherit;cursor:pointer}
+      .cb-trial-fold{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:0;background:none;padding:0;font:inherit;color:#92400e;text-align:left;cursor:pointer}
+      .cb-trial-fold strong{color:#92400e;font-size:12px;white-space:nowrap}
+      .cb-trial-fold-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;color:#a16207}
+      .cb-trial-chevron{flex:0 0 auto;color:#b45309;font-size:13px;transition:transform .16s}
+      .cb-trial.closed .cb-trial-head{margin-bottom:0}
+      .cb-trial.closed .cb-trial-body{display:none}
+      .cb-trial.closed .cb-trial-chevron{transform:rotate(180deg)}
+      .cb-trial.closed.ready .cb-trial-fold{background:#ffedd5;border-radius:6px;padding:3px 5px;box-shadow:0 0 0 1px #fdba74 inset}
+      .cb-trial.closed.ready .cb-trial-fold-text{color:#c2410c}
+      .cb-trial-quit{border:1px solid #f0c36d;border-radius:7px;background:#fff;color:#9a3412;padding:3px 7px;font:700 10px inherit;cursor:pointer;flex:0 0 auto}
       .cb-trial-stats{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:#78350f;margin-bottom:6px}
       .cb-trial-stats b{font-variant-numeric:tabular-nums;color:#b45309}
       .cb-trial-phase{font-size:11px;line-height:1.45;color:#92400e;background:#ffedd5;border:1px solid #fed7aa;border-radius:7px;padding:5px 7px;margin-bottom:8px}
@@ -4920,10 +4928,61 @@
         .cb-hand{grid-template-columns:repeat(3,1fr)}
       }
       @media (max-width:520px){
-        #cbRoot{padding:10px}
-        .cb-stage{height:min(52vh,470px)}
-        .cb-title{font-size:17px}
+        #cbRoot{padding:6px}
+        .cb-shell{gap:6px}
+        .cb-head{gap:4px}
+        .cb-title{font-size:15px;line-height:1.2}
         .cb-sub{display:none}
+        .cb-head-actions{width:100%;margin-left:0;margin-top:28px;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+        .cb-btn{padding:5px 8px;font-size:10px;border-radius:6px;min-height:28px}
+        .cb-clockbar{padding:4px 7px;border-radius:7px;gap:5px}
+        .cb-clock-main{gap:4px}
+        .cb-clock-label{font-size:10px}
+        #cbClockText{font-size:17px}
+        .cb-clock-note{display:none}
+        .cb-main{gap:5px}
+        .cb-stage{height:min(44vh,375px);border-width:1px;border-radius:9px}
+        .cb-side{width:100%;gap:5px}
+        .cb-energy-box{padding:4px 8px;border-radius:8px}
+        .cb-energy-head{font-size:10px}
+        .cb-energy-track{height:6px;margin:4px 0 3px}
+        .cb-energy-note{display:none}
+        .cb-trial{padding:6px 8px;border-radius:9px}
+        .cb-trial-head{gap:4px;margin-bottom:0}
+        .cb-trial-fold{gap:4px}
+        .cb-trial-fold strong{font-size:11px}
+        .cb-trial-fold-text{font-size:9px}
+        .cb-trial-chevron{font-size:12px}
+        .cb-trial-quit{font-size:9px;padding:3px 5px;border-radius:5px}
+        .cb-trial-stats{gap:4px 7px;font-size:10px;margin:5px 0}
+        .cb-trial-phase{font-size:10px;padding:4px 6px;margin-bottom:5px}
+        .cb-trial-grid{gap:4px}
+        .cb-trial-grid button{padding:3px 5px;border-radius:6px;line-height:1.15}
+        .cb-trial-grid button strong{font-size:10px}
+        .cb-trial-grid button span{font-size:9px}
+        .cb-trial-note{font-size:9px;margin:4px 0 0}
+        .cb-hand,.cb-hand.all-cards{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;max-height:none;padding:0 1px 3px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+        .cb-hand .cb-card{flex:0 0 55px;width:55px;min-width:55px;padding:4px 3px;border-radius:8px;scroll-snap-align:start}
+        .cb-card .cb-icon{height:31px}
+        .cb-card .cb-icon img{max-height:30px;max-width:34px}
+        .cb-card .cb-icon svg{width:30px;height:30px}
+        .cb-card .cb-name{font-size:9px}
+        .cb-card .cb-cost{top:-5px;left:-5px;min-width:18px;height:18px;font-size:9px}
+        .cb-card .cb-cd{font-size:11px}
+        .cb-hint{font-size:10px;line-height:1.35;min-height:0}
+        .cb-result-card{width:min(300px,90%);padding:14px 12px;border-radius:10px}
+        .cb-result-card h3{font-size:17px}
+        .cb-result-card p{font-size:11px;margin-bottom:10px}
+        .cb-result-actions .cb-btn{min-height:32px}
+        .cb-deck-pick{padding:8px}
+        .cb-deck-card{padding:12px;border-radius:12px}
+        .cb-deck-card h3{font-size:16px}
+        .cb-mode-tabs{gap:5px;margin-bottom:8px}
+        .cb-mode-tab{padding:7px 6px;font-size:11px;border-radius:7px}
+        .cb-deck-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+        .cb-deck-grid .cb-card{min-width:0;width:auto}
+        .cb-deck-actions{gap:5px;margin-top:8px}
+        .cb-deck-actions .cb-btn{min-width:0;flex:1;min-height:34px}
       }
     `;
     document.head.appendChild(style);
@@ -4976,24 +5035,30 @@
             </div>
             <div class="cb-trial" id="cbTrial" hidden>
               <div class="cb-trial-head">
-                <strong>♾️ 无尽试炼</strong>
+                <button class="cb-trial-fold" type="button" id="cbTrialToggle" aria-expanded="true">
+                  <strong>♾️ 无尽试炼</strong>
+                  <span class="cb-trial-fold-text" id="cbTrialFoldText">准备阶段 · XP 0</span>
+                  <span class="cb-trial-chevron" aria-hidden="true">⌃</span>
+                </button>
                 <button class="cb-trial-quit" type="button" id="cbTrialQuit">结束试炼</button>
               </div>
-              <div class="cb-trial-stats">
-                <span>第 <b id="cbTrialWave">0</b> 波</span>
-                <span>XP <b id="cbTrialXp">0</b></span>
-                <span>连击 <b id="cbTrialCombo">×1.0</b></span>
-                <span>已清 <b id="cbTrialCleared">0</b> 波</span>
+              <div class="cb-trial-body" id="cbTrialBody">
+                <div class="cb-trial-stats">
+                  <span>波次 <b id="cbTrialWave">0</b></span>
+                  <span>XP <b id="cbTrialXp">0</b></span>
+                  <span>连击 <b id="cbTrialCombo">×1.0</b></span>
+                  <span>已清 <b id="cbTrialCleared">0</b> 波</span>
+                </div>
+                <div class="cb-trial-phase" id="cbTrialPhase">准备中…</div>
+                <div class="cb-trial-grid">
+                  <button type="button" data-trialup="energy"><strong>能量上限</strong><span>+15 · <b id="cbTrialCostEnergy">12</b> XP</span></button>
+                  <button type="button" data-trialup="cooldown"><strong>兵种冷却</strong><span>-8% · <b id="cbTrialCostCooldown">15</b> XP</span></button>
+                  <button type="button" data-trialup="units"><strong>兵种强化</strong><span>+10% HP/攻击 · <b id="cbTrialCostUnits">18</b> XP</span></button>
+                  <button type="button" data-trialup="tower"><strong>皇家塔升级</strong><span>+8% 生命 · <b id="cbTrialCostTower">20</b> XP</span></button>
+                  <button type="button" data-trialup="heal"><strong>皇家塔回血</strong><span>回复 20% · <b id="cbTrialCostHeal">8</b> XP</span></button>
+                </div>
+                <p class="cb-trial-note">只有清空一波后的休息时间可以升级；升级会永久保留到本局结束。</p>
               </div>
-              <div class="cb-trial-phase" id="cbTrialPhase">准备中…</div>
-              <div class="cb-trial-grid">
-                <button type="button" data-trialup="energy"><strong>能量上限</strong><span>+15 · <b id="cbTrialCostEnergy">12</b> XP</span></button>
-                <button type="button" data-trialup="cooldown"><strong>兵种冷却</strong><span>-8% · <b id="cbTrialCostCooldown">15</b> XP</span></button>
-                <button type="button" data-trialup="units"><strong>兵种强化</strong><span>+10% HP/攻击 · <b id="cbTrialCostUnits">18</b> XP</span></button>
-                <button type="button" data-trialup="tower"><strong>皇家塔升级</strong><span>+8% 生命 · <b id="cbTrialCostTower">20</b> XP</span></button>
-                <button type="button" data-trialup="heal"><strong>皇家塔回血</strong><span>回复 20% · <b id="cbTrialCostHeal">8</b> XP</span></button>
-              </div>
-              <p class="cb-trial-note">只有清空一波后的休息时间可以升级；升级会永久保留到本局结束。</p>
             </div>
             <div class="cb-hand" id="cbHand"></div>
             <p class="cb-hint" id="cbHint">点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。</p>
@@ -5046,6 +5111,18 @@
     const trialComboEl = el("#cbTrialCombo");
     const trialClearedEl = el("#cbTrialCleared");
     const trialPhaseEl = el("#cbTrialPhase");
+    const trialToggleEl = el("#cbTrialToggle");
+    const trialBodyEl = el("#cbTrialBody");
+    const trialFoldTextEl = el("#cbTrialFoldText");
+    let trialCollapsed = !!(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
+    let lastTrialPhase = "";
+    function setTrialCollapsed(collapsed) {
+      trialCollapsed = !!collapsed;
+      trialEl.classList.toggle("closed", trialCollapsed);
+      trialToggleEl.setAttribute("aria-expanded", String(!trialCollapsed));
+      trialBodyEl.setAttribute("aria-hidden", String(trialCollapsed));
+    }
+    setTrialCollapsed(trialCollapsed);
     const deckPickEl = el("#cbDeckPick");
     const deckGridEl = el("#cbDeckGrid");
     const deckCountEl = el("#cbDeckCount");
@@ -5566,16 +5643,28 @@
       const state = G.endless;
       const aliveEnemies = G.units.filter(unit => !unit.dead && unit.team === 1).length;
       const remainingSpawns = state.queue.length;
-      trialWaveEl.textContent = state.wave || "准备";
+      const canUpgrade = state.phase === "rest";
+      if (lastTrialPhase === "rest" && state.phase === "combat" && window.matchMedia("(max-width:520px)").matches) {
+        setTrialCollapsed(true);
+      }
+      lastTrialPhase = state.phase;
+      const waveLabel = state.wave || "准备";
+      const foldWave = state.wave ? `第 ${state.wave} 波` : "准备阶段";
+      trialWaveEl.textContent = waveLabel;
       trialXpEl.textContent = state.xp;
       trialComboEl.textContent = `×${endlessXpMultiplier().toFixed(2).replace(/0$/, "")}`;
       trialClearedEl.textContent = state.wavesCleared;
-      trialPhaseEl.textContent = state.phase === "rest"
+      trialFoldTextEl.textContent = state.phase === "over"
+        ? `已清 ${state.wavesCleared} 波 · XP ${state.xp}`
+        : canUpgrade
+          ? `${foldWave} · XP ${state.xp} · 可升级`
+          : `${foldWave} · XP ${state.xp} · 战斗中`;
+      trialEl.classList.toggle("ready", canUpgrade);
+      trialPhaseEl.textContent = canUpgrade
         ? `休息 ${Math.ceil(state.restTimer)}s · 可升级${state.wave ? "；下一波会自动开始" : "；第一波即将到来"}`
         : state.phase === "over"
           ? `试炼结束 · 已清 ${state.wavesCleared} 波`
           : `战斗中 · 场上 ${aliveEnemies} 敌人 · 待出 ${remainingSpawns} · 已出 ${state.waveSpawned}/${state.waveTotal}`;
-      const canUpgrade = state.phase === "rest";
       trialEl.querySelectorAll("[data-trialup]").forEach(button => {
         const kind = button.dataset.trialup;
         const level = kind === "heal" ? 0 : state.levels[kind] || 0;
@@ -12378,6 +12467,7 @@
     el("#cbOnline").addEventListener("click", () => { if (net) cancelNet(); else startNet(); });
     el("#cbNetCancel").addEventListener("click", () => cancelNet());
     el("#cbTrialQuit").addEventListener("click", () => { if (G && G.endless && G.running) endEndless("exit"); });
+    el("#cbTrialToggle").addEventListener("click", () => setTrialCollapsed(!trialCollapsed));
     root.querySelectorAll("[data-trialup]").forEach(button => {
       button.addEventListener("click", () => upgradeEndless(button.dataset.trialup));
     });
