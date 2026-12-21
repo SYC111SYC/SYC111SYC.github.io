@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>23 张超标兵种 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>超标兵种全开 + 至尊会员猫球 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
@@ -4532,8 +4532,8 @@
     let battleMode = "royale";
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
     const isSuperRules = () => battleMode === "super" || battleMode === "endless";
-    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "grannycat", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish"];
-    const activeCardOrder = () => isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER;
+    const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "grannycat", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish", "supremecat"];
+    const activeCardOrder = () => (isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER).filter(id => id !== "supremecat" || isSuperRules());
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
     const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
     const OVERTIME_SECONDS = 120;   // 单机平局加时 2 分钟
@@ -4576,7 +4576,7 @@
       return isSuperRules() ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
     }
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "grannycat", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "grannycat", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier", "supremecat"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
@@ -4642,6 +4642,7 @@
       magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
       whitebook: { name: "大白", cost: 140, cooldown: 42, type: "unit", icon: "whitebook", sprite: "whitebook", hp: 1600, damage: 0, interval: 0, range: 620, speed: 0, radius: 22, kind: "whitebook", whiteBook: true, stationary: true, spellInterval: 3.3, value: "140" },
       englishfish: { name: "英鱼", cost: 85, cooldown: 24, type: "unit", icon: "englishfish", sprite: "englishfish", hp: 1500, damage: 0, interval: 0, range: 300, speed: 48, radius: 20, kind: "englishfish", englishFish: true, tenseInterval: 4.4, value: "85" },
+      supremecat: { name: "至尊会员猫球", cost: 50, cooldown: 30, type: "unit", icon: "supremecat", sprite: "cat", hp: 3000, damage: 0, interval: 0, range: 0, speed: 0, radius: 20, kind: "supremecat", supremeCat: true, stationary: true, skillCost: 95, skillCooldown: 2.4, value: "50" },
       robotmelee: { name: "近战机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 260, damage: 55, interval: 1.15, range: 32, speed: 92, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "melee" },
       robotshooter: { name: "射手机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 185, damage: 38, interval: 1.35, range: 175, speed: 66, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "shooter", ranged: true },
       robothealer: { name: "治疗机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 225, damage: 0, interval: 2.2, range: 175, speed: 64, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "healer", healerBot: true, healAmount: 52, healInterval: 2.2 },
@@ -4713,6 +4714,15 @@
     const SVG_ICEGOD = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#eff6ff"/><circle cx="32" cy="32" r="26" fill="#bae6fd" opacity=".34"/><image href="images/catball.png" x="10" y="8" width="44" height="46" preserveAspectRatio="xMidYMid meet"/><path d="M7 18 27 5 50 9 58 39 36 58 8 49z" fill="#7dd3fc" opacity=".32" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/><path d="M13 17 23 11 25 47 15 45z" fill="#fff" opacity=".22"/><g stroke="#f0f9ff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M12 14v8M8 18h8M48 12v7M44.5 15.5h7M52 48v7M48.5 51.5h7"/></g><rect x="12" y="48" width="40" height="10" rx="4" fill="#dc2626" stroke="#fbbf24" stroke-width="1.6"/><text x="32" y="55.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fef3c7" font-family="sans-serif">冰冻财神</text></svg>`;
     const ICON_HTML = {
       cat: `<img alt="" src="images/catball.png">`,
+      supremecat: `<span style="position:relative;display:inline-block;width:46px;height:42px">
+        <span style="position:absolute;left:1px;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fff7cc 0,#fbbf24 52%,#a16207 100%);box-shadow:0 0 10px #fbbf2499"></span>
+        <span style="position:absolute;left:5px;bottom:1px;width:34px;height:34px;border-radius:50%;background:conic-gradient(#fef08a,#f59e0b,#fef08a,#f59e0b,#fef08a);opacity:.72"></span>
+        <img alt="" src="images/catball.png" style="position:absolute;left:4px;bottom:0;width:36px;height:36px;object-fit:contain">
+        <span style="position:absolute;left:13px;top:-3px;width:20px;height:13px;filter:drop-shadow(0 1px 2px #78350faa)">
+          <svg viewBox="0 0 24 16" width="20" height="13" aria-hidden="true"><path d="M2 14h20l-2-10-5 4-5-6-5 6-5-4Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/><circle cx="12" cy="5" r="1.2" fill="#fff7ed"/></svg>
+        </span>
+        <span style="position:absolute;right:-1px;bottom:-1px;width:17px;height:17px;border-radius:50%;background:#7c3aed;color:#fef08a;font-size:10px;font-weight:900;line-height:17px;text-align:center;border:1px solid #fbbf24">S</span>
+      </span>`,
       dog: `<img alt="" src="images/dogball.png">`,
       elephant: `<img alt="" src="images/elephantball.png">`,
       arrows: SVG_ARROWS,
@@ -4868,6 +4878,17 @@
       .cb-energy-track{height:10px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:8px 0 6px}
       .cb-energy-fill{height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#5b8cff);transition:width .12s linear}
       .cb-energy-note{margin:0;font-size:11px;color:#64748b}
+      .cb-supreme-skill{margin:2px 0 0;padding:9px 11px;border:1px solid #f0cf75;border-radius:10px;background:linear-gradient(135deg,#fffbeb,#fff7d6);color:#713f12;text-align:left;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 8px 20px rgba(180,120,10,.12)}
+      .cb-supreme-skill[hidden]{display:none}
+      .cb-supreme-skill:disabled{opacity:.58;cursor:not-allowed;filter:grayscale(.25)}
+      .cb-supreme-skill:not(:disabled):hover{border-color:#d97706;background:linear-gradient(135deg,#fff7d6,#fef3c7)}
+      .cb-supreme-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:800;color:#b45309}
+      .cb-supreme-top b{font-size:10px;border-radius:999px;padding:1px 6px;background:#7c3aed;color:#fef08a;white-space:nowrap}
+      .cb-supreme-skill strong{font-size:12px;line-height:1.3;color:#78350f}
+      .cb-supreme-note{font-size:9px;line-height:1.35;color:#92400e}
+      .cb-supreme-gate{margin:-4px 0 10px;font-size:11px;line-height:1.55;color:#8a5a00;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 9px}
+      .cb-supreme-gate[hidden]{display:none}
+      .cb-supreme-gate.locked{color:#7f1d1d;background:#fff1f2;border-color:#fecdd3}
       .cb-trial{border:1px solid #e2b86b;border-radius:12px;padding:10px 11px;background:linear-gradient(180deg,#fff8e8,#fffdf7);box-shadow:0 6px 20px #b4530914}
       .cb-trial[hidden]{display:none}
       .cb-trial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:13px}
@@ -4897,6 +4918,7 @@
       .cb-card:hover{border-color:#5b8cff}
       .cb-card.selected{border-color:#5b8cff;box-shadow:0 0 0 2px #5b8cff55;transform:translateY(-2px)}
       .cb-card.disabled{opacity:.45;filter:grayscale(.35);cursor:not-allowed}
+      .cb-card.locked::after{content:"会员";position:absolute;right:2px;top:2px;padding:1px 4px;border-radius:5px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:8px;font-weight:800;line-height:1.2;pointer-events:none}
       .cb-card .cb-cost{position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;padding:0 3px;border-radius:99px;background:#6b5cff;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px #0002}
       .cb-card .cb-icon{height:42px;display:grid;place-items:center}
       .cb-card .cb-icon img{max-height:40px;max-width:46px;object-fit:contain;pointer-events:none}
@@ -5139,6 +5161,11 @@
               <div class="cb-energy-track"><div class="cb-energy-fill" id="cbEnergyFill"></div></div>
               <p class="cb-energy-note">每 1.5 秒自动回复 1 点</p>
             </div>
+            <button class="cb-supreme-skill" id="cbSupremeSkillBtn" type="button" hidden>
+              <span class="cb-supreme-top"><span>至尊会员猫球 · 随机技能</span><b id="cbSupremeCost">95 能量</b></span>
+              <strong id="cbSupremeSkillName">随机轮换其他兵种</strong>
+              <span class="cb-supreme-note" id="cbSupremeSkillNote">上场后每发随机抽取一个其他兵种技能</span>
+            </button>
             <div class="cb-trial" id="cbTrial" hidden>
               <div class="cb-trial-head">
                 <button class="cb-trial-fold" type="button" id="cbTrialToggle" aria-expanded="true">
@@ -5191,6 +5218,7 @@
               <button class="cb-mode-tab" type="button" id="cbPickDeck">12 卡轮换</button>
             </div>
             <p class="cb-deck-sub" id="cbDeckCount">从下方卡池挑 12 张，开局手牌 6 张，用掉一张随机补一张。</p>
+            <p class="cb-supreme-gate" id="cbSupremeGate" hidden></p>
             <div class="cb-deck-grid" id="cbDeckGrid"></div>
             <div class="cb-deck-actions">
               <button class="cb-btn ghost" type="button" id="cbDeckRandom">随机 12 张</button>
@@ -5208,6 +5236,11 @@
     const handEl = el("#cbHand");
     const energyText = el("#cbEnergyText");
     const energyFill = el("#cbEnergyFill");
+    const supremeSkillBtn = el("#cbSupremeSkillBtn");
+    const supremeSkillNameEl = el("#cbSupremeSkillName");
+    const supremeCostEl = el("#cbSupremeCost");
+    const supremeSkillNoteEl = el("#cbSupremeSkillNote");
+    const supremeGateEl = el("#cbSupremeGate");
     const hintEl = el("#cbHint");
     const resultEl = el("#cbResult");
     const netBar = el("#cbNetBar");
@@ -5323,7 +5356,7 @@
     });
 
     function randomDeck() {
-      return CARD_ORDER.slice().sort(() => Math.random() - 0.5).slice(0, 12);
+      return activeCardOrder().slice().sort(() => Math.random() - 0.5).slice(0, 12);
     }
 
     // AI 卡组：保证有核心推进、低费防守、法术和功能牌，避免随机到全高费或全杂牌
@@ -5341,7 +5374,7 @@
       take(["arrows"]);
       take(utilities); take(utilities);
       while (deck.length < 12) {
-        const rest = CARD_ORDER.filter(id => !deck.includes(id));
+        const rest = CARD_ORDER.filter(id => id !== "supremecat" && !deck.includes(id));
         if (!rest.length) break;
         deck.push(rest[Math.floor(Math.random() * rest.length)]);
       }
@@ -5355,6 +5388,11 @@
       button.className = "cb-card";
       button.dataset.card = id;
       button.innerHTML = `<span class="cb-cost">${def.cost}</span><span class="cb-icon">${ICON_HTML[def.icon]}</span><span class="cb-name">${def.name}</span><span class="cb-cd" hidden></span>`;
+      if (id === "supremecat") {
+        button.querySelector(".cb-name").style.fontSize = "9px";
+        button.title = "至尊会员猫球：部署 50 能量；技能消耗 95 能量，随机轮换其他兵种技能";
+        button.classList.toggle("locked", !supremeTierAllowed());
+      }
       button.addEventListener("click", () => selectCard(id));
       return button;
     }
@@ -5370,6 +5408,15 @@
       const superMode = battleMode === "super";
       const endlessMode = battleMode === "endless";
       const allMode = royaleMode === "all";
+      supremeGateEl.hidden = !(superMode || endlessMode);
+      if (superMode || endlessMode) {
+        const allowed = supremeTierAllowed();
+        const tier = cbMembership.tier === "ultimate" ? "Ultimate" : (cbMembership.tier === "super" ? "Super" : (cbMembership.tier === "pro" ? "Pro" : "会员"));
+        supremeGateEl.classList.toggle("locked", !allowed);
+        supremeGateEl.textContent = allowed
+          ? `至尊会员猫球已解锁（${tier}）：部署 50 能量；战斗中消耗 95 能量，随机轮换其他所有兵种技能。`
+          : "至尊会员猫球仅限 Super / Pro / Ultimate 会员；当前账号未解锁。其他兵种不受影响。";
+      }
       pickAllEl.classList.toggle("active", superMode || endlessMode || allMode);
       pickDeckEl.classList.toggle("active", !superMode && !endlessMode && !allMode);
       superDiffEl.hidden = !superMode;
@@ -5387,7 +5434,7 @@
       deckGridEl.hidden = superMode || endlessMode || allMode;
       el("#cbDeckRandom").hidden = superMode || endlessMode || allMode;
       if (endlessMode) {
-        deckCountEl.textContent = "23 张超标兵种全部可用。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：第 3 波起计入积分，每计分波 +4 积分。";
+        deckCountEl.textContent = "24 张超标兵种全部可用（含至尊会员猫球）。敌人从出怪口一波波涌出，击杀获得 XP（连击加成）；清空一波后的休息时间可升级能量上限、兵种冷却、兵种攻击/生命、皇家塔。被打败或主动退出时结算：第 3 波起计入积分，每计分波 +4 积分。";
         deckConfirmEl.textContent = "开始无尽试炼";
         deckConfirmEl.disabled = false;
         el("#cbDeckPick").querySelector("h3").textContent = "无尽试炼 · 生存规则";
@@ -5418,7 +5465,7 @@
         deckGridEl.appendChild(button);
       });
       if (allMode) {
-        deckCountEl.textContent = `本局不设卡组限制，全部 ${CARD_ORDER.length} 张卡牌随取随用，不轮换。`;
+        deckCountEl.textContent = `本局不设卡组限制，全部 ${activeCardOrder().length} 张卡牌随取随用，不轮换。`;
         deckConfirmEl.textContent = "全卡自由开战";
         deckConfirmEl.disabled = false;
       } else {
@@ -5459,6 +5506,7 @@
     pickAllEl.addEventListener("click", () => { royaleMode = "all"; renderDeckPicker(); });
     pickDeckEl.addEventListener("click", () => { royaleMode = "deck"; renderDeckPicker(); });
     deckConfirmEl.addEventListener("click", confirmDeck);
+    supremeSkillBtn.addEventListener("click", castSupremeSkill);
     el("#cbDeckRandom").addEventListener("click", () => {
       pendingDeck = randomDeck();
       renderDeckPicker();
@@ -5869,6 +5917,7 @@
       if (!G || !G.running) return;
       if (endlessRestLocked()) { hint("波次休息期间不能部署兵种，先用 XP 升级；下一波开始后即可出牌。"); return; }
       const def = CARD_DEFS[id];
+      if (id === "supremecat" && !supremeTierAllowed()) { hint("至尊会员猫球仅 Super / Pro / Ultimate 会员可用。"); return; }
       if (G.energy[myTeam] < def.cost) { hint("能量不足，暂时无法使用这张卡。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
       G.selected = G.selected === id ? null : id;
@@ -5901,6 +5950,7 @@
       const id = G.selected;
       if (!id) { hint("先点击右侧卡牌选择要部署的卡牌。"); return; }
       const def = CARD_DEFS[id];
+      if (id === "supremecat" && !supremeTierAllowed()) { hint("至尊会员猫球仅 Super / Pro / Ultimate 会员可用。"); G.selected = null; updateHud(); return; }
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === myTeam && building.kind === id && building.hp > 0 && building.duration > 0)) {
         hint("同一时间只能有一座同类蚊子建筑，等它结束或被摧毁后再部署。");
         return;
@@ -5923,6 +5973,10 @@
       G.selected = null;
       renderHand();
       updateHud();
+      if (id === "supremecat") {
+        hint("至尊会员猫球已上场：战斗中可点击「至尊技能」按钮，消耗 95 能量随机释放其他兵种技能。");
+        return;
+      }
       if (id === "grannycat") {
         hint("猫球老太与狗球已出发：狗球会拉着老太猫球冲锋撕咬；狗球阵亡后，老太猫球暴怒变为神枪手，回满血量、最大生命 +40%、移速 +20%，高速射击敌人。");
         return;
@@ -5973,13 +6027,9 @@
     }
 
 
-    function castCard(team, id, x, y) {
-      if (endlessRestLocked()) return false;
+    function applyCardEffect(team, id, x, y) {
       const def = CARD_DEFS[id];
-      if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
-      if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
-      G.energy[team] -= def.cost;
-      G.cd[team][id] = def.cooldown * endlessCooldownFactor() * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
+      if (!def) return false;
       if (id === "superarrows") {
         G.units.forEach(unit => {
           if (!unit.dead && unit.team !== team) damage(unit, 700);
@@ -6033,10 +6083,81 @@
         placeFrozenPotion(team, x, y);
       }
       addEffect("spawn", { x, y, r: 34, life: 0.45, maxLife: 0.45, team });
+      return true;
+    }
+
+    function castCard(team, id, x, y) {
+      if (endlessRestLocked()) return false;
+      const def = CARD_DEFS[id];
+      if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
+      if (id === "supremecat" && !supremeTierAllowed()) return false;
+      if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
+      G.energy[team] -= def.cost;
+      G.cd[team][id] = def.cooldown * endlessCooldownFactor() * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
+      applyCardEffect(team, id, x, y);
       rotateHand(team, id);
       if (team === 0) updateHud();
       return true;
     }
+
+    function supremeSkillPool() {
+      const base = battleMode === "super" ? CARD_ORDER : SUPER_CARD_ORDER;
+      return base.filter(id => id !== "supremecat" && CARD_DEFS[id]);
+    }
+
+    function buildSupremeQueue() {
+      const pool = supremeSkillPool();
+      for (let i = pool.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool;
+    }
+
+    function nextSupremeSkill(unit) {
+      if (!unit || !unit.supremeCat) return null;
+      if (!Array.isArray(unit.supremeQueue) || !unit.supremeQueue.length) unit.supremeQueue = buildSupremeQueue();
+      const id = unit.supremeQueue.shift();
+      return CARD_DEFS[id] ? id : null;
+    }
+
+    function supremeSkillPoint(unit, def) {
+      const target = acquireTarget(unit);
+      if (def.type === "spell" && target) return { x: target.x, y: target.y };
+      if (def.type === "building") {
+        return { x: clamp(unit.x + rand(-26, 26), 40, W - 40), y: ownHalfSpawnY(unit.team, unit.y + (unit.team === 0 ? -58 : 58)) };
+      }
+      return { x: clamp(unit.x + rand(-34, 34), 40, W - 40), y: unit.y + (unit.team === 0 ? -18 : 18) };
+    }
+
+    function castSupremeSkill() {
+      if (!G || !G.running || !isSuperRules()) return false;
+      if (!supremeTierAllowed()) { hint("至尊会员猫球的技能仅 Super / Pro / Ultimate 会员可用。"); return false; }
+      if (endlessRestLocked()) { hint("休息期间不能释放至尊技能，下一波开始后再用。"); return false; }
+      const unit = G.units.find(item => !item.dead && item.team === myTeam && item.supremeCat);
+      if (!unit) { hint("至尊会员猫球尚未上场。"); return false; }
+      const cost = Number(unit.supremeSkillCost) || 95;
+      if ((unit.supremeSkillCd || 0) > 0) { hint("至尊技能正在轮换冷却。"); return false; }
+      if (G.energy[myTeam] < cost) { hint(`释放至尊技能需要 ${cost} 能量，当前能量不足。`); return false; }
+      const id = nextSupremeSkill(unit);
+      if (!id) { hint("至尊技能池为空，请稍后重试。"); return false; }
+      const def = CARD_DEFS[id];
+      const point = supremeSkillPoint(unit, def);
+      G.energy[myTeam] -= cost;
+      unit.supremeSkillCd = Number(unit.supremeSkillCooldown) || 2.4;
+      unit.supremeCasts = (unit.supremeCasts || 0) + 1;
+      unit.supremeLastSkill = def.name;
+      applyCardEffect(myTeam, id, point.x, point.y);
+      addEffect("burst", { x: unit.x, y: unit.y, r: 54, life: 0.42, maxLife: 0.42, team: myTeam });
+      addEffect("spellText", {
+        x: unit.x, y: unit.y - 54, text: `至尊·${def.name} −${cost}`,
+        color: "#d97706", life: 1.15, maxLife: 1.15
+      });
+      hint(`至尊会员猫球随机释放「${def.name}」，消耗 ${cost} 能量。下一发将从不重复的兵种技能池中抽取。`);
+      updateHud();
+      return true;
+    }
+
 
     // 单位只允许在自己半场“出现”： rider 分裂、飞象落地、狗窝产狗都不例外，
     // 避免战斗中被生成到对方大本营角落里
@@ -6069,6 +6190,13 @@
         minerPhase: def.kind === "minerteam" ? "bury" : "",
         minerTimer: def.kind === "minerteam" ? 2.2 : 0,
         fourSlash: !!def.fourSlash,
+        supremeCat: !!def.supremeCat,
+        supremeSkillCost: def.skillCost || 95,
+        supremeSkillCooldown: def.skillCooldown || 2.4,
+        supremeSkillCd: def.supremeCat ? 1.2 : 0,
+        supremeQueue: def.supremeCat ? buildSupremeQueue() : [],
+        supremeCasts: 0,
+        supremeLastSkill: "",
         slashMarks: 0,
         mosquito: !!def.mosquito, blood: 0, mode: "hunt", deliverTarget: null,
         vampireMosquito: !!def.vampireMosquito,
@@ -6620,6 +6748,32 @@
       resultEl.hidden = false;
     }
 
+    function renderSupremeSkill() {
+      if (!G || !G.running) { supremeSkillBtn.hidden = true; return; }
+      const unit = G.units.find(item => !item.dead && item.team === myTeam && item.supremeCat);
+      if (!unit) { supremeSkillBtn.hidden = true; return; }
+      supremeSkillBtn.hidden = false;
+      const cost = Number(unit.supremeSkillCost) || 95;
+      const nextId = Array.isArray(unit.supremeQueue) ? unit.supremeQueue.find(id => CARD_DEFS[id]) : null;
+      supremeSkillNameEl.textContent = nextId ? CARD_DEFS[nextId].name : "随机轮换其他兵种";
+      supremeCostEl.textContent = `${cost} 能量`;
+      const locked = !supremeTierAllowed();
+      const resting = endlessRestLocked();
+      const cooling = (unit.supremeSkillCd || 0) > 0;
+      const low = G.energy[myTeam] < cost;
+      supremeSkillBtn.disabled = locked || resting || cooling || low;
+      supremeSkillBtn.classList.toggle("locked", locked);
+      supremeSkillNoteEl.textContent = locked
+        ? "当前账号未解锁：需要 Super / Pro / Ultimate 会员"
+        : resting
+          ? "休息期间暂停，下一波开始后可释放"
+          : cooling
+            ? "技能轮换冷却中…"
+            : low
+              ? `能量不足：需要 ${cost} 点`
+              : `点击释放 · 下一发「${nextId ? CARD_DEFS[nextId].name : "随机技能"}」`;
+    }
+
     function updateHud() {
       if (!G) return;
       if (G.endless) {
@@ -6639,13 +6793,16 @@
           if (!card) return;
           const def = CARD_DEFS[id];
           const cd = G.cd[myTeam][id] || 0;
-          card.classList.toggle("disabled", state.phase === "rest" || G.energy[myTeam] < def.cost || cd > 0);
+          const supremeLocked = id === "supremecat" && !supremeTierAllowed();
+          card.classList.toggle("locked", supremeLocked);
+          card.classList.toggle("disabled", supremeLocked || state.phase === "rest" || G.energy[myTeam] < def.cost || cd > 0);
           card.classList.toggle("selected", G.selected === id);
           const cdEl = card.querySelector(".cb-cd");
           if (cd > 0) { cdEl.hidden = false; cdEl.textContent = Math.ceil(cd); }
           else cdEl.hidden = true;
         });
         renderEndlessPanel();
+        renderSupremeSkill();
         return;
       }
       clockLabelEl.textContent = "剩余时间";
@@ -6668,17 +6825,20 @@
         if (!card) return;
         const def = CARD_DEFS[id];
         const cd = G.cd[myTeam][id] || 0;
-        card.classList.toggle("disabled", G.energy[myTeam] < def.cost || cd > 0);
+        const supremeLocked = id === "supremecat" && !supremeTierAllowed();
+        card.classList.toggle("locked", supremeLocked);
+        card.classList.toggle("disabled", supremeLocked || G.energy[myTeam] < def.cost || cd > 0);
         card.classList.toggle("selected", G.selected === id);
         const cdEl = card.querySelector(".cb-cd");
         if (cd > 0) { cdEl.hidden = false; cdEl.textContent = Math.ceil(cd); }
         else cdEl.hidden = true;
       });
+      renderSupremeSkill();
     }
 
     // ---------- AI 出牌策略 ----------
     // 全 AI 禁用卡：这些卡只允许玩家使用，AI 不会出牌，也不会从传奇猫屋召唤
-    const AI_DISABLED_CARDS = ["animalgun"];
+    const AI_DISABLED_CARDS = ["animalgun", "supremecat"];
     // 高费核心卡：AI 会为这些卡攒能量，而不是把能量随手花在低费卡上
     const AI_BIG_CARDS = ["tank", "flyingelephant", "legion", "elephantrider", "fourcat", "bomber", "hospital", "timemage", "gardenercat", "chesselephant"];
     const AI_VALUE = {
@@ -7673,6 +7833,10 @@
           }
           continue;
         }
+        if (unit.supremeCat) {
+          updateSupremeCat(unit, dt);
+          continue;
+        }
         const target = acquireTarget(unit);
         if (!target) continue;
         if (unit.timeBomb && target.type !== "unit") continue;
@@ -7693,6 +7857,11 @@
         }
       }
       separateUnits();
+    }
+
+    function updateSupremeCat(unit, dt) {
+      unit.supremeSkillCd = Math.max(0, (unit.supremeSkillCd || 0) - dt);
+      unit.supremePulse = (unit.supremePulse || 0) + dt;
     }
 
     function updateTimeMage(unit, dt) {
@@ -11076,6 +11245,42 @@
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (unit.supremeCat) {
+        const t = G.time || 0;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5.5);
+        const glow = ctx.createRadialGradient(cx, cy, size * 0.2, cx, cy, size * 0.9);
+        glow.addColorStop(0, "rgba(253,224,71,.42)");
+        glow.addColorStop(0.55, "rgba(245,158,11,.18)");
+        glow.addColorStop(1, "rgba(245,158,11,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * (0.72 + pulse * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251,191,36,${0.55 + pulse * 0.3})`;
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * (0.62 + pulse * 0.05), t * 1.35, t * 1.35 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#fbbf24";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.26, cy - size * 0.4);
+        ctx.lineTo(cx - size * 0.16, cy - size * 0.62);
+        ctx.lineTo(cx, cy - size * 0.46);
+        ctx.lineTo(cx + size * 0.16, cy - size * 0.62);
+        ctx.lineTo(cx + size * 0.26, cy - size * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#7c3aed";
+        ctx.font = "800 8px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("S", cx, cy - size * 0.46);
+      }
       if (unit.grannyCat) drawGrannyCostume(unit, cx, cy, size);
       if (unit.grannyCat && unit.petDog && !unit.petDog.dead) {
         const dog = unit.petDog;
@@ -12942,7 +13147,7 @@
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "23 张超标兵种 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
+        sub.textContent = "超标兵种全开 + 至尊会员猫球 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
@@ -12953,6 +13158,7 @@
       }
       el("#cbOnline").hidden = battleMode === "endless";
       trialEl.hidden = true;
+      if (!cbMembership.loaded) refreshCardBattleMembership();
       root.hidden = false;
       previousOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
@@ -13417,7 +13623,8 @@
           unit.robotType || "",
           unit.iceGod ? round1(unit.iceGodThawAt) : 0,
           (unit.chessBall ? 1 : 0) | (unit.chessPromoted ? 2 : 0) | (unit.chessMini ? 4 : 0),
-          unit.grannyCat ? (unit.grannyGun ? 3 : 1) : (unit.grannyDog ? 2 : 0)
+          unit.grannyCat ? (unit.grannyGun ? 3 : 1) : (unit.grannyDog ? 2 : 0),
+          unit.supremeCat ? 1 : 0
         ];
       };
       return {
@@ -13524,6 +13731,13 @@
           grannyGun: grannyType === 3,
           grannyDog: grannyType === 2,
           grannyEnraged: grannyType === 3,
+          supremeCat: Boolean(row[17]),
+          supremeSkillCost: 95,
+          supremeSkillCooldown: 2.4,
+          supremeSkillCd: 0,
+          supremeQueue: [],
+          supremeCasts: 0,
+          supremeLastSkill: "",
           grannyRange: grannyType === 3 ? 340 : undefined,
           ranged: grannyType === 3 ? true : undefined,
           petOwner: null, petDog: null,
@@ -13531,6 +13745,16 @@
           charmedUntil: (flags & 1024) ? G.time + 1 : 0,
           hitFlash: 0, dead: false
         };
+      });
+      // 至尊会员猫球的随机技能队列是本地状态，快照同步时按同队最近单位继承，避免每次收到快照都重新洗牌
+      G.units.forEach(unit => {
+        if (!unit.supremeCat) return;
+        const old = (previousUnits || []).find(prev => !prev.dead && prev.supremeCat && prev.team === unit.team && Math.hypot(prev.x - unit.x, prev.y - unit.y) < 110);
+        if (!old) { unit.supremeQueue = buildSupremeQueue(); return; }
+        unit.supremeQueue = Array.isArray(old.supremeQueue) ? old.supremeQueue.slice() : buildSupremeQueue();
+        unit.supremeSkillCd = Math.max(0, Number(old.supremeSkillCd) || 0);
+        unit.supremeCasts = Number(old.supremeCasts) || 0;
+        unit.supremeLastSkill = old.supremeLastSkill || "";
       });
       // 插帧：新快照只当作"目标位置"，渲染位置沿用上一帧最近的同名单位，再由每帧平滑追赶
       if (previousUnits && previousUnits.length) {
@@ -13606,8 +13830,48 @@
       try { cbName = (localStorage.getItem("catball_pet_name_v1") || "猫球玩家").slice(0, 12); }
       catch (error) { cbName = "猫球玩家"; }
     }
-    window.addEventListener("catball:account-state", refreshCardBattleName);
-    if (window.CatballAccount) window.CatballAccount.ready.then(refreshCardBattleName);
+
+    let cbMembership = { active: false, tier: "", loaded: false };
+
+    function supremeTierAllowed() {
+      return Boolean(cbMembership.active) && ["super", "pro", "ultimate"].includes(String(cbMembership.tier || "").toLowerCase());
+    }
+
+    function applyCbMembership(data) {
+      const next = {
+        active: Boolean(data && data.active),
+        tier: String(data && data.tier || "").toLowerCase(),
+        loaded: true
+      };
+      const changed = !cbMembership.loaded || cbMembership.active !== next.active || cbMembership.tier !== next.tier;
+      cbMembership = next;
+      if (!changed) return;
+      if (G) { renderHand(); updateHud(); }
+      if (!deckPickEl.hidden) renderDeckPicker();
+    }
+
+    async function refreshCardBattleMembership() {
+      const account = window.CatballAccount;
+      if (!account) { cbMembership.loaded = true; return; }
+      if (typeof account.getMembership === "function") applyCbMembership(account.getMembership());
+      if (typeof account.refreshMembership !== "function") return;
+      try {
+        const data = await account.refreshMembership();
+        if (data && data.ok) applyCbMembership(data);
+      } catch (error) {
+        console.warn("会员状态读取失败（至尊会员猫球暂按未解锁处理）：", error);
+      }
+    }
+
+    window.addEventListener("catball:account-state", event => {
+      refreshCardBattleName();
+      const membership = event && event.detail && event.detail.membership;
+      if (membership) applyCbMembership(membership);
+    });
+    if (window.CatballAccount) window.CatballAccount.ready.then(() => {
+      refreshCardBattleName();
+      refreshCardBattleMembership();
+    });
 
     window.CardBattle = { open, close };
   })();
