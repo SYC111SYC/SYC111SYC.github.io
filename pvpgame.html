@@ -4634,12 +4634,12 @@
       superelephant: { name: "超级冲撞象球", cost: 75, cooldown: 22, type: "unit", icon: "superelephant", sprite: "elephant", hp: 2350, damage: 540, interval: 7, range: 46, speed: 48, radius: 31, kind: "superelephant", chargeElephant: true, chargeRange: 470, chargeSpeed: 760, chargeWindup: 0.85, chargeRest: 3.4, chargeKnock: 210, chargeDamage: 580, value: "75" },
       chesselephant: { name: "国际象球", cost: 80, cooldown: 24, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 2250, damage: 210, interval: 1.6, range: 48, speed: 58, radius: 26, kind: "chesselephant", chessBall: true, value: "80" },
       chessmini: { name: "小国际象球", cost: 0, cooldown: 0, type: "unit", icon: "chesselephant", sprite: "elephant", hp: 420, damage: 52, interval: 1.3, range: 36, speed: 92, radius: 13, kind: "chessmini", chessMini: true },
-      grannycat: { name: "猫球老太与狗球", cost: 80, cooldown: 24, type: "unit", icon: "grannycat", sprite: "grannycat", hp: 1450, damage: 105, interval: 1.55, range: 46, speed: 46, radius: 22, kind: "grannycat", grannyCat: true, value: "80" },
+      grannycat: { name: "猫球老太与狗球", cost: 80, cooldown: 24, type: "unit", icon: "grannycat", sprite: "cat", hp: 1450, damage: 105, interval: 1.55, range: 46, speed: 46, radius: 22, kind: "grannycat", grannyCat: true, value: "80" },
       grannydog: { name: "老太猫球的狗球", cost: 0, cooldown: 0, type: "unit", icon: "dog", sprite: "dog", hp: 430, damage: 72, interval: 0.95, range: 34, speed: 96, radius: 14, kind: "grannydog", grannyDog: true },
       frozenpotion: { name: "冰冻药水", cost: 80, cooldown: 24, type: "spell", icon: "frozenpotion", radius: 220, duration: 15, kind: "frozenpotion", value: "80" },
       icegod: { name: "冰冻财神猫球", cost: 100, cooldown: 26, type: "unit", icon: "icegod", sprite: "cat", hp: 1763, damage: 48, interval: 1.8, range: 360, speed: 0, radius: 23, kind: "icegod", iceGod: true, thawTime: 10, iceVolleyInterval: 0, iceVolleyCount: 8, value: "100" },
       programmermaster: { name: "编程大师猫球", cost: 85, cooldown: 26, type: "unit", icon: "programmermaster", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 300, speed: 46, radius: 19, kind: "programmermaster", programmerMaster: true, summonInterval: 9.5, summonFirst: 2.2, maxRobots: 8, robotsPerSummon: 4, value: "85" },
-      magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "magecat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
+      magecat: { name: "魔法师猫球", cost: 85, cooldown: 24, type: "unit", icon: "magecat", sprite: "cat", hp: 1500, damage: 0, interval: 0, range: 330, speed: 44, radius: 18, kind: "magecat", mageCat: true, teleportInterval: 4.2, spellInterval: 2.2, value: "85" },
       whitebook: { name: "大白", cost: 140, cooldown: 42, type: "unit", icon: "whitebook", sprite: "whitebook", hp: 1600, damage: 0, interval: 0, range: 620, speed: 0, radius: 22, kind: "whitebook", whiteBook: true, stationary: true, spellInterval: 3.3, value: "140" },
       englishfish: { name: "英鱼", cost: 85, cooldown: 24, type: "unit", icon: "englishfish", sprite: "englishfish", hp: 1500, damage: 0, interval: 0, range: 300, speed: 48, radius: 20, kind: "englishfish", englishFish: true, tenseInterval: 4.4, value: "85" },
       robotmelee: { name: "近战机器人", cost: 0, cooldown: 0, type: "unit", icon: "programmermaster", sprite: "cat", hp: 260, damage: 55, interval: 1.15, range: 32, speed: 92, radius: 10, kind: "programmerrobot", programmerRobot: true, robotType: "melee" },
@@ -4795,7 +4795,7 @@
     const unitImages = {};
     ["cat", "dog", "elephant"].forEach(key => {
       const image = new Image();
-      image.src = `images/${key}ball.png`;
+      image.src = key === "cat" ? "images/catball_alpha.png" : `images/${key}ball.png`;
       unitImages[key] = image;
     });
     const fourCatImage = new Image();
@@ -5802,6 +5802,7 @@
       addEffect("spawn", { x: dog.x, y: dog.y, r: 24, life: 0.35, maxLife: 0.35, team });
       return granny;
     }
+
 
     function castCard(team, id, x, y) {
       const def = CARD_DEFS[id];
@@ -7101,7 +7102,22 @@
     }
 
     function updateGrannyCat(unit, dt) {
-      if (unit.grannyGun) return false;
+      if (unit.grannyGun) {
+        unit.rageCd = (unit.rageCd ?? 0.12) - dt;
+        if (unit.rageCd <= 0) {
+          unit.rageCd += 0.12;
+          addEffect("ember", {
+            x: unit.x + rand(-24, 24), y: unit.y + rand(-34, 18),
+            size: rand(3, 6), life: rand(0.35, 0.65), maxLife: 0.7, team: unit.team
+          });
+        }
+        unit.rageBurstCd = (unit.rageBurstCd ?? 1.8) - dt;
+        if (unit.rageBurstCd <= 0) {
+          unit.rageBurstCd += 2.6;
+          addEffect("rage", { x: unit.x, y: unit.y, r: 66, life: 0.6, maxLife: 0.6, team: unit.team });
+        }
+        return false;
+      }
       const dog = unit.petDog;
       if (!dog || dog.dead) {
         enrageGranny(unit);
@@ -7144,10 +7160,18 @@
       unit.ranged = true;
       unit.r = Math.max(unit.r, 24);
       unit.scale = Math.max(unit.scale || 1, 1.08);
-      unit.sprite = "grannygun";
+      unit.sprite = "cat";
       unit.cd = 0.18;
-      addEffect("spellText", { x: unit.x, y: unit.y - 44, text: "暴怒！神枪手老太猫球", color: "#fca5a5", life: 0.9, maxLife: 0.9 });
-      addEffect("burst", { x: unit.x, y: unit.y, r: 58, life: 0.5, maxLife: 0.5, team: unit.team });
+      unit.rageCd = 0.08;
+      unit.rageBurstCd = 0.6;
+      addEffect("spellText", { x: unit.x, y: unit.y - 44, text: "暴怒！神枪手老太猫球", color: "#fca5a5", life: 1.15, maxLife: 1.15 });
+      addEffect("rage", { x: unit.x, y: unit.y, r: 118, life: 1.25, maxLife: 1.25, team: unit.team });
+      for (let i = 0; i < 18; i++) {
+        addEffect("ember", {
+          x: unit.x + rand(-34, 34), y: unit.y + rand(-38, 22),
+          size: rand(3, 7), life: rand(0.45, 0.9), maxLife: 1, team: unit.team
+        });
+      }
     }
 
     function fireGrannyGun(unit, target, power = 1) {
@@ -10877,6 +10901,7 @@
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (unit.grannyCat) drawGrannyCostume(unit, cx, cy, size);
       if (unit.grannyCat && unit.petDog && !unit.petDog.dead) {
         const dog = unit.petDog;
         const startX = cx + (dog.x > unit.x ? size * 0.28 : -size * 0.28);
@@ -10893,12 +10918,32 @@
         ctx.fill();
       }
       if (unit.grannyGun) {
-        const pulse = 0.5 + 0.5 * Math.sin((G.time || 0) * 12);
-        ctx.strokeStyle = `rgba(248,113,113,${0.3 + pulse * 0.3})`;
-        ctx.lineWidth = 2;
+        const t = G.time || 0;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+        const glow = ctx.createRadialGradient(cx, cy, size * 0.18, cx, cy, size * 0.9);
+        glow.addColorStop(0, "rgba(239,68,68,.36)");
+        glow.addColorStop(0.5, "rgba(249,115,22,.20)");
+        glow.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2);
+        ctx.arc(cx, cy, size * (0.72 + pulse * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(239,68,68,${0.55 + pulse * 0.35})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * (0.66 + pulse * 0.06), t * 1.6, t * 1.6 + Math.PI * 2);
         ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(251,146,60,${0.5 + pulse * 0.3})`;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 10; i++) {
+          const a = t * 1.1 + i * Math.PI / 5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * size * 0.54, cy + Math.sin(a) * size * 0.54);
+          ctx.lineTo(cx + Math.cos(a) * size * (0.72 + pulse * 0.1), cy + Math.sin(a) * size * (0.72 + pulse * 0.1));
+          ctx.stroke();
+        }
       }
       if (unit.whiteBook || unit.sprite === "whitebook") {
         const t = G.time || 0;
@@ -11300,6 +11345,100 @@
       if (unit.chessBall) drawChessElephantOverlay(unit, cx, cy, size);
       ctx.restore();
       drawHpBar(cx, cy - size / 2 - 11, Math.max(28, size * 0.9), unit.hp / unit.maxHp);
+    }
+
+    function drawGrannyCostume(unit, cx, cy, size) {
+      const gun = !!unit.grannyGun;
+      ctx.save();
+      // 灰白发髻
+      ctx.fillStyle = "#f5f5f4";
+      ctx.strokeStyle = "#78716c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx - size * 0.02, cy - size * 0.48, size * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 披肩
+      ctx.fillStyle = gun ? "#991b1b" : "#be123c";
+      ctx.strokeStyle = gun ? "#450a0a" : "#7f1d1d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - size * 0.34, cy + size * 0.28);
+      ctx.quadraticCurveTo(cx, cy + size * 0.46, cx + size * 0.34, cy + size * 0.28);
+      ctx.lineTo(cx + size * 0.27, cy + size * 0.44);
+      ctx.quadraticCurveTo(cx, cy + size * 0.58, cx - size * 0.27, cy + size * 0.44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 老花镜
+      const lensY = cy - size * 0.03;
+      const lensDx = size * 0.15;
+      const lensR = size * 0.1;
+      ctx.fillStyle = gun ? "rgba(254,226,226,.82)" : "rgba(255,255,255,.72)";
+      ctx.strokeStyle = gun ? "#b91c1c" : "#b45309";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx - lensDx, lensY, lensR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + lensDx, lensY, lensR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - lensDx + lensR, lensY); ctx.lineTo(cx + lensDx - lensR, lensY); ctx.stroke();
+      ctx.fillStyle = gun ? "#991b1b" : "#1f2937";
+      ctx.beginPath(); ctx.arc(cx - lensDx, lensY, size * 0.025, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + lensDx, lensY, size * 0.025, 0, Math.PI * 2); ctx.fill();
+      if (gun) {
+        // 暴怒的红色眉毛
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - lensDx - lensR * 1.1, lensY - lensR * 1.45);
+        ctx.lineTo(cx - lensDx + lensR * 0.8, lensY - lensR * 1.0);
+        ctx.moveTo(cx + lensDx + lensR * 1.1, lensY - lensR * 1.45);
+        ctx.lineTo(cx + lensDx - lensR * 0.8, lensY - lensR * 1.0);
+        ctx.stroke();
+        // 长枪
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = size * 0.12;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.18, cy + size * 0.08);
+        ctx.lineTo(cx + size * 0.72, cy - size * 0.3);
+        ctx.stroke();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = size * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.25, cy + size * 0.16);
+        ctx.lineTo(cx + size * 0.35, cy + size * 0.04);
+        ctx.stroke();
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = size * 0.055;
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.57, cy - size * 0.17);
+        ctx.lineTo(cx + size * 0.72, cy - size * 0.3);
+        ctx.stroke();
+        // 头顶怒气符号
+        const ax = cx + size * 0.38;
+        const ay = cy - size * 0.48;
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.6;
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 + Math.PI / 4;
+          ctx.beginPath();
+          ctx.arc(ax + Math.cos(a) * size * 0.1, ay + Math.sin(a) * size * 0.1, size * 0.07, a + 0.55, a + 2.2);
+          ctx.stroke();
+        }
+      } else {
+        // 拐杖
+        ctx.strokeStyle = "#a16207";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.3, cy + size * 0.2);
+        ctx.lineTo(cx - size * 0.52, cy + size * 0.76);
+        ctx.stroke();
+        ctx.strokeStyle = "#713f12";
+        ctx.beginPath();
+        ctx.arc(cx - size * 0.53, cy + size * 0.19, size * 0.09, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function drawPlant(unit) {
@@ -12179,10 +12318,56 @@
         ctx.closePath();
         ctx.fill();
       } else if (effect.type === "ember") {
+        const emberSize = effect.size || 3;
+        const emberGlow = ctx.createRadialGradient(effect.x, effect.y, 0, effect.x, effect.y, emberSize * 2.2);
+        emberGlow.addColorStop(0, "#fef3c7");
+        emberGlow.addColorStop(0.4, "#f97316");
+        emberGlow.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = emberGlow;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, emberSize * 2.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = "#f97316";
         ctx.beginPath();
-        ctx.arc(effect.x, effect.y, 3, 0, Math.PI * 2);
+        ctx.arc(effect.x, effect.y, emberSize, 0, Math.PI * 2);
         ctx.fill();
+      } else if (effect.type === "rage") {
+        const r = effect.r || 90;
+        const wave = 0.35 + progress * 0.75;
+        ctx.strokeStyle = `rgba(239,68,68,${0.9 - progress * 0.5})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, r * wave, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(251,146,60,${0.75 - progress * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, r * (0.22 + progress * 0.55), 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 24; i++) {
+          const a = i * Math.PI * 2 / 24 + progress * 0.8;
+          const distance = r * (0.18 + progress * 0.86) * (0.72 + 0.28 * Math.sin(i * 2.4));
+          const px = effect.x + Math.cos(a) * distance;
+          const py = effect.y + Math.sin(a) * distance * 0.82;
+          const sizeParticle = 2.2 + (i % 4) * 1.2;
+          ctx.fillStyle = i % 3 === 0 ? "#ef4444" : (i % 3 === 1 ? "#f97316" : "#fbbf24");
+          ctx.beginPath();
+          ctx.arc(px, py, sizeParticle, 0, Math.PI * 2);
+          ctx.fill();
+          if (i % 2 === 0) {
+            ctx.strokeStyle = "rgba(239,68,68,.75)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(effect.x + Math.cos(a) * distance * 0.72, effect.y + Math.sin(a) * distance * 0.72);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = "#ef4444";
+        ctx.font = "800 20px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("💢", effect.x, effect.y - r * (0.65 + progress * 0.25));
       } else if (effect.type === "fireball") {
         ctx.fillStyle = "rgba(251,146,60,.25)";
         ctx.strokeStyle = "#f97316";
@@ -13209,7 +13394,7 @@
         if (granny.petDog) return;
         granny.grannyGun = true;
         granny.grannyEnraged = true;
-        granny.sprite = "grannygun";
+        granny.sprite = "cat";
         granny.ranged = true;
         granny.range = 340;
         granny.interval = 0.34;
