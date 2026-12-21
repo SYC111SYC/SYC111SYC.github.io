@@ -11,6 +11,14 @@
 3. `problems.html`
    - 前端页面，已加入首页导航「题目悬赏」。
 
+## 当前部署状态（2026-12-21）
+
+- `20261221_problems.sql` 已在 Supabase 执行，`catball_problems`、`catball_problem_submissions` 和三个 RPC 均已创建。
+- `problems` Edge Function 已部署，状态 `ACTIVE`，`verify_jwt = false`。
+- 接口 `POST /functions/v1/problems` 的 `list` / `me` 已返回 200。
+- SQL 自测已完成：出题扣分、答对加分、关闭退款均通过；自测数据已清理。
+- 页面 `problems.html` 与首页导航已上线。
+
 ## 上线前必须确认
 
 - 已经存在 `catball_profiles` 表（账号云存档）和 `catball_memberships` 表（会员）。
