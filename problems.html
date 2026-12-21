@@ -486,6 +486,11 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     let data = null;
     try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
     if (!data || typeof data !== "object") data = { ok: false, msg: `服务返回异常（HTTP ${response.status}）` };
+    if (response.status === 404) {
+      data.ok = false;
+      data.code = data.code || "FUNCTION_NOT_DEPLOYED";
+      data.msg = "题目悬赏服务尚未部署，请先部署 problems Edge Function。";
+    }
     if (!response.ok && !data.msg) data.msg = `服务返回异常（HTTP ${response.status}）`;
     data.httpStatus = response.status;
     return data;
@@ -566,13 +571,13 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     state.loading = false;
     if (!data.ok) {
       state.items = [];
-      state.setupRequired = Boolean(data.setupRequired);
+      state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
       renderList();
       setBanner(data.msg || "悬赏列表读取失败，请稍后重试", "error");
       return;
     }
     state.items = Array.isArray(data.problems) ? data.problems : [];
-    state.setupRequired = Boolean(data.setupRequired);
+    state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
     state.lastUpdated = new Date().toISOString();
     setBanner(data.setupRequired ? (data.msg || "题目悬赏数据库尚未初始化") : "");
     renderList();
@@ -752,7 +757,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
         <div class="empty">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="M9 12h6M12 9v6"/></svg>
           <strong>题库还在初始化</strong>
-          <p>请站长先在 Supabase 执行 <code>20261221_problems.sql</code>，再部署 <code>problems</code> Edge Function。</p>
+          <p>请站长先在 Supabase 执行 <code>20261221_problems.sql</code>，再部署 <code>problems</code> Edge Function；部署步骤见 <code>PROBLEMS_DEPLOY.md</code>。</p>
         </div>`;
       return;
     }
