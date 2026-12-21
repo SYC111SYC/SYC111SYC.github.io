@@ -7838,7 +7838,23 @@
           continue;
         }
         const target = acquireTarget(unit);
-        if (!target) continue;
+        if (!target) {
+          // 无尽试炼没有敌方建筑/皇家塔，玩家单位在 320 范围内没敌人时原本会原地待机。
+          // 让它们先向出怪口集结，避免至尊技能召唤出的兵种傻站在后排。
+          if (G.endless && unit.team === 0 && unit.speed > 0) {
+            const portal = G.endless.portal;
+            if (portal) {
+              const dx = portal.x - unit.x, dy = portal.y - unit.y;
+              const d = Math.hypot(dx, dy) || 1;
+              if (d > 36) {
+                const step = Math.min(unit.speed * (unit.slowUntil > G.time ? 0.4 : 1) * dt, d);
+                unit.x += dx / d * step;
+                unit.y += dy / d * step;
+              }
+            }
+          }
+          continue;
+        }
         if (unit.timeBomb && target.type !== "unit") continue;
         const distance = dist(unit, target);
         const reach = unit.range + unit.r + (target.r || 0);
