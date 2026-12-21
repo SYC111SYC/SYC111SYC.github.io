@@ -425,6 +425,8 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     meSeq: 0,
     mePromise: null,
     meQueued: false,
+    meLoaded: false,
+    createOpening: false,
     listAuthKey: null,
   };
   let toastTimer = 0;
@@ -538,7 +540,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     } catch { /* 忽略 */ }
   }
 
-  async function ensureLogin(reason) {
+  async function ensureLogin(reason, options = {}) {
     if (!window.CatballAccount || typeof window.CatballAccount.ensureLogin !== "function") {
       showToast("账号模块尚未加载，请刷新页面", "error");
       return false;
@@ -547,7 +549,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
       const ok = await window.CatballAccount.ensureLogin(reason);
       if (ok) {
         applyAccountSnapshot();
-        await refreshMe();
+        if (options.refresh !== false) await refreshMe();
       }
       return Boolean(ok);
     } catch (error) {
@@ -564,18 +566,20 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     if (!data.ok) {
       if (data.code === "UNAUTHORIZED") {
         state.me = { authenticated: false, canPost: false, canSolve: false, points: 0 };
+        state.meLoaded = true;
         renderMe();
       }
       return;
     }
     state.me = data;
+    state.meLoaded = true;
     applyPayload(data);
     renderMe();
   }
 
-  async function refreshMe() {
+  async function refreshMe(options = {}) {
     if (state.mePromise) {
-      state.meQueued = true;
+      if (options.queue !== false) state.meQueued = true;
       return state.mePromise;
     }
     state.meQueued = false;
@@ -901,18 +905,30 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   }
 
   async function handleOpenCreate() {
-    const ok = await ensureLogin("发布悬赏需要登录猫球账号。");
-    if (!ok) return;
-    const me = currentMe();
-    if (me.shared) {
-      showToast("PUBLIC 共用账户不能发布悬赏", "error");
-      return;
+    if (state.createOpening) return;
+    state.createOpening = true;
+    try {
+      // 已登录用户不再重复等待 /me；只有账号状态尚未加载时才等待一次，
+      // 且多次点击共享同一个请求，不会因为连点而排队追加请求。
+      const ok = await ensureLogin("发布悬赏需要登录猫球账号。", { refresh: false });
+      if (!ok) return;
+      let me = currentMe();
+      if (!state.meLoaded || !me.authenticated) {
+        await refreshMe({ queue: false });
+        me = currentMe();
+      }
+      if (me.shared) {
+        showToast("PUBLIC 共用账户不能发布悬赏", "error");
+        return;
+      }
+      if (!me.canPost) {
+        showToast("出题需要 Pro / Ultimate 会员或站长", "error");
+        return;
+      }
+      openCreate();
+    } finally {
+      state.createOpening = false;
     }
-    if (!me.canPost) {
-      showToast("出题需要 Pro / Ultimate 会员或站长", "error");
-      return;
-    }
-    openCreate();
   }
 
   async function handleCreate(event) {
