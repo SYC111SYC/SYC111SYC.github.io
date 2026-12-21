@@ -6410,7 +6410,7 @@
     }
 
     function damage(target, amount) {
-      if (!target || target.hp <= 0 || target.invulnerable || target.petrified) return;
+      if (!target || target.hp <= 0 || target.invulnerable) return;
       if (target.shieldUntil && target.shieldUntil <= G.time) target.shield = 0;
       if (target.shield > 0) {
         const absorbed = Math.min(target.shield, amount);
@@ -6699,12 +6699,12 @@
 
     // 统计已经压进 AI 半场的敌方单位
     function aiThreats() {
-      return G.units.filter(unit => !unit.dead && !unit.petrified && unit.team === 0 && unit.y < H * 0.56);
+      return G.units.filter(unit => !unit.dead && unit.team === 0 && unit.y < H * 0.56);
     }
 
     // 找出敌方最密集的一小片单位，用于万箭齐发
     function aiCluster() {
-      const enemies = G.units.filter(unit => !unit.dead && !unit.petrified && unit.team === 0 && unit.y < H * 0.66);
+      const enemies = G.units.filter(unit => !unit.dead && unit.team === 0 && unit.y < H * 0.66);
       let best = null;
       enemies.forEach(anchor => {
         const near = enemies.filter(unit => dist(unit, anchor) <= 130);
@@ -7036,7 +7036,7 @@
       let best = Infinity;
       // 和炸弹大师一样：优先盯最近的敌方单位，没有单位再盯建筑
       for (const other of G.units) {
-        if (other === unit || other.dead || other.team !== enemyTeam || other.petrified) continue;
+        if (other === unit || other.dead || other.team !== enemyTeam) continue;
         const distance = dist(unit, other);
         if (distance < best) { best = distance; focus = other; }
       }
@@ -7771,7 +7771,7 @@
       const enemyTeam = 1 - unit.team;
       let best = null, bestDist = maxRange;
       for (const other of G.units) {
-        if (other.dead || other.team !== enemyTeam || other.petrified) continue;
+        if (other.dead || other.team !== enemyTeam) continue;
         const d = dist(unit, other);
         if (d < bestDist) { bestDist = d; best = other; }
       }
@@ -7885,7 +7885,7 @@
       const radius = p.radius || 0;
       if (radius > 0) {
         for (const other of G.units) {
-          if (other === target || other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (other === target || other.dead || other.team !== enemyTeam) continue;
           if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
           damage(other, p.damage * 0.62 * power);
           if (p.burn && !other.dead) {
@@ -8056,7 +8056,7 @@
 
     function bookBulletVolley(unit, target) {
       const enemies = G.units.filter(other =>
-        !other.dead && other.team !== unit.team && !other.petrified &&
+        !other.dead && other.team !== unit.team &&
         dist(unit, other) <= unit.range + 40
       ).sort((a, b) => dist(unit, a) - dist(unit, b)).slice(0, 3);
       const targets = enemies.length ? enemies : [target];
@@ -8151,7 +8151,7 @@
       const angle = Math.atan2(target.y - unit.y, target.x - unit.x);
       const dirX = Math.cos(angle), dirY = Math.sin(angle);
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.petrified) continue;
+        if (other.dead || other.team === unit.team) continue;
         const dx = other.x - unit.x, dy = other.y - unit.y;
         const forward = dx * dirX + dy * dirY;
         const lateral = Math.abs(-dx * dirY + dy * dirX);
@@ -8171,7 +8171,7 @@
       let victim = target && target.type === "unit" ? target : null;
       if (!victim) {
         victim = G.units.filter(other =>
-          !other.dead && other.team !== unit.team && !other.petrified &&
+          !other.dead && other.team !== unit.team &&
           dist(target || unit, other) <= 260
         ).sort((a, b) => dist(target || unit, a) - dist(target || unit, b))[0];
       }
@@ -8209,7 +8209,7 @@
     function bookTsunami(unit) {
       const dir = unit.team === 0 ? -1 : 1;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.petrified || other.whiteBook) continue;
+        if (other.dead || other.team === unit.team || other.whiteBook) continue;
         const forward = (other.y - unit.y) * dir;
         const lateral = Math.abs(other.x - unit.x);
         if (forward < -20 || forward > 480) continue;
@@ -8264,7 +8264,7 @@
       } else if (p.variant === "curiosity") {
         const radius = p.radius || 125;
         for (const other of G.units) {
-          if (other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (other.dead || other.team !== enemyTeam) continue;
           if (other.whiteBook) continue;
           if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
           other.curiosityUntil = G.time + 1.5;
@@ -8289,7 +8289,7 @@
           }
         }
         for (const other of G.units) {
-          if (other === target || other.dead || other.team !== enemyTeam || other.petrified) continue;
+          if (other === target || other.dead || other.team !== enemyTeam) continue;
           if (dist(other, { x: p.x, y: p.y }) > radius + (other.r || 0)) continue;
           damage(other, p.damage * 0.62);
           if (!other.dead) {
@@ -8383,7 +8383,7 @@
       // 园丁不会无视小兵：附近有敌方小兵就先停下来解决它，清完再继续冲锋
       let enemy = null, enemyDist = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.flying || other.petrified || other.plant) continue;
+        if (other.dead || other.team === unit.team || other.flying || other.plant) continue;
         const d = dist(unit, other);
         if (d <= 280 && d < enemyDist) { enemyDist = d; enemy = other; }
       }
@@ -8459,7 +8459,7 @@
       unit.cd = unit.interval;
       let hitCount = 0;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.flying || other.petrified || other.plant) continue;
+        if (other.dead || other.team === unit.team || other.flying || other.plant) continue;
         const d = dist(unit, other);
         if (d > unit.range + (other.r || 0)) continue;
         hitCount += 1;
@@ -8484,7 +8484,7 @@
     function chargeElephantTarget(unit) {
       let best = null, bestDist = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.flying || other.petrified) continue;
+        if (other.dead || other.team === unit.team || other.flying) continue;
         const d = dist(unit, other);
         if (d < bestDist) { bestDist = d; best = other; }
       }
@@ -8715,7 +8715,7 @@
       if (!Number.isFinite(unit.bombCycle)) unit.bombCycle = 0;
       let focus = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.petrified) continue;
+        if (other.dead || other.team === unit.team) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; focus = other; }
       }
@@ -8849,7 +8849,7 @@
     function englishNearbyEnemies(unit, focus, radius, limit) {
       const center = focus && focus.type === "unit" ? focus : unit;
       return G.units
-        .filter(other => !other.dead && other.team !== unit.team && !other.petrified &&
+        .filter(other => !other.dead && other.team !== unit.team &&
           dist(other, center) <= radius)
         .sort((a, b) => dist(a, center) - dist(b, center))
         .slice(0, limit);
@@ -8953,7 +8953,7 @@
       if (!Number.isFinite(unit.tenseCycle)) unit.tenseCycle = 0;
       let focus = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.petrified) continue;
+        if (other.dead || other.team === unit.team) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; focus = other; }
       }
@@ -9005,7 +9005,7 @@
       if (!Number.isFinite(unit.spellCycle)) unit.spellCycle = 0;
       let focus = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team === unit.team || other.petrified) continue;
+        if (other.dead || other.team === unit.team) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; focus = other; }
       }
@@ -9055,7 +9055,7 @@
 
     function doctorPortal(unit, focus) {
       const enemies = G.units.filter(other =>
-        !other.dead && other.team !== unit.team && !other.petrified &&
+        !other.dead && other.team !== unit.team &&
         (!focus || dist(other, focus) <= 300)
       ).sort((a, b) => dist(unit, a) - dist(unit, b)).slice(0, 3);
       if (!enemies.length) return false;
@@ -9098,7 +9098,7 @@
     function doctorTimeStop(unit, focus) {
       if (!focus) return false;
       const enemies = G.units.filter(other =>
-        !other.dead && other.team !== unit.team && !other.petrified && dist(other, focus) <= 290
+        !other.dead && other.team !== unit.team && dist(other, focus) <= 290
       );
       if (!enemies.length) return false;
       enemies.forEach(enemy => {
@@ -9112,7 +9112,7 @@
     function doctorSpaceRift(unit, focus) {
       if (!focus) return false;
       const enemies = G.units.filter(other =>
-        !other.dead && other.team !== unit.team && !other.petrified && dist(other, focus) <= 260
+        !other.dead && other.team !== unit.team && dist(other, focus) <= 260
       );
       if (!enemies.length) return false;
       enemies.forEach(enemy => {
@@ -9241,7 +9241,7 @@
       const enemyTeam = 1 - unit.team;
       let target = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.flying || other.petrified || other.team !== enemyTeam) continue;
+        if (other.dead || other.flying || other.team !== enemyTeam) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; target = other; }
       }
@@ -9274,7 +9274,7 @@
       const enemyTeam = 1 - unit.team;
       let target = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other.team !== enemyTeam || other.flying || other.petrified) continue;
+        if (other.dead || other.team !== enemyTeam || other.flying) continue;
         const d = dist(unit, other);
         if (d < best) { best = d; target = other; }
       }
@@ -9315,7 +9315,7 @@
       let target = null;
       let best = Infinity;
       for (const u of G.units) {
-        if (u.dead || u.team !== enemyTeam || u.petrified) continue;
+        if (u.dead || u.team !== enemyTeam) continue;
         const d = dist(unit, u);
         if (d < best) { best = d; target = u; }
       }
@@ -9363,7 +9363,7 @@
         let nearestUnit = null;
         let nearestDist = 320;
         for (const other of G.units) {
-          if (other.dead || other.flying || other.petrified || other.team !== enemyTeam) continue;
+          if (other.dead || other.flying || other.team !== enemyTeam) continue;
           const distance = dist(unit, other);
           if (distance < nearestDist) { nearestDist = distance; nearestUnit = other; }
         }
@@ -9663,7 +9663,7 @@
         let target = null;
         let nearestDist = tower.range;
         for (const unit of G.units) {
-          if (unit.dead || unit.flying || unit.petrified || unit.team === tower.team) continue;
+          if (unit.dead || unit.flying || unit.team === tower.team) continue;
           const distance = dist(tower, unit);
           if (distance < nearestDist) { nearestDist = distance; target = unit; }
         }
@@ -9696,12 +9696,12 @@
         if (building.kind === "bombmine") {
           if (G.time < (building.armedAt || 0)) continue;
           const trigger = G.units.find(unit =>
-            !unit.dead && unit.team !== building.team && !unit.petrified && !unit.flying &&
+            !unit.dead && unit.team !== building.team && !unit.flying &&
             dist(unit, building) <= building.triggerRadius + unit.r * 0.6
           );
           if (!trigger) continue;
           for (const unit of G.units) {
-            if (unit.dead || unit.team === building.team || unit.petrified) continue;
+            if (unit.dead || unit.team === building.team) continue;
             if (unit.flying) continue;
             if (dist(unit, building) > building.blastRadius + unit.r) continue;
             damage(unit, building.damage);
@@ -9739,7 +9739,7 @@
             building.tickCd += 0.25;
             const radius = building.radius || CARD_DEFS.frozenpotion.radius;
             for (const unit of G.units) {
-              if (unit.dead || unit.team === building.team || unit.petrified) continue;
+              if (unit.dead || unit.team === building.team) continue;
               if (dist(unit, building) > radius + unit.r) continue;
               // 首次踏入区域：短暂冰冻；留在区域内：持续大幅减速
               if (unit.frostToken !== building.frostToken) {
@@ -10051,7 +10051,7 @@
         if (p.target && p.target.hp > 0) { damage(p.target, p.damage * power); applySlow(p.target); }
         if (p.splashRadius) {
           for (const unit of G.units) {
-            if (unit.dead || unit.team === p.team || unit === p.target || unit.petrified) continue;
+            if (unit.dead || unit.team === p.team || unit === p.target) continue;
             if (dist(unit, { x: p.x, y: p.y }) > p.splashRadius + unit.r) continue;
             damage(unit, p.damage * 0.45 * power);
             applySlow(unit);
@@ -10953,8 +10953,11 @@
         ctx.font = "700 10px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("石像", cx, cy + size / 2 + 14);
+        ctx.fillText("石像 · 可破坏", cx, cy + size / 2 + 14);
         ctx.restore();
+        if (Number.isFinite(unit.hp) && Number.isFinite(unit.maxHp) && unit.maxHp > 0) {
+          drawHpBar(cx, cy - size / 2 - 11, Math.max(30, size * 0.95), unit.hp / unit.maxHp);
+        }
         return;
       }
       if (unit.plant) {
