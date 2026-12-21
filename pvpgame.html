@@ -4952,7 +4952,7 @@
         .cb-head{gap:4px}
         .cb-title{font-size:15px;line-height:1.2}
         .cb-sub{display:none}
-        .cb-head-actions{width:100%;margin-left:0;margin-top:28px;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+        .cb-head-actions{width:100%;margin-left:0;margin-top:28px;justify-content:flex-end;gap:4px;flex-wrap:wrap;padding-right:84px}
         .cb-btn{padding:5px 8px;font-size:10px;border-radius:6px;min-height:28px}
         .cb-clockbar{padding:4px 7px;border-radius:7px;gap:5px}
         .cb-clock-main{gap:4px}
@@ -5003,6 +5003,92 @@
         .cb-deck-actions{gap:5px;margin-top:8px}
         .cb-deck-actions .cb-btn{min-width:0;flex:1;min-height:34px}
       }
+      .cb-view-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;font-size:12px;color:#475569}
+      .cb-view-pick span{font-weight:700;margin-right:2px}
+      .cb-view-pick button{border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#475569;padding:5px 8px;font:700 11px inherit;cursor:pointer}
+      .cb-view-pick button.active{border-color:#6b5cff;background:#f1efff;color:#4c1d95;box-shadow:0 0 0 2px #6b5cff22}
+      @media (max-width:520px){.cb-view-pick{padding:5px 6px;margin-bottom:8px;gap:4px;font-size:10px}.cb-view-pick button{padding:4px 6px;font-size:10px}}
+
+      /* 强制手机紧凑视图：窄屏默认生效，桌面也可手动开启 */
+      #cbRoot.cb-view-compact{padding:6px}
+      #cbRoot.cb-view-compact .cb-shell{gap:6px}
+      #cbRoot.cb-view-compact .cb-head{gap:4px}
+      #cbRoot.cb-view-compact .cb-title{font-size:15px;line-height:1.2}
+      #cbRoot.cb-view-compact .cb-sub{display:none}
+      #cbRoot.cb-view-compact .cb-head-actions{width:100%;margin-left:0;margin-top:6px;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+      #cbRoot.cb-view-compact .cb-btn{padding:5px 8px;font-size:10px;border-radius:6px;min-height:28px}
+      #cbRoot.cb-view-compact .cb-clockbar{padding:4px 7px;border-radius:7px;gap:5px}
+      #cbRoot.cb-view-compact .cb-clock-main{gap:4px}
+      #cbRoot.cb-view-compact .cb-clock-label{font-size:10px}
+      #cbRoot.cb-view-compact #cbClockText{font-size:17px}
+      #cbRoot.cb-view-compact .cb-clock-note{display:none}
+      #cbRoot.cb-view-compact .cb-main{flex-direction:column;align-items:center;gap:5px}
+      #cbRoot.cb-view-compact .cb-stage{height:min(44vh,375px);border-width:1px;border-radius:9px}
+      #cbRoot.cb-view-compact .cb-side{width:min(560px,100%);gap:5px}
+      #cbRoot.cb-view-compact .cb-energy-box{padding:4px 8px;border-radius:8px}
+      #cbRoot.cb-view-compact .cb-energy-head{font-size:10px}
+      #cbRoot.cb-view-compact .cb-energy-track{height:6px;margin:4px 0 3px}
+      #cbRoot.cb-view-compact .cb-energy-note{display:none}
+      #cbRoot.cb-view-compact .cb-trial{padding:6px 8px;border-radius:9px}
+      #cbRoot.cb-view-compact .cb-trial-head{gap:4px;margin-bottom:0}
+      #cbRoot.cb-view-compact .cb-trial-fold strong{font-size:11px}
+      #cbRoot.cb-view-compact .cb-trial-fold-text{font-size:9px}
+      #cbRoot.cb-view-compact .cb-trial-quit{font-size:9px;padding:3px 5px;border-radius:5px}
+      #cbRoot.cb-view-compact .cb-trial-stats{gap:4px 7px;font-size:10px;margin:5px 0}
+      #cbRoot.cb-view-compact .cb-trial-phase{font-size:10px;padding:4px 6px;margin-bottom:5px}
+      #cbRoot.cb-view-compact .cb-trial-grid{gap:4px}
+      #cbRoot.cb-view-compact .cb-trial-grid button{padding:3px 5px;border-radius:6px;line-height:1.15}
+      #cbRoot.cb-view-compact .cb-trial-grid button strong{font-size:10px}
+      #cbRoot.cb-view-compact .cb-trial-grid button span{font-size:9px}
+      #cbRoot.cb-view-compact .cb-trial-note{font-size:9px;margin:4px 0 0}
+      #cbRoot.cb-view-compact .cb-hand,#cbRoot.cb-view-compact .cb-hand.all-cards{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;max-height:none;padding:0 1px 3px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+      #cbRoot.cb-view-compact .cb-hand .cb-card{flex:0 0 55px;width:55px;min-width:55px;padding:4px 3px;border-radius:8px;scroll-snap-align:start}
+      #cbRoot.cb-view-compact .cb-card .cb-icon{height:31px}
+      #cbRoot.cb-view-compact .cb-card .cb-icon img{max-height:30px;max-width:34px}
+      #cbRoot.cb-view-compact .cb-card .cb-icon svg{width:30px;height:30px}
+      #cbRoot.cb-view-compact .cb-card .cb-name{font-size:9px}
+      #cbRoot.cb-view-compact .cb-card .cb-cost{top:-5px;left:-5px;min-width:18px;height:18px;font-size:9px}
+      #cbRoot.cb-view-compact .cb-card .cb-cd{font-size:11px}
+      #cbRoot.cb-view-compact .cb-hint{font-size:10px;line-height:1.35;min-height:0}
+
+      /* 强制原始大按钮视图：即使在手机上也不套用紧凑布局 */
+      #cbRoot.cb-view-original{padding:16px}
+      #cbRoot.cb-view-original .cb-title{font-size:20px;line-height:normal}
+      #cbRoot.cb-view-original .cb-sub{display:block}
+      #cbRoot.cb-view-original .cb-head-actions{width:auto;margin-left:auto;margin-top:0;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+      #cbRoot.cb-view-original .cb-btn{padding:8px 13px;font-size:13px;border-radius:8px;min-height:0}
+      #cbRoot.cb-view-original .cb-clockbar{padding:8px 12px;border-radius:10px;gap:12px}
+      #cbRoot.cb-view-original .cb-clock-main{gap:8px}
+      #cbRoot.cb-view-original .cb-clock-label{font-size:12px}
+      #cbRoot.cb-view-original #cbClockText{font-size:22px}
+      #cbRoot.cb-view-original .cb-clock-note{display:block;font-size:12px}
+      #cbRoot.cb-view-original .cb-stage{height:auto;width:min(100%,525px,51vh);aspect-ratio:3/4;border-width:2px;border-radius:14px}
+      #cbRoot.cb-view-original .cb-side{gap:10px}
+      #cbRoot.cb-view-original .cb-energy-box{padding:10px 12px;border-radius:10px}
+      #cbRoot.cb-view-original .cb-energy-head{font-size:12px}
+      #cbRoot.cb-view-original .cb-energy-track{height:10px;margin:8px 0 6px}
+      #cbRoot.cb-view-original .cb-energy-note{display:block}
+      #cbRoot.cb-view-original .cb-trial{padding:10px 11px;border-radius:12px}
+      #cbRoot.cb-view-original .cb-trial-head{gap:8px;margin-bottom:7px}
+      #cbRoot.cb-view-original .cb-trial-fold strong{font-size:12px}
+      #cbRoot.cb-view-original .cb-trial-fold-text{font-size:10px}
+      #cbRoot.cb-view-original .cb-trial-quit{font-size:10px;padding:3px 7px;border-radius:7px}
+      #cbRoot.cb-view-original .cb-trial-stats{gap:5px 10px;font-size:11px;margin-bottom:6px}
+      #cbRoot.cb-view-original .cb-trial-phase{font-size:11px;padding:5px 7px;margin-bottom:8px}
+      #cbRoot.cb-view-original .cb-trial-grid{gap:6px}
+      #cbRoot.cb-view-original .cb-trial-grid button{padding:6px 7px;border-radius:8px}
+      #cbRoot.cb-view-original .cb-trial-grid button strong{font-size:11px}
+      #cbRoot.cb-view-original .cb-trial-grid button span{font-size:10px}
+      #cbRoot.cb-view-original .cb-trial-note{font-size:10px;margin:6px 0 0}
+      #cbRoot.cb-view-original .cb-hand,#cbRoot.cb-view-original .cb-hand.all-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;max-height:none;padding:0;scroll-snap-type:none}
+      #cbRoot.cb-view-original .cb-hand .cb-card{flex:initial;width:auto;min-width:0;padding:8px 6px 6px;border-radius:10px}
+      #cbRoot.cb-view-original .cb-card .cb-icon{height:42px}
+      #cbRoot.cb-view-original .cb-card .cb-icon img{max-height:40px;max-width:46px}
+      #cbRoot.cb-view-original .cb-card .cb-icon svg{width:42px;height:42px}
+      #cbRoot.cb-view-original .cb-card .cb-name{font-size:11px}
+      #cbRoot.cb-view-original .cb-card .cb-cost{top:-6px;left:-6px;min-width:22px;height:22px;font-size:11px}
+      #cbRoot.cb-view-original .cb-card .cb-cd{font-size:15px}
+      #cbRoot.cb-view-original .cb-hint{font-size:12px;line-height:1.6;min-height:38px}
     `;
     document.head.appendChild(style);
 
@@ -5018,6 +5104,7 @@
             <p class="cb-sub">AI 赛 3 分钟 · 加时 2 分钟；联机赛 1 分钟 · 无加时</p>
           </div>
           <div class="cb-head-actions">
+            <button class="cb-btn ghost" type="button" id="cbViewToggle">视图：📱 紧凑</button>
             <button class="cb-btn" type="button" id="cbOnline">🌐 联机对战</button>
             <button class="cb-btn ghost" type="button" id="cbRestart">重新开局</button>
             <button class="cb-btn ghost" type="button" id="cbClose">退出</button>
@@ -5086,6 +5173,11 @@
         <div class="cb-deck-pick" id="cbDeckPick" hidden>
           <div class="cb-deck-card">
             <h3>选择对战玩法</h3>
+            <div class="cb-view-pick">
+              <span>界面视图</span>
+              <button type="button" data-cbview="compact">📱 手机紧凑</button>
+              <button type="button" data-cbview="original">🖥️ 原始大按钮</button>
+            </div>
             <section id="cbSuperDiff" hidden>
               <p class="cb-deck-sub">超标战争：先选难度。难度越高，AI 越强，获胜积分也越多。</p>
               <div class="cb-diff-grid">
@@ -5149,6 +5241,59 @@
     const pickAllEl = el("#cbPickAll");
     const pickDeckEl = el("#cbPickDeck");
     const superDiffEl = el("#cbSuperDiff");
+    const viewToggleEl = el("#cbViewToggle");
+    const viewPickEls = Array.from(root.querySelectorAll("[data-cbview]"));
+
+    const VIEW_KEY = "catball_pvp_view_v1";
+    const compactQuery = window.matchMedia ? window.matchMedia("(max-width:520px)") : null;
+    let userViewMode = (() => {
+      try {
+        const value = localStorage.getItem(VIEW_KEY);
+        return value === "compact" || value === "original" ? value : null;
+      } catch (error) { return null; }
+    })();
+
+    function currentViewMode() {
+      return userViewMode || (compactQuery && compactQuery.matches ? "compact" : "original");
+    }
+
+    function syncViewControls() {
+      const mode = currentViewMode();
+      if (viewToggleEl) viewToggleEl.textContent = mode === "compact" ? "视图：📱 紧凑" : "视图：🖥️ 原始";
+      viewPickEls.forEach(button => {
+        const active = button.dataset.cbview === mode;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function applyViewMode(mode, persist) {
+      if (mode !== "compact" && mode !== "original") return;
+      root.classList.toggle("cb-view-compact", mode === "compact");
+      root.classList.toggle("cb-view-original", mode === "original");
+      if (persist) {
+        userViewMode = mode;
+        try { localStorage.setItem(VIEW_KEY, mode); } catch (error) {}
+      }
+      syncViewControls();
+    }
+
+    applyViewMode(currentViewMode(), false);
+    if (viewToggleEl) {
+      viewToggleEl.addEventListener("click", () => {
+        applyViewMode(currentViewMode() === "compact" ? "original" : "compact", true);
+      });
+    }
+    viewPickEls.forEach(button => {
+      button.addEventListener("click", () => applyViewMode(button.dataset.cbview, true));
+    });
+    if (compactQuery) {
+      const handleViewportChange = () => {
+        if (!userViewMode) applyViewMode(compactQuery.matches ? "compact" : "original", false);
+      };
+      if (compactQuery.addEventListener) compactQuery.addEventListener("change", handleViewportChange);
+      else if (compactQuery.addListener) compactQuery.addListener(handleViewportChange);
+    }
 
     const MODE_KEY = "catball_royale_mode_v1";
     let royaleMode = (() => {
@@ -5498,6 +5643,27 @@
       return 1 + Math.min(10, Math.max(0, (G.endless.combo || 1) - 1)) * 0.08;
     }
 
+    function endlessRestLocked() {
+      return !!(G && G.endless && G.endless.phase === "rest");
+    }
+
+    function clearEndlessField() {
+      if (!G || !G.endless) return;
+      G.selected = null;
+      G.units.forEach(unit => {
+        if (unit.dead) return;
+        addEffect("burst", {
+          x: unit.x, y: unit.y, r: Math.max(18, (unit.r || 12) * 1.6),
+          life: 0.24, maxLife: 0.24, team: unit.team
+        });
+        unit.hp = 0;
+        unit.dead = true;
+      });
+      G.units = [];
+      if (Array.isArray(G.projectiles)) G.projectiles.length = 0;
+      if (Array.isArray(G.delayed)) G.delayed.length = 0;
+    }
+
     function endlessWavePlan(wave) {
       const allowed = ENDLESS_POOL.filter(entry => entry.min <= wave);
       const count = Math.min(22, 4 + Math.floor((wave - 1) * 1.5));
@@ -5559,8 +5725,9 @@
       state.wavesCleared += 1;
       state.combo = 0;
       state.comboTimer = 0;
+      clearEndlessField();
       const reward = state.wavesCleared >= 3 ? state.wavesCleared * 4 : 0;
-      hint(`第 ${state.wave} 波已清空！休息 10 秒，可以花 XP 升级。当前累计 ${state.xp} XP，结算预告 +${reward} 积分。`);
+      hint(`第 ${state.wave} 波已清空！场上单位已清空，休息 10 秒期间不能部署兵种，可以花 XP 升级。当前累计 ${state.xp} XP，结算预告 +${reward} 积分。`);
       addEffect("spellText", { x: W / 2, y: H * 0.35, text: `波次清空 · 休息 10s`, color: "#16a34a", life: 1.5, maxLife: 1.5 });
       updateHud();
     }
@@ -5700,6 +5867,7 @@
     // ---------- 玩家操作 ----------
     function selectCard(id) {
       if (!G || !G.running) return;
+      if (endlessRestLocked()) { hint("波次休息期间不能部署兵种，先用 XP 升级；下一波开始后即可出牌。"); return; }
       const def = CARD_DEFS[id];
       if (G.energy[myTeam] < def.cost) { hint("能量不足，暂时无法使用这张卡。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
@@ -5729,6 +5897,7 @@
 
     function tryDeploy(x, y) {
       if (!G || !G.running) return;
+      if (endlessRestLocked()) { hint("波次休息期间不能部署兵种，先用 XP 升级；下一波开始后即可出牌。"); return; }
       const id = G.selected;
       if (!id) { hint("先点击右侧卡牌选择要部署的卡牌。"); return; }
       const def = CARD_DEFS[id];
@@ -5805,6 +5974,7 @@
 
 
     function castCard(team, id, x, y) {
+      if (endlessRestLocked()) return false;
       const def = CARD_DEFS[id];
       if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
@@ -6469,7 +6639,7 @@
           if (!card) return;
           const def = CARD_DEFS[id];
           const cd = G.cd[myTeam][id] || 0;
-          card.classList.toggle("disabled", G.energy[myTeam] < def.cost || cd > 0);
+          card.classList.toggle("disabled", state.phase === "rest" || G.energy[myTeam] < def.cost || cd > 0);
           card.classList.toggle("selected", G.selected === id);
           const cdEl = card.querySelector(".cb-cd");
           if (cd > 0) { cdEl.hidden = false; cdEl.textContent = Math.ceil(cd); }
@@ -9517,6 +9687,8 @@
     }
 
     function updateBuildings(dt) {
+      // 无尽试炼休息期间暂停建筑生产/倒计时，避免休息时又冒出新的兵种
+      if (G && G.endless && G.endless.phase === "rest") return;
       for (const building of G.buildings) {
         if (building.hp <= 0) continue;
         building.hitFlash = Math.max(0, (building.hitFlash || 0) - dt);
