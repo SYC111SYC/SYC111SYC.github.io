@@ -157,6 +157,7 @@ button:disabled{cursor:not-allowed}
 .loading{grid-column:1/-1;padding:45px;text-align:center;color:#718099;font-size:13px}
 .loading::before{content:"";display:block;width:26px;height:26px;margin:0 auto 12px;border-radius:50%;border:3px solid #dce6f8;border-top-color:var(--blue);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .8s linear infinite}
 
 .modal{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px}
 .modal-mask{position:absolute;inset:0;background:rgba(15,25,47,.5);backdrop-filter:blur(5px)}
@@ -411,14 +412,24 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     me: null,
     items: [],
     filter: "all",
-    loading: true,
+    initialLoading: true,
+    listLoaded: false,
+    listBusy: false,
+    listPromise: null,
+    listQueued: false,
+    lastRefreshOk: false,
     setupRequired: false,
     lastUpdated: "",
     requestSeq: 0,
     refreshTimer: 0,
     meSeq: 0,
+    mePromise: null,
+    meQueued: false,
+    listAuthKey: null,
   };
   let toastTimer = 0;
+  const REFRESH_LIST_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14.6-4M4 5v4h4M4 13a8 8 0 0 0 14.6 4M20 19v-4h-4"/></svg>刷新列表';
+  const REFRESHING_LIST_HTML = '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14.6-4M4 5v4h4M4 13a8 8 0 0 0 14.6 4M20 19v-4h-4"/></svg>刷新中…';
 
   const esc = (value) => String(value == null ? "" : value)
     .replace(/&/g, "&amp;")
@@ -546,7 +557,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     }
   }
 
-  async function refreshMe() {
+  async function fetchMeOnce() {
     const seq = ++state.meSeq;
     const data = await api("me");
     if (seq !== state.meSeq) return;
@@ -562,38 +573,122 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     renderMe();
   }
 
-  async function refreshList() {
-    const seq = ++state.requestSeq;
-    state.loading = true;
-    renderList();
-    const data = await api("list");
-    if (seq !== state.requestSeq) return;
-    state.loading = false;
-    if (!data.ok) {
-      state.items = [];
-      state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
-      renderList();
-      setBanner(data.msg || "悬赏列表读取失败，请稍后重试", "error");
-      return;
+  async function refreshMe() {
+    if (state.mePromise) {
+      state.meQueued = true;
+      return state.mePromise;
     }
-    state.items = Array.isArray(data.problems) ? data.problems : [];
-    state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
-    state.lastUpdated = new Date().toISOString();
-    setBanner(data.setupRequired ? (data.msg || "题目悬赏数据库尚未初始化") : "");
-    renderList();
-    renderMe();
+    state.meQueued = false;
+    state.mePromise = (async () => {
+      do {
+        state.meQueued = false;
+        await fetchMeOnce();
+      } while (state.meQueued);
+    })().finally(() => {
+      state.mePromise = null;
+    });
+    return state.mePromise;
   }
 
-  async function refreshAll() {
-    await Promise.all([refreshMe(), refreshList()]);
+  function updateListBusyUi() {
+    const button = document.getElementById("refreshListBtn");
+    button.disabled = state.listBusy;
+    button.innerHTML = state.listBusy ? REFRESHING_LIST_HTML : REFRESH_LIST_HTML;
+    if (state.listBusy) {
+      document.getElementById("updatedAt").textContent = state.listLoaded ? "更新中…" : "正在读取…";
+    } else {
+      document.getElementById("updatedAt").textContent = state.lastUpdated
+        ? `更新于 ${formatTime(state.lastUpdated)}`
+        : "尚未更新";
+    }
+  }
+
+  async function fetchListOnce() {
+    const seq = ++state.requestSeq;
+    const initial = !state.listLoaded;
+    state.listBusy = true;
+    if (initial) {
+      state.initialLoading = true;
+      renderList();
+    }
+    updateListBusyUi();
+    let success = false;
+
+    try {
+      const data = await api("list");
+      if (seq !== state.requestSeq) return;
+
+      if (!data.ok) {
+        state.lastRefreshOk = false;
+        state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
+        if (!state.listLoaded) state.items = [];
+        setBanner(data.msg || "悬赏列表读取失败，请稍后重试", "error");
+        return;
+      }
+
+      state.items = Array.isArray(data.problems) ? data.problems : [];
+      state.setupRequired = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
+      state.listLoaded = true;
+      state.lastRefreshOk = true;
+      state.lastUpdated = new Date().toISOString();
+      setBanner(data.setupRequired ? (data.msg || "题目悬赏数据库尚未初始化") : "");
+      success = true;
+    } catch (error) {
+      console.error("problems list refresh failed", error);
+      state.lastRefreshOk = false;
+      setBanner("悬赏列表读取失败，请稍后重试", "error");
+    } finally {
+      if (seq === state.requestSeq) {
+        state.listBusy = false;
+        state.initialLoading = false;
+        updateListBusyUi();
+        renderList();
+        if (success) renderMe();
+      }
+    }
+  }
+
+  async function refreshList() {
+    if (state.listPromise) {
+      state.listQueued = true;
+      return state.listPromise;
+    }
+    state.listQueued = false;
+    state.listPromise = (async () => {
+      do {
+        state.listQueued = false;
+        await fetchListOnce();
+      } while (state.listQueued);
+    })().finally(() => {
+      state.listPromise = null;
+      if (state.listQueued) {
+        state.listQueued = false;
+        refreshList();
+      }
+    });
+    return state.listPromise;
+  }
+
+  function listFingerprint() {
+    let email = "";
+    try {
+      const user = window.CatballAccount?.getUser?.();
+      email = user?.accountEmail || user?.email || "";
+    } catch { /* 忽略 */ }
+    return `${email}|${state.me?.authenticated ? "1" : "0"}|${state.me?.isAdmin ? "1" : "0"}`;
   }
 
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
-    state.refreshTimer = window.setTimeout(() => {
-      refreshMe();
-      if (!state.loading) refreshList();
-    }, 450);
+    state.refreshTimer = window.setTimeout(async () => {
+      await refreshMe();
+      if (state.listAuthKey === null) return;
+      const fingerprint = listFingerprint();
+      if (fingerprint !== state.listAuthKey) {
+        state.listAuthKey = fingerprint;
+        refreshList();
+      }
+    }, 500);
   }
 
   function currentMe() {
@@ -746,9 +841,13 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     document.querySelectorAll("[data-filter]").forEach((el) => {
       el.classList.toggle("active", el.dataset.filter === state.filter);
     });
-    document.getElementById("updatedAt").textContent = state.lastUpdated ? `更新于 ${formatTime(state.lastUpdated)}` : "正在读取…";
+    if (!state.listBusy) {
+      document.getElementById("updatedAt").textContent = state.lastUpdated
+        ? `更新于 ${formatTime(state.lastUpdated)}`
+        : "正在读取…";
+    }
 
-    if (state.loading) {
+    if (state.initialLoading) {
       LIST.innerHTML = '<div class="loading">正在读取悬赏列表…</div>';
       return;
     }
@@ -947,7 +1046,11 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   });
   document.getElementById("openCreateBtn").addEventListener("click", handleOpenCreate);
   document.getElementById("refreshMeBtn").addEventListener("click", () => { refreshMe().then(() => showToast("账号状态已刷新")); });
-  document.getElementById("refreshListBtn").addEventListener("click", () => { refreshList().then(() => { if (!state.loading) showToast("悬赏列表已刷新"); }); });
+  document.getElementById("refreshListBtn").addEventListener("click", () => {
+    refreshList().then(() => {
+      showToast(state.lastRefreshOk ? "悬赏列表已刷新" : "刷新失败，请稍后重试", state.lastRefreshOk ? "" : "error");
+    });
+  });
   LIST.addEventListener("click", onListClick);
   document.addEventListener("submit", handleSubmit);
   FORM.addEventListener("submit", handleCreate);
@@ -969,11 +1072,18 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   async function boot() {
     renderMe();
     renderList();
-    await refreshAll();
+    await Promise.all([refreshMe(), refreshList()]);
+    state.listAuthKey = listFingerprint();
     if (window.CatballAccount?.ready) {
-      window.CatballAccount.ready.then(() => {
+      window.CatballAccount.ready.then(async () => {
         applyAccountSnapshot();
-        refreshMe();
+        await refreshMe();
+        if (state.listAuthKey === null) return;
+        const fingerprint = listFingerprint();
+        if (fingerprint !== state.listAuthKey) {
+          state.listAuthKey = fingerprint;
+          refreshList();
+        }
       }).catch(() => {});
     }
   }

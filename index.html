@@ -2545,6 +2545,67 @@
             line-height: 1.5;
         }
 
+        .membership-bounty-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            padding: 12px 14px;
+            border: 1px solid #d9e6ff;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #f7faff, #fff9ec);
+            color: #44536b;
+            font-size: 11px;
+            line-height: 1.65;
+        }
+
+        .membership-bounty-note .bounty-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: #fff1c9;
+            color: #9a6a00;
+            border: 1px solid #ffe2a3;
+        }
+
+        .membership-bounty-note .bounty-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .membership-bounty-note .bounty-copy {
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+
+        .membership-bounty-note strong {
+            display: block;
+            margin-bottom: 2px;
+            color: #24446f;
+            font-size: 12px;
+        }
+
+        .membership-bounty-note p {
+            margin: 0;
+        }
+
+        .membership-bounty-note a {
+            align-self: center;
+            margin-left: auto;
+            color: #315ab5;
+            font-weight: 800;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .membership-bounty-note a:hover {
+            text-decoration: underline;
+        }
+
         .member-price-note {
             color: #b45309 !important;
             font-weight: 800;
@@ -2862,6 +2923,7 @@
                                     <li>Insider 申请 3 折（45 积分）</li>
                                     <li>站名紫罗兰色标识</li>
                                     <li>全站商品 9 折</li>
+                                    <li>可发布题目悬赏</li>
                                 </ul>
                                 <div class="membership-actions">
                                     <button class="membership-buy" type="button" data-membership-tier="pro" data-membership-months="1" data-membership-cost="200">1 个月 · 200 积分</button>
@@ -2876,6 +2938,7 @@
                                     <li>Insider 申请 1 折（15 积分）</li>
                                     <li>站名金色标识</li>
                                     <li>全站商品 7 折</li>
+                                    <li>可发布题目悬赏</li>
                                     <li>可装备专属「顶级玩家」彩虹渐变帽（含彩虹拖尾）</li>
                                 </ul>
                                 <div class="membership-actions">
@@ -2885,6 +2948,16 @@
                             </article>
                         </div>
                         <p class="membership-note">购买成功后会向登录邮箱发送账单邮件；游客账户不能购买。会员商品本身不参与全站折扣。</p>
+                        <div class="membership-bounty-note">
+                            <span class="bounty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg>
+                            </span>
+                            <div class="bounty-copy">
+                                <strong>会员专属出题权</strong>
+                                <p>Pro / Ultimate 会员可在「题目悬赏」发布带积分悬赏的题目；Super 和普通账号也能答题赢积分，站长同样可出题。</p>
+                            </div>
+                            <a href="problems.html">去出题</a>
+                        </div>
                     </section>
                     <div class="economy-products" id="shopProductGrid">
                         <button class="economy-product" type="button" data-product="food" data-category="utility" data-cost="15">
