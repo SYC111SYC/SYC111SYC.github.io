@@ -84,6 +84,7 @@
     .mode-button { min-height: 48px; padding: 9px 13px; text-align: left; }
     .mode-button strong { display: block; margin-bottom: 3px; font-size: 13px; }
     .mode-button span { color: var(--muted); font-size: 10px; }
+    .mode-button.insider-locked { border-style: dashed; opacity: .78; }
     .primary { min-height: 43px; padding: 0 22px; border: 0; color: #11242d; background: linear-gradient(135deg,#82f5d4,#7fc7ff); font-size: 13px; font-weight: 900; }
     .primary:hover { transform: translateY(-2px); }
     .overlay-status { min-height: 18px; margin-top: 13px; color: var(--mint); font-size: 11px; }
@@ -308,7 +309,7 @@
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
               <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>24 张无尽试炼同款超标兵种 + 至尊会员猫球 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
-              <button class="mode-button" type="button" data-mode="antonym"><strong>🔁 反义词战争</strong><span>反着打：能量越打越少 · 出牌补能量 · 皇家塔先毁后修 · 攻击变治疗</span></button>
+              <button class="mode-button" id="cbAntonymModeBtn" type="button" data-mode="antonym"><strong>🔁 反义词战争</strong><span id="cbAntonymModeCopy">反着打：能量越打越少 · 出牌补能量 · 皇家塔先毁后修 · 攻击变治疗</span></button>
               <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
@@ -4371,6 +4372,14 @@
           if (window.CardBattle) window.CardBattle.open("super");
         }
         else if (button.dataset.mode === "antonym") {
+          if (window.CardBattle && !window.CardBattle.isAntonymAllowed()) {
+            if (window.CatballAccount && typeof window.CatballAccount.openProfile === "function") {
+              window.CatballAccount.openProfile();
+            } else {
+              window.alert("反义词战争仅限 Insider 访问：请先登录，并在账号面板申请 Insider 资格。");
+            }
+            return;
+          }
           if (window.CardBattle) window.CardBattle.open("antonym");
         }
         else if (button.dataset.mode === "endless") {
@@ -13292,6 +13301,10 @@
 
     function open(mode) {
       if (!root.hidden) return;
+      if (mode === "antonym" && !insiderAllowed()) {
+        if (!root.hidden) hint("反义词战争仅限 Insider 访问：请先登录，并在账号面板申请 Insider 资格。");
+        return false;
+      }
       battleMode = mode === "super" ? "super" : (mode === "endless" ? "endless" : (mode === "antonym" ? "antonym" : "royale"));
       const title = root.querySelector(".cb-title");
       const sub = root.querySelector(".cb-sub");
@@ -13993,6 +14006,49 @@
 
     let cbMembership = { active: false, tier: "", loaded: false };
 
+    let cbInsiderAccess = false;
+    let cbInsiderLoaded = false;
+    const antonymModeBtn = document.getElementById("cbAntonymModeBtn");
+    const antonymModeCopy = document.getElementById("cbAntonymModeCopy");
+    const ANTONYM_MODE_COPY = "反着打：能量越打越少 · 出牌补能量 · 皇家塔先毁后修 · 攻击变治疗";
+
+    function insiderAllowed() {
+      return Boolean(cbInsiderAccess);
+    }
+
+    function updateAntonymModeAccess() {
+      if (!antonymModeBtn) return;
+      const locked = !insiderAllowed();
+      antonymModeBtn.classList.toggle("insider-locked", locked);
+      if (locked) antonymModeBtn.setAttribute("data-locked", "true");
+      else antonymModeBtn.removeAttribute("data-locked");
+      antonymModeBtn.title = locked
+        ? "反义词战争仅限 Insider 访问；登录并申请 Insider 资格后解锁"
+        : "反义词战争已解锁（Insider）";
+      if (antonymModeCopy) {
+        antonymModeCopy.textContent = locked
+          ? "🔒 仅 Insider 可访问 · 登录并申请 Insider 资格后解锁"
+          : ANTONYM_MODE_COPY;
+      }
+    }
+
+    function applyCbInsiderAccess(value) {
+      const next = Boolean(value);
+      if (cbInsiderLoaded && next === cbInsiderAccess) return;
+      cbInsiderAccess = next;
+      cbInsiderLoaded = true;
+      updateAntonymModeAccess();
+    }
+
+    function refreshCardBattleInsider() {
+      const account = window.CatballAccount;
+      if (!account || typeof account.isInsider !== "function") {
+        applyCbInsiderAccess(false);
+        return;
+      }
+      applyCbInsiderAccess(account.isInsider());
+    }
+
     function supremeTierAllowed() {
       return Boolean(cbMembership.active) && ["super", "pro", "ultimate"].includes(String(cbMembership.tier || "").toLowerCase());
     }
@@ -14027,13 +14083,16 @@
       refreshCardBattleName();
       const membership = event && event.detail && event.detail.membership;
       if (membership) applyCbMembership(membership);
+      refreshCardBattleInsider();
     });
     if (window.CatballAccount) window.CatballAccount.ready.then(() => {
       refreshCardBattleName();
       refreshCardBattleMembership();
+      refreshCardBattleInsider();
     });
+    updateAntonymModeAccess();
 
-    window.CardBattle = { open, close };
+    window.CardBattle = { open, close, isAntonymAllowed: insiderAllowed };
   })();
   </script>
 </body>
