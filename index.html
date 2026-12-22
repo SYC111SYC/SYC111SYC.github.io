@@ -2696,6 +2696,17 @@
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
 </head>
+<script>
+window.catballIsSharedAccount = function () {
+  try {
+    const acc = window.CatballAccount;
+    const user = acc && typeof acc.getUser === "function" ? acc.getUser() : null;
+    if (user) return Boolean(user.shared);
+    const raw = JSON.parse(localStorage.getItem("catball_account_session_v1") || "null");
+    return Boolean(raw && raw.shared);
+  } catch (error) { return false; }
+};
+</script>
 <body>
     <!-- 安全锁定层 -->
     <div id="lockScreen" class="lock-screen">
@@ -7499,17 +7510,20 @@
                 fortuneGiftEl.hidden = true;
                 return;
             }
+            const shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
 
             fortuneGiftEl.hidden = false;
-            fortuneGiftTitle.textContent = '🎁 今日吉运奖励 · ' + f.level;
+            fortuneGiftTitle.textContent = (shared ? '🎁 今日吉运积分 · ' : '🎁 今日吉运奖励 · ') + f.level;
             fortuneGiftBtn.disabled = false;
             fortuneGiftBtn.hidden = false;
-            fortuneGiftBtn.textContent = '领取礼品码';
+            fortuneGiftBtn.textContent = shared ? '领取积分' : '领取礼品码';
 
             const st = readFortuneGiftState(todayStr());
             if (st && st.level === f.level) {
                 if (st.status === 'sent') {
-                    fortuneGiftText.textContent = `已发送至 ${st.email || '你的登录邮箱'}，价值 ${st.points} 积分，去邮箱查收喵~`;
+                    fortuneGiftText.textContent = shared
+                        ? `已直接到账 ${st.points || 0} 积分，没有生成礼品码喵~`
+                        : `已发送至 ${st.email || '你的登录邮箱'}，价值 ${st.points} 积分，去邮箱查收喵~`;
                 } else if (st.status === 'missed') {
                     fortuneGiftText.textContent = st.msg || '今天已经摇过了，这次没中喵……明天再来~';
                 } else {
@@ -7519,8 +7533,9 @@
                 return;
             }
 
-            fortuneGiftText.textContent =
-                `今日【${f.level}】有 ${rule.rate}% 概率获得 ${rule.range} 积分的 QIUQIU 礼品码，本喵会发到你的登录邮箱喵~`;
+            fortuneGiftText.textContent = shared
+                ? `今日【${f.level}】有 ${rule.rate}% 概率直接到账 ${rule.range} 积分；共用账户不生成礼品码喵~`
+                : `今日【${f.level}】有 ${rule.rate}% 概率获得 ${rule.range} 积分的 QIUQIU 礼品码，本喵会发到你的登录邮箱喵~`;
         }
 
         async function claimFortuneGift() {
@@ -7536,6 +7551,39 @@
 
             fortuneGiftBtn.disabled = true;
             fortuneGiftBtn.textContent = '领取中...';
+
+            if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                try {
+                    if (!window.CatballAccount || typeof window.CatballAccount.claimSharedGift !== 'function') {
+                        say('账号组件还没加载好，请稍后再试喵~', 2200);
+                        return;
+                    }
+                    const result = await window.CatballAccount.claimSharedGift('fortune', f.level);
+                    if (!result.ok) {
+                        say(result.msg || '领取失败，请稍后再试喵~', 2200);
+                    } else if (result.awarded) {
+                        writeFortuneGiftState({
+                            date: todayStr(), level: f.level, status: 'sent',
+                            points: result.points, email: 'PUBLIC', msg: result.msg
+                        });
+                        say(`喵！${result.points} 积分已直接到账，没有生成礼品码~`, 3000);
+                    } else {
+                        writeFortuneGiftState({
+                            date: todayStr(), level: f.level, status: 'missed', msg: result.msg
+                        });
+                        say(result.msg || '这次没摇中喵……', 2600);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    say('网络请求失败，稍后再试喵~', 2200);
+                } finally {
+                    fortuneGiftBtn.disabled = false;
+                    fortuneGiftBtn.textContent = '领取积分';
+                    renderFortuneGift(getTodayFortune());
+                }
+                return;
+            }
+
             try {
                 let token = getAccountToken();
                 if (!token && window.CatballAccount && typeof window.CatballAccount.ensureLogin === 'function') {
@@ -7781,6 +7829,9 @@
         }
 
         window.addEventListener('catball:account-state', refreshCatballAccountView);
+        window.addEventListener('catball:account-state', function () {
+            if (typeof renderFortuneGift === 'function') renderFortuneGift(getTodayFortune());
+        });
         if (window.CatballAccount) window.CatballAccount.ready.then(refreshCatballAccountView);
 
         (function handleNewPointsParam() {
@@ -7897,15 +7948,18 @@
                 var totalDays = readStreak();
                 var pending = getPending();
                 var inTier = totalDays % DAYS_PER_CODE;
+                var shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
 
                 progressEl.textContent = inTier + ' / ' + DAYS_PER_CODE;
                 barFill.style.width = Math.round((inTier / DAYS_PER_CODE) * 100) + '%';
                 claimBtn.disabled = pending <= 0;
 
                 if (pending > 0) {
-                    claimBtn.textContent = '领取礼品码（剩 ' + pending + ' 档）';
+                    claimBtn.textContent = shared
+                        ? '领取积分（剩 ' + pending + ' 档）'
+                        : '领取礼品码（剩 ' + pending + ' 档）';
                 } else {
-                    claimBtn.textContent = '领取礼品码';
+                    claimBtn.textContent = shared ? '领取积分' : '领取礼品码';
                 }
                 renderCodes();
             }
@@ -8000,6 +8054,11 @@
             }
 
             function renderCodes() {
+                if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                    listEl.hidden = true;
+                    toolbarEl.hidden = true;
+                    return;
+                }
                 var codes = readCodes();
                 listEl.innerHTML = '';
                 if (!codes.length) {
@@ -8096,6 +8155,22 @@
                 var remark = '连续签到礼包（第 ' + (claimed + 1) + ' 档）';
 
                 claimBtn.disabled = true;
+
+                if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                    setStatus('', '正在直接入账积分…');
+                    try {
+                        var sharedResult = await window.CatballAccount.claimSharedGift('sign');
+                        if (!sharedResult.ok) throw new Error(sharedResult.msg || '入账失败');
+                        safeSet(CLAIMED_KEY, String(Math.min(claimed + 1, Math.floor(totalDays / DAYS_PER_CODE))));
+                        setStatus('ok', (sharedResult.msg || '积分已直接到账') + '，没有生成礼品码。');
+                    } catch (e) {
+                        console.error('共用账户签到积分入账失败：', e);
+                        setStatus('err', e.message || '入账失败，请检查网络后重试。');
+                    }
+                    refresh();
+                    return;
+                }
+
                 setStatus('', '正在生成礼品码…');
 
                 try {
@@ -8139,6 +8214,7 @@
 
             // 进入页面只渲染，不发请求
             refresh();
+            window.addEventListener('catball:account-state', refresh);
             // 签到/返回时刷新一次进度
             window.addEventListener('focus', refresh);
         })();
@@ -8228,6 +8304,12 @@
   const friendsEl = $('ccFriends'), requestsEl = $('ccRequests'), msgsEl = $('ccMsgs');
   const inputEl = $('ccInput'), sendBtn = $('ccSend'), statusEl = $('ccStatus');
   const badgeEl = $('ccFabBadge'), toastEl = $('ccToast');
+
+  function applySharedChatRestriction() {
+    const shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
+    fab.style.display = shared ? 'none' : '';
+    if (shared && !panel.hidden) closePanel();
+  }
 
   let state = loadState();
   let activeFriend = null;
@@ -9244,6 +9326,7 @@
   });
 
   window.addEventListener('catball:account-state', (event) => {
+    applySharedChatRestriction();
     profileReady = false;
     if (hasLogin()) {
       if (!panel.hidden) applyAutoSync();
@@ -9262,6 +9345,7 @@
 
   state.name = petName();
   save();
+  applySharedChatRestriction();
   renderHome();
   $('ccAutoSync').checked = autoEnabled();
 })();

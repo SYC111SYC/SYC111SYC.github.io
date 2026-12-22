@@ -1276,6 +1276,21 @@ window.addEventListener("beforeunload", () => {
 function refreshAccountProfile() {
   loadCatName();
   syncCosmetic();
+  applySharedChatLock();
+}
+function applySharedChatLock() {
+  var user = window.CatballAccount && window.CatballAccount.getUser
+    ? window.CatballAccount.getUser()
+    : null;
+  var input = document.getElementById("chatInput");
+  if (!input) return;
+  if (user && user.shared) {
+    input.disabled = true;
+    input.placeholder = "共用账户不能使用聊天功能";
+  } else {
+    input.disabled = false;
+    input.placeholder = "输入消息";
+  }
 }
 window.addEventListener("catball:account-state", refreshAccountProfile);
 if (window.CatballAccount) window.CatballAccount.ready.then(refreshAccountProfile);

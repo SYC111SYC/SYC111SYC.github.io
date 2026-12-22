@@ -9,6 +9,8 @@
   const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
   const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
   const SESSION_KEY = "catball_account_session_v1";
+  const SHARED_DEFAULT_EMAIL = "public@catball.local";
+  const SHARED_USERNAME = "PUBLIC";
   const ACCOUNT_UI_KEY = "catball_account_ui_v1";
   const GUEST_BACKUP_KEY = "catball_account_guest_backup_v1";
   const PENDING_GIFTS_KEY = "catball_pending_gifts_v1";
@@ -181,7 +183,14 @@
     try {
       const value = JSON.parse(storageGet(SESSION_KEY) || "null");
       if (value && typeof value.token === "string" && typeof value.email === "string") {
-        return { token: value.token, email: value.email, insider: Boolean(value.insider) };
+        return {
+          token: value.token,
+          email: value.email,
+          displayEmail: typeof value.displayEmail === "string" ? value.displayEmail : value.email,
+          username: typeof value.username === "string" ? value.username : "",
+          shared: Boolean(value.shared),
+          insider: Boolean(value.insider)
+        };
       }
     } catch { /* 无效会话按未登录处理 */ }
     return null;
@@ -191,6 +200,9 @@
     if (session) storageSet(SESSION_KEY, JSON.stringify({
       token: session.token,
       email: session.email,
+      displayEmail: session.displayEmail || session.email,
+      username: session.username || "",
+      shared: Boolean(session.shared),
       insider: Boolean(session.insider)
     }));
     else storageRemove(SESSION_KEY);
@@ -257,7 +269,10 @@
 
   function getUser() {
     return session ? {
-      email: session.email,
+      email: session.displayEmail || session.email,
+      accountEmail: session.email,
+      username: session.username || "",
+      shared: Boolean(session.shared),
       nickname: nickname || "",
       insider: Boolean(session.insider)
     } : null;
@@ -360,7 +375,7 @@
   function setSyncStatus(value) {
     syncStatus = value;
     if (ui.sync) ui.sync.textContent = value;
-    if (ui.launcher) ui.launcher.title = session ? `${session.email}\n${value}` : "登录后同步猫球数据";
+    if (ui.launcher) ui.launcher.title = session ? `${session.displayEmail || session.email}\n${value}` : "登录后同步猫球数据";
   }
 
   function notify(message) {
@@ -373,18 +388,18 @@
 
   function updateUi() {
     if (!ui.launcher) return;
-    const displayName = session ? (nickname || session.email) : "登录 / 注册";
-    const avatarSource = session ? (nickname || session.email) : "猫";
+    const displayName = session ? (nickname || session.displayEmail || session.email) : "登录 / 注册";
+    const avatarSource = session ? (nickname || session.displayEmail || session.email) : "猫";
     const avatarText = Array.from(avatarSource)[0] || "猫";
     ui.launcher.classList.toggle("authenticated", Boolean(session));
     ui.label.textContent = displayName;
     ui.avatar.textContent = avatarText.toUpperCase();
     ui.profileAvatar.textContent = avatarText.toUpperCase();
     ui.profileNickname.textContent = session ? (nickname || "未设置昵称") : "";
-    ui.accountEmail.textContent = session ? session.email : "";
+    ui.accountEmail.textContent = session ? (session.displayEmail || session.email) : "";
     if (ui.nicknameInput && document.activeElement !== ui.nicknameInput) ui.nicknameInput.value = nickname;
     ui.sync.textContent = syncStatus;
-    if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? session.email : "未登录";
+    if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? (session.displayEmail || session.email) : "未登录";
     if (ui.guestCreateBlock) ui.guestCreateBlock.hidden = Boolean(session);
     if (ui.guestClaimBlock) ui.guestClaimBlock.hidden = !session;
     if (ui.guestClaimDivider) ui.guestClaimDivider.hidden = !session;
@@ -424,7 +439,7 @@
             </div>
             <div class="cb-account-password-mode" hidden>
               <label class="cb-account-field">邮箱
-                <input class="cb-account-input" name="passwordEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
+                <input class="cb-account-input" name="passwordEmail" type="text" inputmode="email" autocomplete="username" maxlength="254" placeholder="邮箱或共用账户名 PUBLIC">
               </label>
               <label class="cb-account-field">密码
                 <input class="cb-account-input" name="loginPassword" type="password" autocomplete="current-password" minlength="6" maxlength="72" placeholder="输入密码">
@@ -1523,8 +1538,8 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok && !data.msg) throw new Error(`服务器返回 ${response.status}`);
-      if (data && data.code === "BANNED") {
-        const message = data.msg || "账号已被封禁，请联系站长";
+      if (data && (data.code === "BANNED" || data.code === "SHARED_DISABLED")) {
+        const message = data.msg || (data.code === "SHARED_DISABLED" ? "共用账户已被站长关闭" : "账号已被封禁，请联系站长");
         expireSession();
         notify(message);
       }
@@ -1540,6 +1555,12 @@
 
   async function sendCode() {
     const email = ui.email.value.trim().toLowerCase();
+    if (email === SHARED_USERNAME.toLowerCase()) {
+      setAuthMode("password");
+      setLoginMessage("共用账户请使用密码登录，不需要验证码。", true);
+      ui.loginPassword.focus();
+      return;
+    }
     if (!validEmail(email)) {
       setLoginMessage("请输入正确的邮箱地址。", true);
       ui.email.focus();
@@ -1577,10 +1598,11 @@
   async function verifyLogin(event) {
     event.preventDefault();
     const passwordLogin = authMode === "password";
-    const email = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim().toLowerCase();
+    const loginId = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim().toLowerCase();
+    const email = passwordLogin && loginId === SHARED_USERNAME.toLowerCase() ? SHARED_DEFAULT_EMAIL : loginId;
     const code = ui.code.value.trim();
     const password = ui.loginPassword.value;
-    if (!validEmail(email)) return setLoginMessage("请输入正确的邮箱地址。", true);
+    if (!validEmail(email)) return setLoginMessage(passwordLogin ? "请输入正确的邮箱，或输入共用账户名 PUBLIC。" : "请输入正确的邮箱地址。", true);
     if (passwordLogin && (password.length < 6 || password.length > 72)) {
       return setLoginMessage("密码长度需为 6~72 位。", true);
     }
@@ -1606,7 +1628,14 @@
       return false;
     }
     captureGuestState();
-    session = { token: data.token, email: data.email || email, insider: Boolean(data.insider) };
+    session = {
+      token: data.token,
+      email: data.email || email,
+      displayEmail: data.displayEmail || (data.shared ? SHARED_USERNAME : (data.email || email)),
+      username: data.username || (data.shared ? SHARED_USERNAME : ""),
+      shared: Boolean(data.shared),
+      insider: Boolean(data.insider)
+    };
     nickname = "";
     transferInitialized = false;
     transferToken = "";
@@ -1810,6 +1839,13 @@
       ui.insiderPreview.hidden = true;
       return;
     }
+    if (data.shared) {
+      ui.insiderStatus.textContent = data.applyBlockedReason || "共用账户不能申请 Insider 资格。";
+      ui.insiderApply.hidden = true;
+      ui.insiderInput.hidden = true;
+      ui.insiderPreview.hidden = true;
+      return;
+    }
     if (isAdmin) {
       ui.insiderStatus.textContent = "站长账号 · 可直接访问预览空间，不需要申请。";
       return;
@@ -1871,6 +1907,10 @@
       return;
     }
     if (!ui.insiderApply) return;
+    if (session.shared) {
+      setInsiderMessage("共用账户不能申请 Insider 资格。", true);
+      return;
+    }
     if (!window.confirm("Insider 申请通过后会按会员等级扣除 150 / 120 / 45 / 15 积分；积分不足对应费用时无法通过。确定提交申请吗？")) return;
     ui.insiderApply.disabled = true;
     setInsiderMessage("正在提交申请…");
@@ -2353,10 +2393,34 @@
     }
   }
 
+  async function claimSharedGift(kind, level) {
+    const normalizedKind = kind === "sign" ? "sign" : kind === "fortune" ? "fortune" : "";
+    if (!normalizedKind) return { ok: false, msg: "奖励类型不正确" };
+    await ready;
+    if (!session || !session.token) return { ok: false, msg: "请先登录共用账户" };
+    if (!session.shared) return { ok: false, msg: "只有共用账户可以直接领取积分" };
+    const payload = { token: session.token, kind: normalizedKind };
+    if (normalizedKind === "fortune") payload.level = String(level || "");
+    const data = await request("shared-gift-claim", payload);
+    if (data && data.ok === true && data.state) {
+      applyServerState(data.state, Number(data.revision) || 0, "shared-gift");
+    }
+    return {
+      ok: Boolean(data && data.ok),
+      awarded: Boolean(data && data.awarded),
+      points: Number(data && data.awarded ? data.points : 0) || 0,
+      msg: String((data && data.msg) || "领取失败"),
+      data,
+    };
+  }
+
   async function redeem(code) {
     const normalized = String(code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,64}$/.test(normalized)) return { ok: false, msg: "礼品码格式无效" };
     await ready;
+    if (session && session.shared) {
+      return { ok: false, msg: "共用账户不兑换礼品码；签到和吉运奖励会直接到账积分" };
+    }
     // 未登录也能直接兑换：不要求账号，服务端核销后把积分加进本机存档
     if (!session) {
       try {
@@ -2433,6 +2497,9 @@
         return;
       }
       session.email = checked.email || session.email;
+      session.displayEmail = checked.displayEmail || (checked.shared ? SHARED_USERNAME : session.email);
+      session.username = checked.username || (checked.shared ? SHARED_USERNAME : "");
+      session.shared = Boolean(checked.shared);
       session.insider = Boolean(checked.insider);
       saveSession();
       setSyncStatus("正在读取云存档…");
@@ -2667,6 +2734,7 @@
     refresh,
     signOut,
     redeem,
+    claimSharedGift,
     getPendingGiftCount,
     openTransfer: openTransferPanel,
     openProfile,

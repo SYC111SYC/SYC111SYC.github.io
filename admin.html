@@ -90,6 +90,7 @@ tbody tr:hover{background:#f8fbff}
 .small-link:hover{color:var(--blue)}
 .insider-card{grid-column:1/-1}
 .insider-tag{display:inline-block;font-size:11px;background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+.shared-tag{display:inline-block;font-size:11px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .insider-access{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#fbfdff}
 .insider-switch{position:relative;display:inline-block;width:46px;height:26px;flex:0 0 auto}
 .insider-switch input{opacity:0;width:0;height:0}
@@ -327,6 +328,30 @@ tbody tr:hover{background:#f8fbff}
       </div>
     </section>
 
+    <section class="card" id="sharedCard">
+      <div class="card-head">
+        <h2>共用账户 PUBLIC</h2>
+        <span class="stat" id="sharedStat">加载中…</span>
+        <div class="spacer"></div>
+        <button class="mini-btn" id="sharedReload" type="button">刷新</button>
+      </div>
+      <div class="card-body">
+        <div class="insider-access">
+          <label class="insider-switch" aria-label="共用账户开关">
+            <input type="checkbox" id="sharedAccountToggle">
+            <span></span>
+          </label>
+          <div class="insider-access-text">
+            <strong>允许登录 PUBLIC / 123456</strong>
+            <p>关闭后新登录会被拒绝，已登录的共用账户也会在下次请求时被踢下线。</p>
+          </div>
+          <span class="insider-access-state" id="sharedAccountState">加载中</span>
+        </div>
+        <div class="hint" style="margin-top:10px">共用账户限制：不能评论、不能申请 Insider、不能聊天、不能兑换礼品码；连续签到和吉运奖励会跳过礼品码，直接到账积分。</div>
+        <div class="status" id="sharedMsg"></div>
+      </div>
+    </section>
+
     <section class="card insider-card" id="insiderCard">
       <div class="card-head">
         <h2>Insider 管理</h2>
@@ -376,6 +401,9 @@ let noticeListing = false;
 let insiderData = null;
 let insiderLoading = false;
 let insiderBusy = false;
+let sharedData = null;
+let sharedBusy = false;
+let sharedLoading = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -524,10 +552,10 @@ function renderTable() {
     <tr data-email="${esc(user.email)}">
       <td><input class="row-check" type="checkbox" data-email="${esc(user.email)}" ${selected.has(user.email) ? "checked" : ""} aria-label="选择 ${esc(user.email)}"></td>
       <td>
-        <div class="email">${esc(user.email)}${user.admin ? '<span class="admin-tag">站长</span>' : ""}${user.insider ? '<span class="insider-tag">Insider</span>' : ""}${user.banned ? '<span class="ban-tag">已封禁</span>' : ""}</div>
+        <div class="email">${esc(user.email)}${user.shared ? '<span class="shared-tag">共用</span>' : ""}${user.admin ? '<span class="admin-tag">站长</span>' : ""}${user.insider ? '<span class="insider-tag">Insider</span>' : ""}${user.banned ? '<span class="ban-tag">已封禁</span>' : ""}</div>
         <div class="pet">${esc(user.petName || "尚未建立存档")}</div>
         ${user.banned && user.banReason ? `<div class="ban-note">封禁原因：${esc(user.banReason)}</div>` : ""}
-        <div class="mobile-meta">积分 ${Number(user.points || 0).toLocaleString("zh-CN")} · 猫粮 ${Number(user.food || 0).toLocaleString("zh-CN")} · 装扮 ${Number(user.inventoryCount || 0)} · ${user.insider ? "Insider · " : ""}${user.banned ? "已封禁 · " : ""}${esc(formatDate(user.updatedAt))}</div>
+        <div class="mobile-meta">积分 ${Number(user.points || 0).toLocaleString("zh-CN")} · 猫粮 ${Number(user.food || 0).toLocaleString("zh-CN")} · 装扮 ${Number(user.inventoryCount || 0)} · ${user.shared ? "共用账户 · " : ""}${user.insider ? "Insider · " : ""}${user.banned ? "已封禁 · " : ""}${esc(formatDate(user.updatedAt))}</div>
       </td>
       <td class="num">${Number(user.points || 0).toLocaleString("zh-CN")}</td>
       <td class="num">${Number(user.food || 0).toLocaleString("zh-CN")}</td>
@@ -593,7 +621,7 @@ async function init() {
     return;
   }
   showMain(user?.email || "站长");
-  await Promise.all([loadUsers(), loadNotices(), loadInsider()]);
+  await Promise.all([loadUsers(), loadNotices(), loadInsider(), loadShared()]);
 }
 
 $("loginBtn").onclick = async () => {
@@ -784,6 +812,66 @@ async function loadInsider() {
     $("insiderApplications").innerHTML = `<span class="insider-empty">${esc(error.code === "SETUP_REQUIRED" ? "请先执行 20261218_insider_preview.sql" : error.message)}</span>`;
   } finally {
     insiderLoading = false;
+  }
+}
+
+function renderShared() {
+  const data = sharedData || { enabled: false, username: "PUBLIC", email: "public@catball.local" };
+  const toggle = $("sharedAccountToggle");
+  const state = $("sharedAccountState");
+  toggle.checked = Boolean(data.enabled);
+  state.textContent = data.enabled ? "已开启" : "已关闭";
+  state.classList.toggle("on", Boolean(data.enabled));
+  $("sharedStat").textContent = data.setupRequired ? "未初始化" : "已同步";
+  toggle.disabled = Boolean(data.setupRequired);
+  if (data.setupRequired) {
+    $("sharedMsg").className = "status bad";
+    $("sharedMsg").textContent = "请先执行 20261220_shared_account.sql，再使用共用账户开关。";
+  }
+}
+
+async function loadShared() {
+  if (sharedLoading) return;
+  sharedLoading = true;
+  $("sharedStat").textContent = "加载中…";
+  try {
+    sharedData = await api("admin-shared-status");
+    renderShared();
+  } catch (error) {
+    sharedData = null;
+    $("sharedStat").textContent = "读取失败";
+    $("sharedAccountToggle").disabled = true;
+    $("sharedMsg").className = "status bad";
+    $("sharedMsg").textContent = error.code === "SETUP_REQUIRED"
+      ? "请先执行 20261220_shared_account.sql。"
+      : `读取失败：${error.message}`;
+  } finally {
+    sharedLoading = false;
+  }
+}
+
+async function setSharedAccess(enabled) {
+  if (sharedBusy) return;
+  const toggle = $("sharedAccountToggle");
+  const status = $("sharedMsg");
+  sharedBusy = true;
+  toggle.disabled = true;
+  status.className = "status";
+  status.textContent = enabled ? "正在开启共用账户…" : "正在关闭共用账户…";
+  try {
+    const data = await api("admin-shared-setting", { enabled });
+    status.className = "status ok";
+    status.textContent = data.msg || (enabled ? "共用账户已开启。" : "共用账户已关闭。");
+    await loadShared();
+  } catch (error) {
+    toggle.checked = !enabled;
+    status.className = "status bad";
+    status.textContent = error.code === "SETUP_REQUIRED"
+      ? "请先执行 20261220_shared_account.sql 再使用开关。"
+      : `修改失败：${error.message}`;
+  } finally {
+    sharedBusy = false;
+    toggle.disabled = false;
   }
 }
 
@@ -980,6 +1068,8 @@ async function sendTo(emails, label) {
 
 $("insiderReload").onclick = () => loadInsider();
 $("insiderAccessToggle").onchange = (event) => setInsiderAccess(event.target.checked);
+$("sharedReload").onclick = () => loadShared();
+$("sharedAccountToggle").onchange = (event) => setSharedAccess(event.target.checked);
 $("insiderApplications").addEventListener("click", (event) => {
   const button = event.target.closest("[data-insider-action]");
   if (!button) return;
