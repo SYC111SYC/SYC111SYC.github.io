@@ -308,6 +308,7 @@
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
               <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>24 张无尽试炼同款超标兵种 + 至尊会员猫球 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="antonym"><strong>🔁 反义词战争</strong><span>反着打：能量越打越少 · 出牌补能量 · 皇家塔先毁后修 · 攻击变治疗</span></button>
               <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
@@ -4369,6 +4370,9 @@
         else if (button.dataset.mode === "super") {
           if (window.CardBattle) window.CardBattle.open("super");
         }
+        else if (button.dataset.mode === "antonym") {
+          if (window.CardBattle) window.CardBattle.open("antonym");
+        }
         else if (button.dataset.mode === "endless") {
           if (window.CardBattle) window.CardBattle.open("endless");
         }
@@ -4531,7 +4535,12 @@
     const SUPER_MAX_ENERGY = 150;
     let battleMode = "royale";
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
-    const isSuperRules = () => battleMode === "super" || battleMode === "endless";
+    const ANTONYM_MAX_ENERGY = 150;
+    // 反义词战争：能量持续流失，部署反而补充。2.4/秒 -> 3 分钟共流失 432 点，需要持续出牌。
+    const ANTONYM_ENERGY_DRAIN = 2.4;
+    const isAntonymMode = () => battleMode === "antonym";
+    const isSuperBattle = () => battleMode === "super" || battleMode === "antonym";
+    const isSuperRules = () => isSuperBattle() || battleMode === "endless";
     const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "grannycat", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish", "supremecat"];
     const activeCardOrder = () => isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
@@ -4920,6 +4929,7 @@
       .cb-card.disabled{opacity:.45;filter:grayscale(.35);cursor:not-allowed}
       .cb-card.locked::after{content:"会员";position:absolute;right:2px;top:2px;padding:1px 4px;border-radius:5px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:8px;font-weight:800;line-height:1.2;pointer-events:none}
       .cb-card .cb-cost{position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;padding:0 3px;border-radius:99px;background:#6b5cff;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px #0002}
+      .cb-card .cb-cost.plus{background:#16a34a;min-width:30px}
       .cb-card .cb-icon{height:42px;display:grid;place-items:center}
       .cb-card .cb-icon img{max-height:40px;max-width:46px;object-fit:contain;pointer-events:none}
       .cb-card .cb-icon svg{width:42px;height:42px;display:block;pointer-events:none}
@@ -5009,6 +5019,7 @@
         .cb-card .cb-icon svg{width:30px;height:30px}
         .cb-card .cb-name{font-size:9px}
         .cb-card .cb-cost{top:-5px;left:-5px;min-width:18px;height:18px;font-size:9px}
+        .cb-card .cb-cost.plus{min-width:25px}
         .cb-card .cb-cd{font-size:11px}
         .cb-hint{font-size:10px;line-height:1.35;min-height:0}
         .cb-result-card{width:min(300px,90%);padding:14px 12px;border-radius:10px}
@@ -5070,6 +5081,7 @@
       #cbRoot.cb-view-compact .cb-card .cb-icon svg{width:30px;height:30px}
       #cbRoot.cb-view-compact .cb-card .cb-name{font-size:9px}
       #cbRoot.cb-view-compact .cb-card .cb-cost{top:-5px;left:-5px;min-width:18px;height:18px;font-size:9px}
+      #cbRoot.cb-view-compact .cb-card .cb-cost.plus{min-width:25px}
       #cbRoot.cb-view-compact .cb-card .cb-cd{font-size:11px}
       #cbRoot.cb-view-compact .cb-hint{font-size:10px;line-height:1.35;min-height:0}
 
@@ -5387,10 +5399,13 @@
       button.type = "button";
       button.className = "cb-card";
       button.dataset.card = id;
-      button.innerHTML = `<span class="cb-cost">${def.cost}</span><span class="cb-icon">${ICON_HTML[def.icon]}</span><span class="cb-name">${def.name}</span><span class="cb-cd" hidden></span>`;
+      const costLabel = isAntonymMode() ? `+${def.cost}` : String(def.cost);
+      button.innerHTML = `<span class="cb-cost${isAntonymMode() ? " plus" : ""}">${costLabel}</span><span class="cb-icon">${ICON_HTML[def.icon]}</span><span class="cb-name">${def.name}</span><span class="cb-cd" hidden></span>`;
       if (id === "supremecat") {
         button.querySelector(".cb-name").style.fontSize = "9px";
-        button.title = "至尊会员猫球：部署 50 能量；技能消耗 95 能量，随机轮换其他兵种技能";
+        button.title = isAntonymMode()
+          ? "至尊会员猫球：反义词战争里部署反而补充 50 能量；技能补充 95 能量，随机轮换其他兵种技能"
+          : "至尊会员猫球：部署 50 能量；技能消耗 95 能量，随机轮换其他兵种技能";
         button.classList.toggle("locked", !supremeTierAllowed());
       }
       button.addEventListener("click", () => selectCard(id));
@@ -5405,7 +5420,8 @@
     }
 
     function renderDeckPicker() {
-      const superMode = battleMode === "super";
+      const superMode = isSuperBattle();
+      const antonymMode = isAntonymMode();
       const endlessMode = battleMode === "endless";
       const allMode = royaleMode === "all";
       supremeGateEl.hidden = !(superMode || endlessMode);
@@ -5414,7 +5430,7 @@
         const tier = cbMembership.tier === "ultimate" ? "Ultimate" : (cbMembership.tier === "super" ? "Super" : (cbMembership.tier === "pro" ? "Pro" : "会员"));
         supremeGateEl.classList.toggle("locked", !allowed);
         supremeGateEl.textContent = allowed
-          ? `至尊会员猫球已解锁（${tier}）：部署 50 能量；战斗中消耗 95 能量，随机轮换其他所有兵种技能。`
+          ? `至尊会员猫球已解锁（${tier}）：${antonymMode ? "本模式部署反而补充 50 能量；" : "部署 50 能量；"}战斗中${antonymMode ? "补充" : "消耗"} 95 能量，随机轮换其他所有兵种技能。`
           : "至尊会员猫球仅限 Super / Pro / Ultimate 会员；当前账号未解锁。其他兵种不受影响。";
       }
       pickAllEl.classList.toggle("active", superMode || endlessMode || allMode);
@@ -5423,7 +5439,6 @@
       if (superMode) {
         pickAllEl.hidden = true;
         pickDeckEl.hidden = true;
-        const profile = SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium;
         root.querySelectorAll("[data-superdiff]").forEach(button => {
           button.classList.toggle("active", button.dataset.superdiff === superDifficulty);
         });
@@ -5438,6 +5453,13 @@
         deckConfirmEl.textContent = "开始无尽试炼";
         deckConfirmEl.disabled = false;
         el("#cbDeckPick").querySelector("h3").textContent = "无尽试炼 · 生存规则";
+        return;
+      }
+      if (antonymMode) {
+        deckCountEl.textContent = "反义词战争：24 张超标兵种全部可用。能量开局 150 并持续流失，部署卡牌反而补充能量；双方皇家塔开局全部被摧毁，修好敌方 2 座皇家塔且己方能量不为空即获胜。所有兵种攻击变治疗、治疗变攻击。";
+        deckConfirmEl.textContent = "开始反义词战争";
+        deckConfirmEl.disabled = false;
+        el("#cbDeckPick").querySelector("h3").textContent = "反义词战争 · 反向规则";
         return;
       }
       if (superMode) {
@@ -5484,7 +5506,7 @@
     }
 
     function confirmDeck() {
-      if (battleMode === "super" || battleMode === "endless") {
+      if (isSuperBattle() || battleMode === "endless") {
         deckPickEl.hidden = true;
         const callback = deckStartCallback;
         deckStartCallback = null;
@@ -5559,6 +5581,7 @@
 
     function newGame(opts = {}) {
       const endlessMode = battleMode === "endless";
+      const antonymMode = isAntonymMode();
       const allCards = (opts.mode || royaleMode) === "all";
       const aiProfile = activeAiProfile();
       const online = isOnline();
@@ -5566,9 +5589,12 @@
         running: true, time: 0, clock: endlessMode ? 0 : (online ? ONLINE_MATCH_SECONDS : MATCH_SECONDS), overtime: false, online, rewarded: false,
         superDifficulty,
         aiProfile,
-        energy: isSuperRules()
-          ? [30, (isOnline() ? 30 : aiProfile.startEnergy)]
-          : [5, (isOnline() ? 5 : aiProfile.startEnergy)],
+        antonym: antonymMode,
+        energy: antonymMode
+          ? [ANTONYM_MAX_ENERGY, ANTONYM_MAX_ENERGY]
+          : isSuperRules()
+            ? [30, (isOnline() ? 30 : aiProfile.startEnergy)]
+            : [5, (isOnline() ? 5 : aiProfile.startEnergy)],
         cd: [{}, {}],
         units: [], buildings: [], towers: [], projectiles: [], effects: [], delayed: [],
         selected: null, pointer: { x: W / 2, y: H * 0.75, inside: false },
@@ -5577,7 +5603,7 @@
         endless: endlessMode ? createEndlessState() : null
       };
       activeCardOrder().forEach(id => { G.cd[0][id] = 0; G.cd[1][id] = 0; });
-      if (battleMode !== "super" && battleMode !== "endless" && online) {
+      if (battleMode !== "super" && battleMode !== "endless" && battleMode !== "antonym" && online) {
         root.querySelector(".cb-title").textContent = "皇室战争 · 联机对战";
         root.querySelector(".cb-sub").textContent = "联机赛 1 分钟 · 无加时 · 摧毁皇家塔更多者获胜";
       }
@@ -5591,7 +5617,11 @@
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = [];
         G.hands[1] = [];
-      } else if (battleMode === "super") {
+      } else if (battleMode === "super" || battleMode === "antonym") {
+        if (battleMode === "antonym") {
+          root.querySelector(".cb-title").textContent = "🔁 反义词战争 · 卡牌对战";
+          root.querySelector(".cb-sub").textContent = "能量持续流失 · 出牌补充能量 · 皇家塔先毁后修 · 攻击即治疗";
+        }
         G.decks[0] = SUPER_CARD_ORDER.slice();
         G.hands[0] = SUPER_CARD_ORDER.slice();
         G.decks[1] = SUPER_CARD_ORDER.slice();
@@ -5616,7 +5646,7 @@
           tower(0, "royal", 530, 782, 2600)
         ];
         G.towers.forEach(tower => { tower.damage = tower.kind === "king" ? 140 : 120; tower.range = 300; });
-      } else if (battleMode === "super") {
+      } else if (battleMode === "super" || battleMode === "antonym") {
         G.towers = [
           tower(0, "king", 360, 880, 5000),
           tower(0, "royal", 190, 782, 2600),
@@ -5626,6 +5656,10 @@
           tower(1, "royal", 530, 178, 2600)
         ];
         G.towers.forEach(tower => { tower.damage = tower.kind === "king" ? 140 : 120; tower.range = 300; });
+        if (antonymMode) {
+          // 反义词战争：所有皇家塔 / 大本营开局都是“被摧毁”状态，等玩家反着修
+          G.towers.forEach(tower => { tower.hp = 0; tower.antonymRuin = true; });
+        }
       } else {
         G.towers = [
           tower(0, "king", 360, 880, 3200),
@@ -5637,9 +5671,11 @@
         ];
       }
       resultEl.hidden = true;
-      hint(endlessMode
-        ? "第 1 波即将从出怪口涌出。先用卡牌建立防线，清空一波后进入休息并升级。"
-        : "点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
+      hint(antonymMode
+        ? "反义词战争开始：能量会不断流失，出牌反而补充能量；所有皇家塔都是废墟，把敌方 2 座皇家塔修满，同时别让能量归零。"
+        : endlessMode
+          ? "第 1 波即将从出怪口涌出。先用卡牌建立防线，清空一波后进入休息并升级。"
+          : "点击卡牌选中，再点击战场部署。蓝色半场为我方部署区。");
       renderHand();
       renderEndlessPanel();
       updateHud();
@@ -5918,7 +5954,7 @@
       if (endlessRestLocked()) { hint("波次休息期间不能部署兵种，先用 XP 升级；下一波开始后即可出牌。"); return; }
       const def = CARD_DEFS[id];
       if (id === "supremecat" && !supremeTierAllowed()) { hint("至尊会员猫球仅 Super / Pro / Ultimate 会员可用。"); return; }
-      if (G.energy[myTeam] < def.cost) { hint("能量不足，暂时无法使用这张卡。"); return; }
+      if (!isAntonymMode() && G.energy[myTeam] < def.cost) { hint("能量不足，暂时无法使用这张卡。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
       G.selected = G.selected === id ? null : id;
       updateHud();
@@ -5955,7 +5991,7 @@
         hint("同一时间只能有一座同类蚊子建筑，等它结束或被摧毁后再部署。");
         return;
       }
-      if (G.energy[myTeam] < def.cost) { hint("能量不足。"); return; }
+      if (!isAntonymMode() && G.energy[myTeam] < def.cost) { hint("能量不足。"); return; }
       if ((G.cd[myTeam][id] || 0) > 0) { hint("这张卡还在冷却中。"); return; }
       if (!inDeployZone(def, y)) { hint(myTeam === 0 ? "单位与建筑只能部署在我方（蓝色）半场。" : "单位与建筑只能部署在我方（红色）半场。"); return; }
       const fx = clamp(x, 30, W - 30);
@@ -6089,10 +6125,16 @@
     function castCard(team, id, x, y) {
       if (endlessRestLocked()) return false;
       const def = CARD_DEFS[id];
-      if (!G || !G.running || G.energy[team] < def.cost || (G.cd[team][id] || 0) > 0) return false;
+      if (!G || !G.running || (!isAntonymMode() && G.energy[team] < def.cost) || (G.cd[team][id] || 0) > 0) return false;
       if (id === "supremecat" && !supremeTierAllowed()) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === team && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
-      G.energy[team] -= def.cost;
+      const energyCap = currentEnergyCap(team);
+      if (isAntonymMode()) {
+        // 反义词：出牌不是消耗，而是按卡牌费用补充能量
+        G.energy[team] = Math.min(energyCap, G.energy[team] + def.cost);
+      } else {
+        G.energy[team] -= def.cost;
+      }
       G.cd[team][id] = def.cooldown * endlessCooldownFactor() * (!isOnline() && team === 1 ? (G.aiProfile.cooldown || 1) : 1);
       applyCardEffect(team, id, x, y);
       rotateHand(team, id);
@@ -6137,22 +6179,23 @@
       if (!unit) { hint("至尊会员猫球尚未上场。"); return false; }
       const cost = Number(unit.supremeSkillCost) || 95;
       if ((unit.supremeSkillCd || 0) > 0) { hint("至尊技能正在轮换冷却。"); return false; }
-      if (G.energy[myTeam] < cost) { hint(`释放至尊技能需要 ${cost} 能量，当前能量不足。`); return false; }
+      if (!isAntonymMode() && G.energy[myTeam] < cost) { hint(`释放至尊技能需要 ${cost} 能量，当前能量不足。`); return false; }
       const id = nextSupremeSkill(unit);
       if (!id) { hint("至尊技能池为空，请稍后重试。"); return false; }
       const def = CARD_DEFS[id];
       const point = supremeSkillPoint(unit, def);
-      G.energy[myTeam] -= cost;
+      if (isAntonymMode()) G.energy[myTeam] = Math.min(currentEnergyCap(myTeam), G.energy[myTeam] + cost);
+      else G.energy[myTeam] -= cost;
       unit.supremeSkillCd = Number(unit.supremeSkillCooldown) || 2.4;
       unit.supremeCasts = (unit.supremeCasts || 0) + 1;
       unit.supremeLastSkill = def.name;
       applyCardEffect(myTeam, id, point.x, point.y);
       addEffect("burst", { x: unit.x, y: unit.y, r: 54, life: 0.42, maxLife: 0.42, team: myTeam });
       addEffect("spellText", {
-        x: unit.x, y: unit.y - 54, text: `至尊·${def.name} −${cost}`,
-        color: "#d97706", life: 1.15, maxLife: 1.15
+        x: unit.x, y: unit.y - 54, text: `至尊·${def.name} ${isAntonymMode() ? "+" : "−"}${cost}`,
+        color: isAntonymMode() ? "#22c55e" : "#d97706", life: 1.15, maxLife: 1.15
       });
-      hint(`至尊会员猫球随机释放「${def.name}」，消耗 ${cost} 能量。下一发将从不重复的兵种技能池中抽取。`);
+      hint(`至尊会员猫球随机释放「${def.name}」，${isAntonymMode() ? "补充" : "消耗"} ${cost} 能量。下一发将从不重复的兵种技能池中抽取。`);
       updateHud();
       return true;
     }
@@ -6536,19 +6579,51 @@
       });
     }
 
-    function damage(target, amount) {
-      if (!target || target.hp <= 0 || target.invulnerable) return;
+    function applyDamage(target, amount) {
+      if (!target || target.hp <= 0 || target.invulnerable) return 0;
+      let dealt = amount;
       if (target.shieldUntil && target.shieldUntil <= G.time) target.shield = 0;
       if (target.shield > 0) {
         const absorbed = Math.min(target.shield, amount);
         target.shield -= absorbed;
-        amount -= absorbed;
+        dealt -= absorbed;
         addEffect("shieldHit", { x: target.x, y: target.y, r: (target.r || 18) + 10, life: 0.28, maxLife: 0.28, team: target.team });
       }
-      target.hp = Math.max(0, target.hp - amount);
+      target.hp = Math.max(0, target.hp - dealt);
       target.hitFlash = 0.12;
-      if (amount > 0) triggerEnergyCollectors(target.x, target.y);
+      if (dealt > 0) triggerEnergyCollectors(target.x, target.y);
       if (target.hp <= 0 && target.type === "unit") killUnit(target);
+      return Math.max(0, dealt);
+    }
+
+    // 反义词战争里“攻击”变成修复：允许把 0 血皇家塔重新修起来
+    function antonymRepair(target, amount) {
+      if (!target || target.invulnerable) return 0;
+      if (target.type === "unit" && (target.dead || target.hp <= 0)) return 0;
+      if (target.hp >= target.maxHp) return 0;
+      const missing = Math.max(0, target.maxHp - target.hp);
+      const healed = Math.min(missing, Math.max(0, amount));
+      target.hp += healed;
+      if (healed > 0 && target.type === "tower") target.hitFlash = 0;
+      return healed;
+    }
+
+    function applyHeal(target, amount) {
+      if (!target || target.hp <= 0) return 0;
+      const missing = Math.max(0, target.maxHp - target.hp);
+      const healed = Math.min(missing, Math.max(0, amount));
+      target.hp += healed;
+      return healed;
+    }
+
+    function damage(target, amount) {
+      if (isAntonymMode()) return antonymRepair(target, amount);
+      return applyDamage(target, amount);
+    }
+
+    function heal(target, amount) {
+      if (isAntonymMode()) return applyDamage(target, amount);
+      return applyHeal(target, amount);
     }
 
     function killUnit(unit) {
@@ -6582,24 +6657,19 @@
       }
     }
 
-    function heal(target, amount) {
-      if (!target || target.hp <= 0) return 0;
-      const missing = Math.max(0, target.maxHp - target.hp);
-      const healed = Math.min(missing, Math.max(0, amount));
-      target.hp += healed;
-      return healed;
-    }
-
     function findWoundedAlly(unit) {
       let best = null, bestDist = Infinity;
+      const enemySide = isAntonymMode();
       const consider = candidate => {
-        if (!candidate || candidate.hp <= 0 || candidate.hp >= candidate.maxHp || candidate.petrified) return;
+        if (!candidate || candidate.hp <= 0 || candidate.petrified) return;
+        if (!enemySide && candidate.hp >= candidate.maxHp) return;
         const d = dist(unit, candidate) - (candidate.type === "tower" || candidate.type === "building" ? 25 : 0);
         if (d < bestDist) { bestDist = d; best = candidate; }
       };
-      G.units.forEach(other => { if (!other.dead && other.team === unit.team && other !== unit) consider(other); });
-      G.towers.forEach(tower => { if (tower.team === unit.team) consider(tower); });
-      G.buildings.forEach(building => { if (building.team === unit.team) consider(building); });
+      const sameTeam = candidate => enemySide ? candidate.team !== unit.team : candidate.team === unit.team;
+      G.units.forEach(other => { if (!other.dead && other !== unit && sameTeam(other)) consider(other); });
+      G.towers.forEach(tower => { if (sameTeam(tower)) consider(tower); });
+      G.buildings.forEach(building => { if (sameTeam(building)) consider(building); });
       return best;
     }
 
@@ -6668,6 +6738,7 @@
       if (!G || G.rewarded) return "";
       G.rewarded = true;
       if (IS_PREVIEW) return "预览空间暂不发放皇室战争积分奖励。";
+      if (battleMode === "antonym") return "反义词战争是实验玩法，本局不计积分。";
       const profile = battleMode === "super"
         ? (SUPER_DIFFICULTY[G.superDifficulty] || SUPER_DIFFICULTY.medium)
         : AI_ROYALE_PROFILE;
@@ -6725,6 +6796,27 @@
       const score = G ? towerScore() : { mine: 0, theirs: 0 };
       const title = el("#cbResultTitle");
       const copy = el("#cbResultCopy");
+      if (battleMode === "antonym") {
+        const repaired = G ? antonymRoyalRepaired(myTeam) : 0;
+        const total = G ? antonymRoyalTotal(myTeam) : 2;
+        const energy = G ? Math.max(0, Math.floor(G.energy[myTeam])) : 0;
+        if (outcome === "draw") {
+          title.textContent = "平局";
+          copy.textContent = `修复了 ${repaired} / ${total} 座敌方皇家塔，能量剩余 ${energy}。`;
+        } else if (outcome) {
+          title.textContent = "修复完成！";
+          copy.textContent = `敌方 ${total} 座皇家塔全部修好，能量还剩 ${energy}。反义词战争胜利！`;
+        } else {
+          title.textContent = "失败…";
+          copy.textContent = reason === "energy"
+            ? `能量耗尽，反义词战争失败。已修复 ${repaired} / ${total} 座敌方皇家塔。`
+            : reason === "time"
+              ? `时间到，只修复了 ${repaired} / ${total} 座敌方皇家塔，能量剩余 ${energy}。`
+              : `反义词战争失败。已修复 ${repaired} / ${total} 座敌方皇家塔。`;
+        }
+        resultEl.hidden = false;
+        return;
+      }
       const rewardText = grantRoyaleReward(outcome, score);
       let body = "";
       if (outcome === "draw") {
@@ -6755,11 +6847,11 @@
       const cost = Number(unit.supremeSkillCost) || 95;
       const nextId = Array.isArray(unit.supremeQueue) ? unit.supremeQueue.find(id => CARD_DEFS[id]) : null;
       supremeSkillNameEl.textContent = nextId ? CARD_DEFS[nextId].name : "随机轮换其他兵种";
-      supremeCostEl.textContent = `${cost} 能量`;
+      supremeCostEl.textContent = isAntonymMode() ? `+${cost} 能量` : `${cost} 能量`;
       const locked = !supremeTierAllowed();
       const resting = endlessRestLocked();
       const cooling = (unit.supremeSkillCd || 0) > 0;
-      const low = G.energy[myTeam] < cost;
+      const low = !isAntonymMode() && G.energy[myTeam] < cost;
       supremeSkillBtn.disabled = locked || resting || cooling || low;
       supremeSkillBtn.classList.toggle("locked", locked);
       supremeSkillNoteEl.textContent = locked
@@ -6770,7 +6862,9 @@
             ? "技能轮换冷却中…"
             : low
               ? `能量不足：需要 ${cost} 点`
-              : `点击释放 · 下一发「${nextId ? CARD_DEFS[nextId].name : "随机技能"}」`;
+              : isAntonymMode()
+                ? `点击释放 · 下一发「${nextId ? CARD_DEFS[nextId].name : "随机技能"}」· 补充能量`
+                : `点击释放 · 下一发「${nextId ? CARD_DEFS[nextId].name : "随机技能"}」`;
     }
 
     function updateHud() {
@@ -6804,18 +6898,20 @@
         renderSupremeSkill();
         return;
       }
-      clockLabelEl.textContent = "剩余时间";
+      clockLabelEl.textContent = isAntonymMode() ? `修复 ${antonymRoyalRepaired(myTeam)} / ${antonymRoyalTotal(myTeam)}` : "剩余时间";
       const remain = Math.max(0, Math.ceil(G.clock));
       const mm = String(Math.floor(remain / 60)).padStart(2, "0");
       const ss = String(remain % 60).padStart(2, "0");
       clockTextEl.textContent = `${mm}:${ss}`;
-      clockBarEl.classList.toggle("overtime", Boolean(G.overtime));
-      clockBarEl.classList.toggle("warn", !G.overtime && G.clock <= 30);
-      clockNoteEl.textContent = G.overtime
-        ? `加时赛 2 分钟 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
-        : G.online
-          ? `联机赛 1 分钟 · 无加时 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`
-          : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
+      clockBarEl.classList.toggle("overtime", isAntonymMode() ? false : Boolean(G.overtime));
+      clockBarEl.classList.toggle("warn", isAntonymMode() ? G.energy[myTeam] <= 30 : (!G.overtime && G.clock <= 30));
+      clockNoteEl.textContent = isAntonymMode()
+        ? `反义词战争 · 已修敌方皇家塔 ${antonymRoyalRepaired(myTeam)} / ${antonymRoyalTotal(myTeam)} · 能量耗尽即失败 · 部署卡牌补充能量`
+        : G.overtime
+          ? `加时赛 2 分钟 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)} · 再平即平局`
+          : G.online
+            ? `联机赛 1 分钟 · 无加时 · 皇家塔 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`
+            : `3 分钟普通赛内摧毁更多皇家塔者获胜 · 当前 ${royalTowersDestroyed(myTeam)} : ${royalTowersDestroyed(1 - myTeam)}`;
       const maxEnergy = currentEnergyCap(myTeam);
       energyText.textContent = `${Math.floor(G.energy[myTeam])} / ${maxEnergy}`;
       energyFill.style.width = `${(G.energy[myTeam] / maxEnergy) * 100}%`;
@@ -6826,7 +6922,7 @@
         const cd = G.cd[myTeam][id] || 0;
         const supremeLocked = id === "supremecat" && !supremeTierAllowed();
         card.classList.toggle("locked", supremeLocked);
-        card.classList.toggle("disabled", supremeLocked || G.energy[myTeam] < def.cost || cd > 0);
+        card.classList.toggle("disabled", supremeLocked || (!isAntonymMode() && G.energy[myTeam] < def.cost) || cd > 0);
         card.classList.toggle("selected", G.selected === id);
         const cdEl = card.querySelector(".cb-cd");
         if (cd > 0) { cdEl.hidden = false; cdEl.textContent = Math.ceil(cd); }
@@ -6851,7 +6947,7 @@
 
     function aiAffordable(id) {
       if (AI_DISABLED_CARDS.includes(id)) return false;
-      if (!G.hands[1].includes(id) || G.energy[1] < CARD_DEFS[id].cost || (G.cd[1][id] || 0) > 0) return false;
+      if (!G.hands[1].includes(id) || (!isAntonymMode() && G.energy[1] < CARD_DEFS[id].cost) || (G.cd[1][id] || 0) > 0) return false;
       if ((id === "hospital" || id === "vampirehospital") && G.buildings.some(building => building.team === 1 && building.kind === id && building.hp > 0 && building.duration > 0)) return false;
       return true;
     }
@@ -6876,7 +6972,7 @@
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
       let score = AI_VALUE[id] || 20;
       const strongestThreat = threats.reduce((best, unit) => !best || unit.hp > best.hp ? unit : best, null);
-      if (AI_DEFENDERS.includes(id) || (battleMode === "super" && ["superminis", "superflamedog", "airtank"].includes(id))) {
+      if (AI_DEFENDERS.includes(id) || (isSuperBattle() && ["superminis", "superflamedog", "airtank"].includes(id))) {
         const defenseMult = profile.style === "easy" ? 0.55 : (profile.style === "hard" ? 1.18 : 1);
         score += Math.min(150, threats.length * 38) * defenseMult;
         if (strongestThreat) score += Math.min(60, strongestThreat.hp / 18) * defenseMult;
@@ -6963,12 +7059,12 @@
     // 选择本轮的攒能量目标：优先瞄准最强的可用高费卡
     function aiPickGoal() {
       const profile = G.aiProfile || AI_ROYALE_PROFILE;
-      if (profile.style === "hard" && battleMode === "super" && aiThreats().length === 0) {
+      if (profile.style === "hard" && isSuperBattle() && aiThreats().length === 0) {
         const aggressive = ["superflamedog", "airtank", "minerteam", "superminis", "zombiecat", "elephantdoghouse", "gardenercat", "superelephant", "chesselephant"];
         const readyAggressive = aggressive.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
         if (readyAggressive.length) return readyAggressive.sort((a, b) => (AI_VALUE[b] || 0) - (AI_VALUE[a] || 0))[0];
       }
-      const bigCards = battleMode === "super"
+      const bigCards = isSuperBattle()
         ? ["airtank", "minerteam", "superflamedog", "superarrows", "elephantdoghouse", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "programmermaster", "magecat", "whitebook", "englishfish"]
         : AI_BIG_CARDS;
       const available = bigCards.filter(id => !AI_DISABLED_CARDS.includes(id) && G.hands[1].includes(id) && (G.cd[1][id] || 0) <= 0);
@@ -7026,14 +7122,14 @@
 
       // 1) 敌方推进时优先防守，避免被一路推平
       if (urgent) {
-        const sweepSpell = battleMode === "super" ? "superarrows" : "arrows";
-        const canSweep = battleMode === "super"
+        const sweepSpell = isSuperBattle() ? "superarrows" : "arrows";
+        const canSweep = isSuperBattle()
           ? threats.length >= 2 || G.towers.some(tower => tower.team === 0 && tower.hp > 0 && tower.hp <= arrowTowerDamage(CARD_DEFS.superarrows.damage))
           : cluster && cluster.near.length >= 3;
         if (ready.includes(sweepSpell) && canSweep) {
           return { id: sweepSpell, x: cluster ? cluster.x : 360, y: cluster ? cluster.y : 300 };
         }
-        const defenseCards = battleMode === "super"
+        const defenseCards = isSuperBattle()
           ? AI_DEFENDERS.concat(["superminis", "superflamedog", "airtank", "doctorstrange"])
           : AI_DEFENDERS;
         const defenders = ready.filter(id => defenseCards.includes(id));
@@ -7045,7 +7141,7 @@
       }
 
       // 2) 选定并坚持攒能量目标；困难 AI 会攒得更满，再用核心卡一波推进
-      const maxEnergy = battleMode === "super" ? SUPER_MAX_ENERGY : MAX_ENERGY;
+      const maxEnergy = isSuperBattle() ? SUPER_MAX_ENERGY : MAX_ENERGY;
       const holdRatio = profile.style === "hard" ? 0.64 : 0.68;
       if (G.energy[1] >= maxEnergy * holdRatio) {
         G.aiGoal = null;
@@ -7058,7 +7154,7 @@
           G.aiGoal = null;
           return { id: goal };
         }
-        if (G.energy[1] < CARD_DEFS[goal].cost) return { wait: true };
+        if (!isAntonymMode() && G.energy[1] < CARD_DEFS[goal].cost) return { wait: true };
       }
 
       // 3) 能量快溢出或核心卡都在冷却时，打出当前性价比最高的可用卡
@@ -7125,13 +7221,18 @@
       G.time += dt;
       if (!G.endless) G.clock = Math.max(0, G.clock - dt);
       for (let team = 0; team < 2; team++) {
-        // 皇室战争每 1.5 秒回复 1 格；超标战争 / 无尽试炼每 0.05 秒回复 1 格
-        const regenSeconds = isSuperRules() ? 0.05 : 1.5;
-        const maxEnergy = currentEnergyCap(team);
-        const aiSide = !isOnline() && !G.endless && team === 1;
-        const regenMult = aiSide ? (G.aiProfile.regen || 1) : 1;
-        const energyCap = aiSide ? Math.min(maxEnergy, G.aiProfile.energyCap || maxEnergy) : maxEnergy;
-        G.energy[team] = Math.min(energyCap, G.energy[team] + dt / regenSeconds * regenMult);
+        if (isAntonymMode()) {
+          // 反义词战争：能量不是回复，而是持续流失；出牌在 castCard 里补充
+          G.energy[team] = Math.max(0, G.energy[team] - ANTONYM_ENERGY_DRAIN * dt);
+        } else {
+          // 皇室战争每 1.5 秒回复 1 格；超标战争 / 无尽试炼每 0.05 秒回复 1 格
+          const regenSeconds = isSuperRules() ? 0.05 : 1.5;
+          const maxEnergy = currentEnergyCap(team);
+          const aiSide = !isOnline() && !G.endless && team === 1;
+          const regenMult = aiSide ? (G.aiProfile.regen || 1) : 1;
+          const energyCap = aiSide ? Math.min(maxEnergy, G.aiProfile.energyCap || maxEnergy) : maxEnergy;
+          G.energy[team] = Math.min(energyCap, G.energy[team] + dt / regenSeconds * regenMult);
+        }
         activeCardOrder().forEach(id => {
           G.cd[team][id] = Math.max(0, (G.cd[team][id] || 0) - dt);
         });
@@ -7151,10 +7252,27 @@
         if (king0 && king0.hp <= 0) endEndless("defeat");
         return;
       }
+      if (isAntonymMode()) {
+        if (G.energy[myTeam] <= 0) { endGame(1, "energy"); return; }
+        if (antonymRoyalRepaired(myTeam) >= antonymRoyalTotal(myTeam)) { endGame(0, "repair"); return; }
+        if (G.clock <= 0) { endGame(1, "time"); return; }
+        return;
+      }
       const king1 = G.towers.find(tower => tower.team === 1 && tower.kind === "king");
       if (king1 && king1.hp <= 0) endGame(0, "king");
       else if (king0 && king0.hp <= 0) endGame(1, "king");
       else if (G.clock <= 0) resolveTimeUp();
+    }
+
+    // 反义词战争：对手的皇家塔（不含大本营）被修满的数量
+    function antonymRoyalTotal(team) {
+      if (!G) return 0;
+      return G.towers.filter(tower => tower.team !== team && tower.kind === "royal").length;
+    }
+
+    function antonymRoyalRepaired(team) {
+      if (!G) return 0;
+      return G.towers.filter(tower => tower.team !== team && tower.kind === "royal" && tower.hp >= tower.maxHp - 0.01).length;
     }
 
     // 摧毁的对手皇家塔数量（大本营不算）
@@ -8849,10 +8967,15 @@
 
     function updateProgrammerHealer(unit, dt) {
       unit.healCd = (Number.isFinite(unit.healCd) ? unit.healCd : 0.55) - dt;
+      const antonym = isAntonymMode();
       let wounded = null, best = Infinity;
       for (const other of G.units) {
-        if (other.dead || other === unit || other.team !== unit.team || other.petrified) continue;
-        if (other.hp >= other.maxHp) continue;
+        if (other.dead || other === unit || other.petrified) continue;
+        if (antonym) {
+          if (other.team === unit.team || other.hp <= 0) continue;
+        } else {
+          if (other.team !== unit.team || other.hp >= other.maxHp) continue;
+        }
         const d = dist(unit, other);
         if (d > 380) continue;
         if (d < best) { best = d; wounded = other; }
@@ -8871,8 +8994,8 @@
           if (amount > 0) {
             addEffect("spawn", { x: wounded.x, y: wounded.y, r: (wounded.r || 18) + 14, life: 0.45, maxLife: 0.45, team: unit.team });
             addEffect("spellText", {
-              x: wounded.x, y: wounded.y - 26, text: `+${Math.round(amount)}`,
-              color: "#22c55e", life: 0.8, maxLife: 0.8
+              x: wounded.x, y: wounded.y - 26, text: `${antonym ? "-" : "+"}${Math.round(amount)}`,
+              color: antonym ? "#ef4444" : "#22c55e", life: 0.8, maxLife: 0.8
             });
           }
         }
@@ -9543,6 +9666,18 @@
 
     function acquireTarget(unit) {
       const enemyTeam = 1 - unit.team;
+      if (isAntonymMode()) {
+        // 反义词战争：攻击=修复，优先去修敌方皇家塔（0 血废墟也要能被选中）
+        let nearestRoyal = null;
+        let royalDist = Infinity;
+        for (const tower of G.towers) {
+          if (tower.team !== enemyTeam || tower.kind !== "royal" || tower.untargetable) continue;
+          if (tower.hp >= tower.maxHp - 0.01) continue;
+          const distance = dist(unit, tower);
+          if (distance < royalDist) { royalDist = distance; nearestRoyal = tower; }
+        }
+        if (nearestRoyal) return nearestRoyal;
+      }
       if (!unit.buildingsOnly) {
         let nearestUnit = null;
         let nearestDist = 320;
@@ -10042,12 +10177,16 @@
           if ((building.blood || 0) > 0 && building.healCd <= 0) {
             building.healCd += 0.25;
             const radius = hdef.healRadius;
+            const antonym = isAntonymMode();
             const wounded = [];
+            const validSide = candidate => antonym ? candidate.team !== building.team : candidate.team === building.team;
             G.units.forEach(other => {
-              if (!other.dead && other.team === building.team && other.hp < other.maxHp && dist(building, other) <= radius) wounded.push(other);
+              const worth = antonym ? other.hp > 0 : other.hp < other.maxHp;
+              if (!other.dead && validSide(other) && worth && dist(building, other) <= radius) wounded.push(other);
             });
             G.towers.forEach(tower => {
-              if (tower.team === building.team && tower.hp < tower.maxHp && dist(building, tower) <= radius) wounded.push(tower);
+              const worth = antonym ? tower.hp > 0 : tower.hp < tower.maxHp;
+              if (validSide(tower) && worth && dist(building, tower) <= radius) wounded.push(tower);
             });
             if (wounded.length) {
               const pool = Math.min(building.blood, 16);
@@ -10285,7 +10424,8 @@
         ctx.font = "12px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("已摧毁", tower.x, tower.y);
+        ctx.fillText(isAntonymMode() ? "待修复" : "已摧毁", tower.x, tower.y);
+        if (isAntonymMode()) drawHpBar(tower.x, tower.y - tower.r - 14, tower.r * 2, 0);
         if (tower.reviveProgress > 0) {
           ctx.strokeStyle = "#8b5cf6";
           ctx.lineWidth = 4;
@@ -13152,7 +13292,7 @@
 
     function open(mode) {
       if (!root.hidden) return;
-      battleMode = mode === "super" ? "super" : (mode === "endless" ? "endless" : "royale");
+      battleMode = mode === "super" ? "super" : (mode === "endless" ? "endless" : (mode === "antonym" ? "antonym" : "royale"));
       const title = root.querySelector(".cb-title");
       const sub = root.querySelector(".cb-sub");
       if (battleMode === "endless") {
@@ -13160,6 +13300,11 @@
         sub.textContent = "出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
+      } else if (battleMode === "antonym") {
+        title.textContent = "🔁 反义词战争 · 卡牌对战";
+        sub.textContent = "能量持续流失 · 出牌补充能量 · 皇家塔先毁后修 · 攻击变治疗 · 修好敌方 2 座皇家塔";
+        el("#cbEnergyText").textContent = "150 / 150";
+        root.querySelector(".cb-energy-note").textContent = "每秒流失 2.4 点 · 出牌按费用补充能量";
       } else if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
         sub.textContent = "24 张无尽试炼同款超标兵种 + 至尊会员猫球 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
@@ -13171,7 +13316,7 @@
         el("#cbEnergyText").textContent = "5 / 15";
         root.querySelector(".cb-energy-note").textContent = "每 1.5 秒自动回复 1 点";
       }
-      el("#cbOnline").hidden = battleMode === "endless";
+      el("#cbOnline").hidden = battleMode === "endless" || battleMode === "antonym";
       trialEl.hidden = true;
       if (!cbMembership.loaded) refreshCardBattleMembership();
       root.hidden = false;
