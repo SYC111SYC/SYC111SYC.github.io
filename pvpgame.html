@@ -307,7 +307,7 @@
               <button class="mode-button" type="button" data-mode="local"><strong>⚔️ 本地 2 人</strong><span>P1：WASD + 空格　·　P2：方向键 + M</span></button>
               <button class="mode-button" type="button" data-mode="large"><strong>🗺️ 大战场</strong><span>组队对战 · 大混战 · 生存赛 · 多人联机</span></button>
               <button class="mode-button" type="button" data-mode="cards"><strong>👑 皇室战争</strong><span>卡牌对战 · 单机 3 分钟 / 联机 1 分钟无加时 · 皇家塔多者胜</span></button>
-              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>超标兵种全开 + 至尊会员猫球 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
+              <button class="mode-button" type="button" data-mode="super"><strong>⚡ 超标战争</strong><span>24 张无尽试炼同款超标兵种 + 至尊会员猫球 · 单机 3 分钟 / 联机 1 分钟无加时 · 能量上限 150</span></button>
               <button class="mode-button" type="button" data-mode="endless"><strong>♾️ 无尽试炼</strong><span>出怪口无尽波次 · 击杀攒 XP · 休息时升级 · 第 3 波起每波 4 积分</span></button>
               <button class="mode-button" type="button" data-mode="online"><strong>🌐 联机双人</strong><span>Supabase 自动匹配在线玩家</span></button>
             </div>
@@ -4533,7 +4533,7 @@
     const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
     const isSuperRules = () => battleMode === "super" || battleMode === "endless";
     const SUPER_CARD_ORDER = ["airtank", "minerteam", "superminis", "superflamedog", "superarrows", "elephantdoghouse", "animalgun", "sportscat", "zombiecat", "vampirehospital", "gardenercat", "bombmaster", "legendarycat", "doctorstrange", "superelephant", "chesselephant", "grannycat", "frozenpotion", "icegod", "programmermaster", "magecat", "whitebook", "englishfish", "supremecat"];
-    const activeCardOrder = () => (isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER).filter(id => id !== "supremecat" || isSuperRules());
+    const activeCardOrder = () => isSuperRules() ? SUPER_CARD_ORDER : CARD_ORDER;
     const MATCH_SECONDS = 180;      // 单机皇室战争 / 超标战争普通赛 3 分钟
     const ONLINE_MATCH_SECONDS = 60; // 联机赛 1 分钟，无加时
     const OVERTIME_SECONDS = 120;   // 单机平局加时 2 分钟
@@ -4576,7 +4576,7 @@
       return isSuperRules() ? SUPER_DIFFICULTY[superDifficulty] || SUPER_DIFFICULTY.medium : AI_ROYALE_PROFILE;
     }
     const TEAM_COLOR = ["#4a7dff", "#e0574f"];
-    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "grannycat", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier", "supremecat"];
+    const CARD_ORDER = ["cat", "arrows", "doghouse", "dog", "elephant", "grannycat", "legion", "grenadecat", "minis", "flamedog", "tank", "lightning", "ice", "charm", "elephantrider", "flyingelephant", "fourcat", "mosquito", "bomber", "hospital", "illusionist", "collector", "timemage", "bombdog", "slime", "jetcat", "tornado", "spike", "petrifier"];
 
     // 卡牌定义：cost 能量消耗，cooldown 使用冷却（秒）
     // 平衡基准：1 能量≈70 有效生命 + 8 秒伤，低费卡允许略高性价比，高费卡靠身板/功能取胜
@@ -5592,10 +5592,10 @@
         G.decks[1] = [];
         G.hands[1] = [];
       } else if (battleMode === "super") {
-        G.decks[0] = CARD_ORDER.slice();
-        G.hands[0] = CARD_ORDER.slice();
-        G.decks[1] = CARD_ORDER.slice();
-        G.hands[1] = CARD_ORDER.slice();
+        G.decks[0] = SUPER_CARD_ORDER.slice();
+        G.hands[0] = SUPER_CARD_ORDER.slice();
+        G.decks[1] = SUPER_CARD_ORDER.slice();
+        G.hands[1] = SUPER_CARD_ORDER.slice();
       } else if (myTeam === 0) {
         setupDeck(0, localDeck);
         setupDeck(1, enemyDeck);
@@ -6101,8 +6101,7 @@
     }
 
     function supremeSkillPool() {
-      const base = battleMode === "super" ? CARD_ORDER : SUPER_CARD_ORDER;
-      return base.filter(id => id !== "supremecat" && CARD_DEFS[id]);
+      return SUPER_CARD_ORDER.filter(id => id !== "supremecat" && CARD_DEFS[id]);
     }
 
     function buildSupremeQueue() {
@@ -13163,7 +13162,7 @@
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else if (battleMode === "super") {
         title.textContent = "超标战争 · 卡牌对战";
-        sub.textContent = "超标兵种全开 + 至尊会员猫球 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
+        sub.textContent = "24 张无尽试炼同款超标兵种 + 至尊会员猫球 · AI 赛 3 分钟 / 联机赛 1 分钟无加时";
         el("#cbEnergyText").textContent = "30 / 150";
         root.querySelector(".cb-energy-note").textContent = "每 0.05 秒自动回复 1 点";
       } else {
