@@ -122,7 +122,7 @@ begin
       and claim.kind = p_kind
       and claim.claim_key = p_claim_key
   ) then
-    return query select false, '今天已经领取过这个奖励了', 0, v_profile.points, v_profile.revision, null::jsonb;
+    return query select false, '今天已经领取过这个奖励了', 0, v_profile.points::bigint, v_profile.revision::bigint, null::jsonb;
     return;
   end if;
 
@@ -140,8 +140,8 @@ begin
     true,
     format('已直接到账 %s 积分', p_points),
     p_points,
-    v_profile.points,
-    v_profile.revision,
+    v_profile.points::bigint,
+    v_profile.revision::bigint,
     jsonb_build_object(
       'petName', v_profile.pet_name,
       'food', v_profile.food,
