@@ -1816,6 +1816,21 @@
     const build = list => list.length ? list.map(p => pieceSvg(p, "mini")).join("") : `<span class="empty">暂无提子</span>`;
     el("capturedTop").innerHTML = build(captured[WHITE]);
     el("capturedBottom").innerHTML = build(captured[BLACK]);
+    retryPieceImages();
+  }
+
+  function retryPieceImages() {
+    document.querySelectorAll(".piece img").forEach(img => {
+      if (img.dataset.retryBound) return;
+      img.dataset.retryBound = "1";
+      img.addEventListener("error", () => {
+        const n = Number(img.dataset.retry || 0);
+        if (n >= 3) return;
+        img.dataset.retry = String(n + 1);
+        const src = (img.getAttribute("src") || "").split("?")[0];
+        window.setTimeout(() => { img.src = src + "?retry=" + n + "_" + Date.now(); }, 350 * (n + 1));
+      });
+    });
   }
 
   function renderBoard() {
@@ -1860,6 +1875,7 @@
       }
     }
     el("moveCounter").textContent = "第 " + game.fullmove + " 回合";
+    retryPieceImages();
   }
 
   function renderHistory() {
