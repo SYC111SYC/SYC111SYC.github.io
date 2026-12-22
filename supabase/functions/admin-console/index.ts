@@ -187,7 +187,7 @@ async function handleUsers(adminEmail: string) {
     return respond({ ok: false, code: "FORBIDDEN", msg: "只有站长账户可以查看用户列表" }, 403);
   }
   const db = await getDb();
-  const profileColumns = "email,pet_name,points,food,inventory,revision,updated_at,is_insider,insider_at";
+  const profileColumns = "email,pet_name,points,food,inventory,revision,updated_at,is_insider,insider_at,is_shared";
   let profileResult = await db.from("catball_profiles")
     .select(profileColumns)
     .order("updated_at", { ascending: false })
@@ -254,6 +254,7 @@ async function handleUsers(adminEmail: string) {
       bannedAt: banMap.has(email) ? banMap.get(email)?.banned_at || null : null,
       insider: p ? Boolean(p.is_insider) : false,
       insiderAt: p ? p.insider_at || null : null,
+      shared: p ? Boolean(p.is_shared) : false,
     };
   }).sort((a, b) => {
     if (a.admin !== b.admin) return a.admin ? -1 : 1;
@@ -537,7 +538,7 @@ async function handleInsiderReview(adminEmail: string, body: Record<string, unkn
     if (!row || row.ok !== true) {
       return respond({ ok: false, msg: row?.msg || "申请不存在或已经处理过了" }, 409);
     }
-    return respond({ ok: true, msg: "已通过，申请记录已自动删除", email: row.email || "" });
+    return respond({ ok: true, msg: row.msg || "已通过 Insider 申请，并按会员等级扣费", email: row.email || "" });
   }
   const { data, error } = await db.from("catball_insider_applications")
     .update({
@@ -605,6 +606,71 @@ async function handleInsiderSetting(adminEmail: string, body: Record<string, unk
   return respond({ ok: true, msg: enabled ? "已开启 Insider 预览空间" : "已关闭 Insider 预览空间", enabled });
 }
 
+async function handleSharedStatus() {
+  const db = await getDb();
+  const { data, error } = await db.from("catball_site_settings")
+    .select("value,updated_at")
+    .eq("key", "shared_account")
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") {
+      return respond({
+        ok: true,
+        setupRequired: true,
+        enabled: false,
+        username: "PUBLIC",
+        email: "public@catball.local",
+        msg: "请先执行 20261220_shared_account.sql",
+      });
+    }
+    throw error;
+  }
+  const value = data?.value && typeof data.value === "object"
+    ? data.value as Record<string, unknown>
+    : {};
+  return respond({
+    ok: true,
+    setupRequired: !data,
+    enabled: value.enabled === true,
+    username: String(value.username || "PUBLIC"),
+    email: String(value.email || "public@catball.local"),
+    updatedAt: data?.updated_at || null,
+    msg: value.enabled === true ? "共用账户已开启" : "共用账户已关闭",
+  });
+}
+
+async function handleSharedSetting(adminEmail: string, body: Record<string, unknown>) {
+  if (!adminEmails().includes(adminEmail)) {
+    return respond({ ok: false, code: "FORBIDDEN", msg: "只有站长账户可以修改共用账户开关" }, 403);
+  }
+  const enabled = body.enabled === true;
+  const db = await getDb();
+  const username = String(body.username || "PUBLIC").trim().toUpperCase() || "PUBLIC";
+  const sharedEmail = String(body.email || "public@catball.local").trim().toLowerCase();
+  if (!/^PUBLIC$/.test(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sharedEmail)) {
+    return respond({ ok: false, msg: "共用账户名称或邮箱格式不正确" }, 400);
+  }
+  const { error } = await db.from("catball_site_settings").upsert({
+    key: "shared_account",
+    value: { enabled, username, email: sharedEmail },
+    updated_at: new Date().toISOString(),
+    updated_by: adminEmail,
+  }, { onConflict: "key" });
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") {
+      return respond({ ok: false, code: "SETUP_REQUIRED", msg: "请先执行 20261220_shared_account.sql" }, 500);
+    }
+    throw error;
+  }
+  return respond({
+    ok: true,
+    enabled,
+    username,
+    email: sharedEmail,
+    msg: enabled ? "已开启共用账户 PUBLIC" : "已关闭共用账户 PUBLIC",
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -629,6 +695,8 @@ Deno.serve(async (req) => {
     if (body.type === "admin-insider-review") return await handleInsiderReview(email, body);
     if (body.type === "admin-insider-revoke") return await handleInsiderRevoke(email, body);
     if (body.type === "admin-insider-setting") return await handleInsiderSetting(email, body);
+    if (body.type === "admin-shared-status") return await handleSharedStatus();
+    if (body.type === "admin-shared-setting") return await handleSharedSetting(email, body);
     if (body.type === "admin-account-action") return await handleAccountAction(email, body);
     if (body.type === "admin-send-mail") return await handleSend(email, body);
     return respond({ ok: false, msg: "不支持的请求类型" }, 400);

@@ -27,6 +27,66 @@ function validPassword(pw: string): boolean {
   return pw.length >= 6 && pw.length <= 72;
 }
 
+const SHARED_DEFAULT_EMAIL = "public@catball.local";
+const SHARED_USERNAME = "PUBLIC";
+
+type SharedAccountSetting = {
+  enabled: boolean;
+  email: string;
+  username: string;
+  setupRequired: boolean;
+};
+
+async function getSharedAccountSetting(
+  db: ReturnType<typeof createClient>,
+): Promise<SharedAccountSetting> {
+  const { data, error } = await db.from("catball_site_settings")
+    .select("value")
+    .eq("key", "shared_account")
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") {
+      return { enabled: false, email: SHARED_DEFAULT_EMAIL, username: SHARED_USERNAME, setupRequired: true };
+    }
+    throw error;
+  }
+  const value = data?.value && typeof data.value === "object"
+    ? data.value as Record<string, unknown>
+    : {};
+  return {
+    enabled: value.enabled === true,
+    email: normalizeEmail(value.email) || SHARED_DEFAULT_EMAIL,
+    username: String(value.username || SHARED_USERNAME).trim().toUpperCase() || SHARED_USERNAME,
+    setupRequired: false,
+  };
+}
+
+function isSharedEmail(email: string, setting: SharedAccountSetting): boolean {
+  return normalizeEmail(email) === normalizeEmail(setting.email);
+}
+
+function resolveSharedLoginId(value: unknown, setting: SharedAccountSetting): string {
+  const loginId = normalizeEmail(value);
+  return loginId === setting.username.toLowerCase() ? setting.email : loginId;
+}
+
+class SharedDisabledError extends Error {
+  constructor() {
+    super("共用账户已被站长关闭");
+    this.name = "SharedDisabledError";
+  }
+}
+
+async function ensureSharedAccountEnabled(
+  db: ReturnType<typeof createClient>,
+  email: string,
+): Promise<SharedAccountSetting | null> {
+  const setting = await getSharedAccountSetting(db);
+  if (!isSharedEmail(email, setting)) return null;
+  if (!setting.enabled) throw new SharedDisabledError();
+  return setting;
+}
+
 function adminEmails(): string[] {
   const raw = Deno.env.get("CATBALL_ADMIN_EMAILS") || "syc0705@outlook.com";
   return raw.split(",")
@@ -98,6 +158,13 @@ function bannedResponse(req: Request, reason = ""): Response {
 
 function authFailure(req: Request, error: unknown, fallback: string): Response {
   if (error instanceof AccountBannedError) return bannedResponse(req, error.reason);
+  if (error instanceof SharedDisabledError) {
+    return respond(req, {
+      ok: false,
+      code: "SHARED_DISABLED",
+      msg: "共用账户已被站长关闭，请联系站长重新开启",
+    }, 403);
+  }
   return respond(req, { ok: false, code: "UNAUTHORIZED", msg: fallback }, 401);
 }
 
@@ -160,6 +227,8 @@ async function getLatestInsiderApplication(db: ReturnType<typeof createClient>, 
 async function handleInsiderStatus(req: Request, db: ReturnType<typeof createClient>, email: string) {
   await ensureNotBanned(db, email);
   const isAdmin = adminEmails().includes(email);
+  const sharedSetting = await getSharedAccountSetting(db);
+  const isShared = isSharedEmail(email, sharedSetting);
   const { data: profile, error: profileError } = await db.from("catball_profiles")
     .select("is_insider,insider_at")
     .eq("email", email)
@@ -174,9 +243,11 @@ async function handleInsiderStatus(req: Request, db: ReturnType<typeof createCli
     ok: true,
     insider: isInsider,
     isAdmin,
+    shared: isShared,
     previewEnabled: isAdmin ? true : previewOpen,
     previewOpen,
-    canApply: !isInsider && (!application || application.status === "rejected"),
+    canApply: !isShared && !isInsider && (!application || application.status === "rejected"),
+    applyBlockedReason: isShared ? "共用账户不能申请 Insider 资格。" : "",
     application: application ? {
       id: application.id,
       status: application.status,
@@ -191,6 +262,10 @@ async function handleInsiderStatus(req: Request, db: ReturnType<typeof createCli
 
 async function handleInsiderApply(req: Request, db: ReturnType<typeof createClient>, email: string, body: Record<string, unknown>) {
   await ensureNotBanned(db, email);
+  const sharedSetting = await getSharedAccountSetting(db);
+  if (isSharedEmail(email, sharedSetting)) {
+    return respond(req, { ok: false, msg: "共用账户不能申请 Insider 资格" }, 403);
+  }
   if (adminEmails().includes(email)) {
     return respond(req, { ok: false, msg: "站长账号本身就是 Insider，不需要申请" }, 400);
   }
@@ -251,6 +326,18 @@ async function handlePreviewAccess(req: Request, db: ReturnType<typeof createCli
     });
   }
   const isAdmin = adminEmails().includes(email);
+  const sharedSetting = await getSharedAccountSetting(db);
+  if (isSharedEmail(email, sharedSetting)) {
+    return respond(req, {
+      ok: true,
+      allowed: false,
+      loginRequired: false,
+      insider: false,
+      previewEnabled: false,
+      reason: "共用账户不能申请或使用 Insider 预览空间。",
+    });
+  }
+  const previewOpen = await getInsiderPreviewEnabled(db);
   if (isAdmin) {
     return respond(req, {
       ok: true,
@@ -258,11 +345,10 @@ async function handlePreviewAccess(req: Request, db: ReturnType<typeof createCli
       isAdmin: true,
       insider: true,
       previewEnabled: true,
-      previewOpen: true,
+      previewOpen,
       reason: "",
     });
   }
-  const previewOpen = await getInsiderPreviewEnabled(db);
   const isInsider = await getInsiderFlag(db, email);
   const { application } = await getLatestInsiderApplication(db, email);
   let reason = "";
@@ -281,6 +367,94 @@ async function handlePreviewAccess(req: Request, db: ReturnType<typeof createCli
     previewOpen,
     applicationStatus: application?.status || null,
     reason,
+  });
+}
+
+function beijingDateKey(): string {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function randomInt(min: number, max: number): number {
+  const span = Math.max(1, max - min + 1);
+  return min + (crypto.getRandomValues(new Uint32Array(1))[0] % span);
+}
+
+async function handleSharedGiftClaim(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  body: Record<string, unknown>,
+) {
+  const setting = await getSharedAccountSetting(db);
+  if (!isSharedEmail(email, setting)) {
+    return respond(req, { ok: false, msg: "只有共用账户可以直接领取积分" }, 403);
+  }
+  if (!setting.enabled) {
+    return respond(req, { ok: false, code: "SHARED_DISABLED", msg: "共用账户已被站长关闭" }, 403);
+  }
+
+  const kind = body.kind === "sign" ? "sign" : body.kind === "fortune" ? "fortune" : "";
+  if (!kind) return respond(req, { ok: false, msg: "奖励类型不正确" }, 400);
+
+  let points = 0;
+  let missed = false;
+  let message = "";
+  if (kind === "fortune") {
+    const level = typeof body.level === "string" ? body.level.trim() : "";
+    const rules: Record<string, { rate: number; min: number; max: number }> = {
+      "小吉": { rate: 45, min: 5, max: 20 },
+      "中吉": { rate: 60, min: 15, max: 40 },
+      "大吉": { rate: 95, min: 25, max: 70 },
+    };
+    const rule = rules[level];
+    if (!rule) return respond(req, { ok: false, msg: "吉运档位不正确" }, 400);
+    if (randomInt(1, 100) > rule.rate) {
+      missed = true;
+      message = "这次没摇中喵……明天再来~";
+    } else {
+      points = randomInt(rule.min, rule.max);
+    }
+  } else {
+    points = randomInt(15, 40);
+    message = "连续签到积分已直接到账";
+  }
+
+  if (missed) {
+    return respond(req, { ok: true, awarded: false, points: 0, email: setting.username, msg: message });
+  }
+
+  const { data, error } = await db.rpc("catball_shared_gift_claim", {
+    p_email: setting.email,
+    p_kind: kind,
+    p_claim_key: beijingDateKey(),
+    p_points: points,
+  });
+  if (error) {
+    if ((error as { code?: string }).code === "PGRST202" || (error as { code?: string }).code === "42883") {
+      return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "共用账户积分功能尚未初始化，请先执行最新数据库迁移" }, 500);
+    }
+    throw error;
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+  if (!row || row.ok !== true) {
+    return respond(req, {
+      ok: false,
+      msg: String(row?.msg || "领取失败，请稍后再试"),
+      points: Number(row?.points) || 0,
+      remaining: Number(row?.points) || 0,
+      revision: Number(row?.revision) || 0,
+    }, 409);
+  }
+
+  return respond(req, {
+    ok: true,
+    awarded: true,
+    points: Number(row.awarded) || points,
+    remaining: Number(row.points) || 0,
+    revision: Number(row.revision) || 0,
+    state: row.state || null,
+    email: setting.username,
+    msg: String(row.msg || message || "积分已直接到账"),
   });
 }
 
@@ -440,7 +614,9 @@ async function authenticate(token: unknown): Promise<string> {
   if (payload.purpose) throw new Error("UNAUTHORIZED");
   const email = normalizeEmail(payload.sub || payload.email);
   if (!validEmail(email)) throw new Error("UNAUTHORIZED");
-  await ensureNotBanned(await getDb(), email);
+  const db = await getDb();
+  await ensureNotBanned(db, email);
+  await ensureSharedAccountEnabled(db, email);
   return email;
 }
 
@@ -449,7 +625,9 @@ async function authenticatePurpose(token: unknown, purpose: string): Promise<str
   if (payload.purpose !== purpose) throw new Error("UNAUTHORIZED");
   const email = normalizeEmail(payload.sub || payload.email);
   if (!validEmail(email)) throw new Error("UNAUTHORIZED");
-  await ensureNotBanned(await getDb(), email);
+  const db = await getDb();
+  await ensureNotBanned(db, email);
+  await ensureSharedAccountEnabled(db, email);
   return email;
 }
 
@@ -550,7 +728,7 @@ function sanitizeInventory(value: unknown) {
   }
   const equipped = value.equipped ?? "";
   if (typeof equipped !== "string" ||
-    !["", "sign", "scooter", "ingot", "glasses", "magnifier", "lucky"].includes(equipped)) {
+    !["", "sign", "scooter", "ingot", "glasses", "magnifier", "lucky", "topcat"].includes(equipped)) {
     throw new Error("已装备装扮格式无效");
   }
   result.equipped = equipped;
@@ -650,26 +828,8 @@ function conflict(req: Request, profile: Record<string, unknown> | null) {
   });
 }
 
-async function loadPreviewActivity(db: ReturnType<typeof createClient>, email: string) {
-  const { data, error } = await db.from("catball_preview_economy_activity")
-    .select("feed_date,post_food_date,checkin_date,checkin_streak,sold_date,sold_count")
-    .eq("email", email)
-    .maybeSingle();
-  if (error) throw error;
-  return {
-    feedDate: data?.feed_date || null,
-    postFoodDate: data?.post_food_date || null,
-    checkinDate: data?.checkin_date || null,
-    checkinStreak: Number(data?.checkin_streak || 0),
-    soldDate: data?.sold_date || null,
-    soldCount: Number(data?.sold_count || 0),
-  };
-}
-
 async function handlePreviewLoad(req: Request, email: string) {
   const db = await getDb();
-  const access = await canUsePreview(db, email);
-  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
   const { data, error } = await db.rpc("catball_preview_init", { p_email: email }).single();
   if (error) {
     if (missingPreviewSchema(error)) return previewSetupRequired(req);
@@ -679,34 +839,20 @@ async function handlePreviewLoad(req: Request, email: string) {
   if (!row || row.ok !== true) {
     return respond(req, { ok: false, msg: String(row?.msg || "预览存档读取失败") }, 500);
   }
-  let activity: Record<string, unknown>;
-  try {
-    activity = await loadPreviewActivity(db, email);
-  } catch (activityError) {
-    if (missingPreviewSchema(activityError)) return previewSetupRequired(req);
-    throw activityError;
-  }
   return respond(req, {
     ok: true,
     msg: String(row.msg || "预览存档已读取"),
     state: row.state,
     revision: Number(row.revision || 0),
-    activity,
     email,
   });
 }
 
-async function handlePreviewSync(req: Request, email: string) {
+async function handlePreviewSync(req: Request, email: string, body: Record<string, unknown>) {
   const db = await getDb();
-  const access = await canUsePreview(db, email);
-  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
-  let current: Awaited<ReturnType<typeof loadPreviewProfile>>;
-  try {
-    current = await loadPreviewProfile(email);
-  } catch (error) {
-    if (missingPreviewSchema(error)) return previewSetupRequired(req);
-    throw error;
-  }
+  const baseRevision = nonNegativeInteger(body.baseRevision ?? 0, "预览存档版本");
+  const state = sanitizeState(body.state);
+  const current = await loadPreviewProfile(email);
   if (!current) {
     return respond(req, {
       ok: false,
@@ -714,76 +860,43 @@ async function handlePreviewSync(req: Request, email: string) {
       msg: "账号存档不存在，请先登录主站并同步一次",
     }, 409);
   }
-  return respond(req, {
-    ok: false,
-    code: "SERVER_AUTHORITATIVE",
-    msg: "预览经济数据只能通过服务端经济操作更新",
-    state: rowPreviewState(current),
-    revision: Number(current.preview_revision || 0),
-  }, 409);
-}
-
-async function handlePreviewEconomyAction(
-  req: Request,
-  email: string,
-  body: Record<string, unknown>,
-) {
-  const db = await getDb();
-  const access = await canUsePreview(db, email);
-  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
-
-  const action = typeof body.action === "string" ? body.action : "";
-  const requestId = typeof body.requestId === "string" ? body.requestId : "";
-  const payload = body.payload === undefined ? {} : body.payload;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-    return respond(req, { ok: false, msg: "预览经济请求编号无效" }, 400);
+  if (Number(current.preview_revision) !== baseRevision) {
+    return respond(req, {
+      ok: false,
+      code: "REVISION_CONFLICT",
+      msg: "预览存档已在其他设备更新，请使用最新数据",
+      state: rowPreviewState(current),
+      revision: Number(current.preview_revision || 0),
+    });
   }
-  if (!isPlainObject(payload)) {
-    return respond(req, { ok: false, msg: "预览经济操作参数无效" }, 400);
-  }
-  if (JSON.stringify(payload).length > 1000) {
-    return respond(req, { ok: false, msg: "预览经济操作参数过大" }, 400);
-  }
-  const allowedActions = new Set([
-    "shop-buy",
-    "shop-draw",
-    "sell-food",
-    "equip",
-    "feed",
-    "post-food",
-    "daily-checkin",
-  ]);
-  if (!allowedActions.has(action)) {
-    return respond(req, { ok: false, msg: "不支持的预览经济操作" }, 400);
-  }
-
-  const { data, error } = await db.rpc("catball_preview_economy_action", {
-    p_email: email,
-    p_action: action,
-    p_payload: payload,
-    p_request_id: requestId,
-  }).single();
+  const { data, error } = await db.from("catball_profiles").update({
+    preview_points: state.points,
+    preview_food: state.food,
+    preview_inventory: state.inventory,
+    preview_revision: baseRevision + 1,
+    preview_updated_at: new Date().toISOString(),
+  }).eq("email", email).eq("preview_revision", baseRevision)
+    .select(PREVIEW_SELECT).maybeSingle();
   if (error) {
     if (missingPreviewSchema(error)) return previewSetupRequired(req);
     throw error;
   }
-  const row = data as Record<string, unknown> | null;
-  if (!row) return respond(req, { ok: false, msg: "预览经济操作没有返回结果" }, 500);
-  let activity: Record<string, unknown>;
-  try {
-    activity = await loadPreviewActivity(db, email);
-  } catch (activityError) {
-    if (missingPreviewSchema(activityError)) return previewSetupRequired(req);
-    throw activityError;
+  if (!data) {
+    const latest = await loadPreviewProfile(email);
+    return respond(req, {
+      ok: false,
+      code: "REVISION_CONFLICT",
+      msg: "预览存档已在其他设备更新，请使用最新数据",
+      state: latest ? rowPreviewState(latest) : null,
+      revision: latest ? Number(latest.preview_revision || 0) : 0,
+    });
   }
   return respond(req, {
-    ok: row.ok === true,
-    msg: String(row.msg || ""),
-    state: row.state || null,
-    revision: Number(row.revision || 0),
-    result: isPlainObject(row.result) ? row.result : {},
-    activity,
-  }, row.ok === true ? 200 : 409);
+    ok: true,
+    msg: "预览存档已同步",
+    state: rowPreviewState(data),
+    revision: Number(data.preview_revision || 0),
+  });
 }
 
 async function canUsePreview(db: ReturnType<typeof createClient>, email: string) {
@@ -808,27 +921,12 @@ function beijingParts(ms: number) {
 }
 
 function previewActiveRound(now = Date.now()) {
-  const testStartAt = Date.parse("2026-12-19T10:00:00+08:00");
-  const testDrawAt = Date.parse("2026-12-19T11:15:00+08:00");
-  if (now < testDrawAt) {
-    return {
-      id: "test-2026-12-19",
-      kind: "test",
-      year: 2026,
-      month: 12,
-      label: "测试场",
-      title: "12月测试大抽奖",
-      startAt: testStartAt,
-      drawAt: testDrawAt,
-    };
-  }
-
   const p = beijingParts(now);
   const lastDay = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
   const monthText = pad2(p.month);
   const baseStart = Date.parse(`${p.year}-${monthText}-01T00:00:00+08:00`);
   const startAt = p.year === 2026 && p.month === 12
-    ? Math.max(baseStart, testDrawAt)
+    ? Math.max(baseStart, Date.parse("2026-12-08T00:00:00+08:00"))
     : baseStart;
   const drawAt = Date.parse(`${p.year}-${monthText}-${pad2(lastDay)}T19:00:00+08:00`);
   return {
@@ -840,17 +938,24 @@ function previewActiveRound(now = Date.now()) {
     title: `${p.month}月大抽奖`,
     startAt,
     drawAt,
+    winning: previewWinningNumber(`monthly-${p.year}-${monthText}`, drawAt),
   };
 }
 
-function previewWinningNumber(): string {
-  const digits: string[] = [];
-  const byte = new Uint8Array(1);
+// 与客户端原算法一致：同一期次、同一开奖时间，永远得到同一个号码。
+function previewWinningNumber(roundId: string, drawAt: number): string {
+  let hash = 2166136261;
+  const text = `catball-lucky|${roundId}|${drawAt}`;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const digits: number[] = [];
   for (let i = 0; i < 3; i += 1) {
-    do {
-      crypto.getRandomValues(byte);
-    } while (byte[0] >= 252);
-    digits.push(String(byte[0] % 6));
+    hash ^= hash >>> 15;
+    hash = Math.imul(hash, 0x2c1b3c6d);
+    hash ^= hash >>> 12;
+    digits.push((hash >>> 0) % 6);
   }
   return digits.join("");
 }
@@ -874,24 +979,9 @@ async function ensurePreviewRound(db: ReturnType<typeof createClient>, round: Re
     round_id: round.id,
     start_at: new Date(round.startAt).toISOString(),
     draw_at: new Date(round.drawAt).toISOString(),
-    winning: previewWinningNumber(),
+    winning: round.winning,
   }, { onConflict: "scope,round_id", ignoreDuplicates: true });
   if (error) throw error;
-  const { error: scheduleError } = await db.from("catball_lottery_rounds")
-    .update({
-      start_at: new Date(round.startAt).toISOString(),
-      draw_at: new Date(round.drawAt).toISOString(),
-    })
-    .eq("scope", "preview")
-    .eq("round_id", round.id);
-  if (scheduleError) throw scheduleError;
-  const { data, error: readError } = await db.from("catball_lottery_rounds")
-    .select("winning")
-    .eq("scope", "preview")
-    .eq("round_id", round.id)
-    .single();
-  if (readError) throw readError;
-  return { ...round, winning: String(data.winning) };
 }
 
 function ticketPayload(ticket: Record<string, unknown>) {
@@ -942,7 +1032,8 @@ async function handlePreviewLotteryState(req: Request, email: string) {
   if (!init.data || init.data.ok !== true) {
     return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 500);
   }
-  const round = await ensurePreviewRound(db, previewActiveRound());
+  const round = previewActiveRound();
+  await ensurePreviewRound(db, round);
   await settleDuePreviewRounds(db, email);
   const { data: settle, error: settleError } = await db.rpc("catball_preview_lottery_settle", {
     p_email: email,
@@ -1001,10 +1092,6 @@ async function handlePreviewLotteryBuy(req: Request, email: string, body: Record
   if (!/^[0-5]{3}$/.test(number)) {
     return respond(req, { ok: false, msg: "号码必须是三位 0~5 的数字" }, 400);
   }
-  const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
-    return respond(req, { ok: false, msg: "抽奖请求编号无效，请刷新后重试" }, 400);
-  }
   const init = await db.rpc("catball_preview_init", { p_email: email }).single();
   if (init.error) {
     if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
@@ -1013,14 +1100,14 @@ async function handlePreviewLotteryBuy(req: Request, email: string, body: Record
   if (!init.data || init.data.ok !== true) {
     return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 500);
   }
-  const round = await ensurePreviewRound(db, previewActiveRound());
+  const round = previewActiveRound();
+  await ensurePreviewRound(db, round);
   if (Date.now() < round.startAt) return respond(req, { ok: false, msg: "本期抽奖尚未开始" }, 409);
   if (Date.now() >= round.drawAt) return respond(req, { ok: false, msg: "本期已经截止，不能再投注" }, 409);
   const { data, error } = await db.rpc("catball_preview_lottery_buy", {
     p_email: email,
     p_round_id: round.id,
     p_number: number,
-    p_request_id: requestId,
   }).single();
   if (error) {
     if (missingPreviewSchema(error)) return previewSetupRequired(req);
@@ -1042,44 +1129,6 @@ async function handlePreviewLotteryBuy(req: Request, email: string, body: Record
     round: roundPayload(round),
     state: row.state,
     revision: Number(row.revision || 0),
-  });
-}
-
-async function handlePreviewLotterySettle(req: Request, email: string, body: Record<string, unknown>) {
-  const db = await getDb();
-  const access = await canUsePreview(db, email);
-  if (!access.ok) return respond(req, { ok: false, msg: access.msg }, 403);
-  const roundId = typeof body.roundId === "string" ? body.roundId.trim() : "";
-  if (!/^(?:monthly-\d{4}-(0[1-9]|1[0-2])|test-\d{4}-\d{2}-\d{2})$/.test(roundId)) {
-    return respond(req, { ok: false, msg: "抽奖期次无效" }, 400);
-  }
-  const init = await db.rpc("catball_preview_init", { p_email: email }).single();
-  if (init.error) {
-    if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
-    throw init.error;
-  }
-  if (!init.data || init.data.ok !== true) {
-    return respond(req, { ok: false, msg: String(init.data?.msg || "预览存档初始化失败") }, 409);
-  }
-  const { data, error } = await db.rpc("catball_preview_lottery_settle", {
-    p_email: email,
-    p_round_id: roundId,
-  }).single();
-  if (error) {
-    if (missingPreviewSchema(error)) return previewSetupRequired(req);
-    throw error;
-  }
-  const row = data as Record<string, unknown> | null;
-  if (!row || row.ok !== true) {
-    return respond(req, { ok: false, msg: String(row?.msg || "预览抽奖结算失败") }, 409);
-  }
-  return respond(req, {
-    ok: true,
-    msg: String(row.msg || "预览抽奖结算完成"),
-    state: row.state,
-    revision: Number(row.revision || 0),
-    settledCount: Number(row.settled_count || 0),
-    totalReward: Number(row.total_reward || 0),
   });
 }
 
@@ -1125,18 +1174,61 @@ async function handleRedeem(req: Request, email: string, body: Record<string, un
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
   if (!/^[A-Z0-9_-]{1,64}$/.test(code)) return respond(req, { ok: false, msg: "礼品码格式无效" });
   if (!/^[A-Za-z0-9_-]{8,100}$/.test(requestId)) return respond(req, { ok: false, msg: "请求标识无效" });
-  const { data, error } = await db.rpc("catball_redeem", {
-    p_email: email,
-    p_code: code,
-    p_request_id: requestId,
-  }).single();
+
+  let membershipTier = "";
+  try {
+    const { data: gift } = await db.from("gift_codes")
+      .select("membership_tier")
+      .eq("code", code)
+      .maybeSingle();
+    if (gift?.membership_tier) membershipTier = String(gift.membership_tier);
+  } catch (error) {
+    console.warn("读取会员礼品卡档位失败，按普通积分码处理", error);
+  }
+
+  let redeemDays = 0;
+  if (membershipTier) {
+    const { data: gift, error: giftError } = await db.from("gift_codes")
+      .select("membership_days,membership_months")
+      .eq("code", code)
+      .maybeSingle();
+    if (giftError) {
+      console.error("会员礼品卡按天字段读取失败", giftError);
+      return respond(req, {
+        ok: false,
+        msg: "会员礼品功能尚未初始化，请先在 Supabase 执行 20261220_membership_gift_days.sql。",
+      }, 500);
+    }
+    redeemDays = Number(gift?.membership_days)
+      || (Number(gift?.membership_months) || 0) * 30;
+  }
+
+  const { data, error } = membershipTier
+    ? await db.rpc("catball_redeem_membership_days_v2", {
+      p_email: email,
+      p_code: code,
+      p_request_id: requestId,
+    }).single()
+    : await db.rpc("catball_redeem", {
+      p_email: email,
+      p_code: code,
+      p_request_id: requestId,
+    }).single();
   if (error) throw error;
+  const row = data as Record<string, unknown>;
   return respond(req, {
-    ok: Boolean(data.ok),
-    msg: data.msg,
-    state: data.state,
-    revision: Number(data.revision || 0),
-    points: Number(data.awarded || 0),
+    ok: Boolean(row.ok),
+    msg: row.msg,
+    state: row.state,
+    revision: Number(row.revision || 0),
+    points: row.membership_tier ? 0 : Number(row.awarded || 0),
+    membership: row.membership_tier
+      ? {
+        tier: String(row.membership_tier),
+        days: Number(row.membership_days) || redeemDays,
+        expiresAt: String(row.membership_expires_at || ""),
+      }
+      : null,
   });
 }
 
@@ -1391,6 +1483,550 @@ async function handleTransferHistory(req: Request, email: string) {
   return respond(req, { ok: true, records });
 }
 
+
+// ===================== 猫球会员 =====================
+type MembershipTier = "super" | "pro" | "ultimate";
+
+const MEMBERSHIP_PRICES: Record<MembershipTier, Record<1 | 6, number>> = {
+  super: { 1: 100, 6: 500 },
+  pro: { 1: 200, 6: 1000 },
+  ultimate: { 1: 1500, 6: 7500 },
+};
+const MEMBERSHIP_LABELS: Record<MembershipTier, string> = {
+  super: "Catball Super",
+  pro: "Catball Pro",
+  ultimate: "Catball Ultimate",
+};
+const MEMBERSHIP_PVP_BONUS: Record<MembershipTier, number> = {
+  super: 10,
+  pro: 50,
+  ultimate: 90,
+};
+
+function membershipTier(value: unknown): MembershipTier | null {
+  const tier = String(value || "").trim().toLowerCase();
+  return tier === "super" || tier === "pro" || tier === "ultimate" ? tier : null;
+}
+
+function membershipMonths(value: unknown): 1 | 6 | null {
+  const months = Number(value);
+  return months === 1 || months === 6 ? months : null;
+}
+
+function membershipDays(value: unknown): number | null {
+  const days = Number(value);
+  return Number.isInteger(days) && days >= 1 && days <= 730 ? days : null;
+}
+
+function isMembershipSetupError(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42P01" || code === "42883";
+}
+
+function isMembershipPermissionError(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "42501";
+}
+
+function membershipSetupRequired(req: Request): Response {
+  return respond(req, {
+    ok: false,
+    code: "SETUP_REQUIRED",
+    msg: "会员表尚未初始化，请先在 Supabase SQL Editor 执行 20261219_membership.sql。",
+  });
+}
+
+function membershipGrantRequired(req: Request): Response {
+  return respond(req, {
+    ok: false,
+    code: "SETUP_REQUIRED",
+    msg: "会员表缺少 service_role 权限，请执行 20261220_membership_grants.sql 后再试。",
+  });
+}
+
+async function loadMembershipRow(
+  db: ReturnType<typeof createClient>,
+  email: string,
+) {
+  const { data, error } = await db.from("catball_memberships")
+    .select("email,tier,expires_at,trial_used,updated_at")
+    .eq("email", email)
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") throw new Error("MEMBERSHIP_SETUP_REQUIRED");
+    throw error;
+  }
+  return data as Record<string, unknown> | null;
+}
+
+function membershipPayload(row: Record<string, unknown> | null) {
+  const tier = membershipTier(row?.tier);
+  const expiresAt = row?.expires_at ? String(row.expires_at) : "";
+  const active = Boolean(tier && expiresAt && new Date(expiresAt).getTime() > Date.now());
+  return {
+    ok: true,
+    active,
+    tier: active ? tier : "",
+    expiresAt,
+    trialUsed: Boolean(row?.trial_used),
+    trialAvailable: !Boolean(row?.trial_used) && !active,
+    pvpBonusSeconds: active && tier ? MEMBERSHIP_PVP_BONUS[tier] : 0,
+    prices: MEMBERSHIP_PRICES,
+  };
+}
+
+function formatBeijingDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("zh-CN", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+async function sendMembershipBill(email: string, detail: {
+  tier: MembershipTier;
+  months: number;
+  price: number;
+  orderId: string;
+  expiresAt: string;
+}) {
+  const config = getSmtpConfig();
+  const transport = createSmtpTransport(config);
+  const label = MEMBERSHIP_LABELS[detail.tier];
+  const purchasedAt = formatBeijingDateTime(new Date());
+  const expiresAt = formatBeijingDateTime(detail.expiresAt);
+  const html = `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.7;color:#334155;max-width:620px;">
+  <h2 style="margin:0 0 6px;color:#1f3b64;">猫球小站会员账单</h2>
+  <p style="margin:0 0 18px;color:#64748b;">喵！你的会员已经开通，这是本次账单。</p>
+  <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+    <tr style="background:#f8fafc;"><td style="padding:10px 12px;color:#64748b;width:110px;">会员档位</td><td style="padding:10px 12px;font-weight:700;">${label}</td></tr>
+    <tr><td style="padding:10px 12px;color:#64748b;">购买时长</td><td style="padding:10px 12px;">${detail.months} 个月</td></tr>
+    <tr style="background:#f8fafc;"><td style="padding:10px 12px;color:#64748b;">支付积分</td><td style="padding:10px 12px;font-weight:700;color:#a16207;">${detail.price} 积分</td></tr>
+    <tr><td style="padding:10px 12px;color:#64748b;">订单号</td><td style="padding:10px 12px;font-family:ui-monospace,monospace;font-size:12px;">${detail.orderId}</td></tr>
+    <tr style="background:#f8fafc;"><td style="padding:10px 12px;color:#64748b;">购买时间</td><td style="padding:10px 12px;">${purchasedAt}</td></tr>
+    <tr><td style="padding:10px 12px;color:#64748b;">会员到期</td><td style="padding:10px 12px;font-weight:700;">${expiresAt}</td></tr>
+  </table>
+  <p style="margin:18px 0 0;color:#64748b;font-size:13px;">积分已在账户中扣除。会员权益在有效期内生效；续费会从当前到期时间继续叠加。</p>
+  <p style="margin:8px 0 0;color:#94a3b8;font-size:12px;">此邮件由猫球小站自动发送，请勿直接回复。</p>
+</div>`;
+  const text = `猫球小站会员账单
+会员档位：${label}
+购买时长：${detail.months} 个月
+支付积分：${detail.price} 积分
+订单号：${detail.orderId}
+购买时间：${purchasedAt}
+会员到期：${expiresAt}
+积分已在账户中扣除，续费会从当前到期时间继续叠加。`;
+  await transport.sendMail({
+    from: config.from,
+    to: email,
+    subject: `猫球小站会员账单 · ${label}`,
+    html,
+    text,
+  });
+}
+
+async function handleMembershipStatus(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+) {
+  try {
+    const row = await loadMembershipRow(db, email);
+    return respond(req, membershipPayload(row));
+  } catch (error) {
+    if (error instanceof Error && error.message === "MEMBERSHIP_SETUP_REQUIRED") {
+      return membershipSetupRequired(req);
+    }
+    if (isMembershipPermissionError(error)) return membershipGrantRequired(req);
+    throw error;
+  }
+}
+
+async function handleMembershipTrial(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+) {
+  try {
+    const profile = await loadProfile(email);
+    if (!profile) {
+      return respond(req, { ok: false, msg: "云端存档尚未建立，请先登录主页并等待同步完成" });
+    }
+    const { data, error } = await db.rpc("catball_membership_trial_start", {
+      p_email: email,
+    }).single();
+    if (error) throw error;
+    const row = data as Record<string, unknown>;
+    if (!row.ok) return respond(req, { ok: false, msg: row.msg || "领取试用失败" });
+    const trialTier = membershipTier(row.tier);
+    const trialExpiresAt = row.expires_at ? String(row.expires_at) : "";
+    const latest = await loadProfile(email);
+    return respond(req, {
+      ...membershipPayload({
+        tier: trialTier,
+        expires_at: trialExpiresAt,
+        trial_used: true,
+      }),
+      msg: row.msg || "会员试用已到账",
+      days: Number(row.days) || 0,
+      state: latest ? rowState(latest) : null,
+      revision: latest ? Number(latest.revision) : 0,
+    });
+  } catch (error) {
+    if (isMembershipSetupError(error)) return membershipSetupRequired(req);
+    if (isMembershipPermissionError(error)) return membershipGrantRequired(req);
+    throw error;
+  }
+}
+
+async function handleMembershipPurchase(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  body: Record<string, unknown>,
+) {
+  const tier = membershipTier(body.tier);
+  const months = membershipMonths(body.months);
+  if (!tier || !months) {
+    return respond(req, { ok: false, msg: "会员档位或购买时长无效" });
+  }
+
+  let data: Record<string, unknown>;
+  try {
+    const result = await db.rpc("catball_membership_purchase", {
+      p_email: email,
+      p_tier: tier,
+      p_months: months,
+    }).single();
+    if (result.error) throw result.error;
+    data = result.data as Record<string, unknown>;
+  } catch (error) {
+    if (isMembershipSetupError(error)) return membershipSetupRequired(req);
+    if (isMembershipPermissionError(error)) return membershipGrantRequired(req);
+    throw error;
+  }
+
+  if (!data.ok) return respond(req, { ok: false, msg: data.msg || "会员购买失败" });
+
+  const profile = await loadProfile(email);
+  let trialUsed = false;
+  try {
+    const membership = await loadMembershipRow(db, email);
+    trialUsed = Boolean(membership?.trial_used);
+  } catch (error) {
+    // 购买已经由 security definer RPC 完成；这里读不到会员行只影响 trialUsed 展示，
+    // 不能因此让购买响应变成 500。
+    if (!isMembershipPermissionError(error)
+      && !isMembershipSetupError(error)
+      && !(error instanceof Error && error.message === "MEMBERSHIP_SETUP_REQUIRED")) throw error;
+    console.warn("购买后读取会员试用标记失败，按未使用处理", error);
+  }
+  const payload = {
+    ...membershipPayload({
+      tier,
+      expires_at: String(data.expires_at || ""),
+      trial_used: trialUsed,
+    }),
+    msg: data.msg || "会员已开通",
+    months,
+    price: Number(data.price) || MEMBERSHIP_PRICES[tier][months],
+    orderId: String(data.order_id || ""),
+    state: profile ? rowState(profile) : null,
+    revision: profile ? Number(profile.revision) : 0,
+    mailSent: false,
+  };
+
+  try {
+    await sendMembershipBill(email, {
+      tier,
+      months,
+      price: payload.price,
+      orderId: payload.orderId,
+      expiresAt: payload.expiresAt,
+    });
+    payload.mailSent = true;
+  } catch (error) {
+    console.error("会员账单邮件发送失败", error);
+    payload.msg = `${payload.msg}；但账单邮件发送失败，请联系站长补发`;
+  }
+  return respond(req, payload);
+}
+
+// ===================== PVP 联机月度额度 =====================
+const PVP_QUOTA_LIMIT_SECONDS = 250;
+const PVP_QUOTA_STALE_MS = 90 * 1000;
+const PVP_HEARTBEAT_MAX_DELTA_SECONDS = 30;
+
+type PvpLimitInfo = {
+  limitSeconds: number;
+  baseSeconds: number;
+  membershipTier: MembershipTier | null;
+  membershipBonusSeconds: number;
+};
+
+async function pvpLimitForEmail(
+  db: ReturnType<typeof createClient>,
+  email: string,
+): Promise<PvpLimitInfo> {
+  let tier: MembershipTier | null = null;
+  try {
+    const row = await loadMembershipRow(db, email);
+    const expiresAt = row?.expires_at ? new Date(String(row.expires_at)).getTime() : 0;
+    const candidate = membershipTier(row?.tier);
+    if (candidate && expiresAt > Date.now()) tier = candidate;
+  } catch (error) {
+    // 会员表还没执行迁移或 service_role 缺少 GRANT 时，
+    // 联机额度仍然按基础 250 秒正常工作，不能因为会员加成读取失败阻断整局联机。
+    if (isMembershipPermissionError(error)) {
+      console.warn("会员表权限未授予，PVP 额度暂按基础值计算", error);
+    } else if (!(error instanceof Error && error.message === "MEMBERSHIP_SETUP_REQUIRED")) {
+      throw error;
+    }
+  }
+  const bonus = tier ? MEMBERSHIP_PVP_BONUS[tier] : 0;
+  return {
+    limitSeconds: PVP_QUOTA_LIMIT_SECONDS + bonus,
+    baseSeconds: PVP_QUOTA_LIMIT_SECONDS,
+    membershipTier: tier,
+    membershipBonusSeconds: bonus,
+  };
+}
+
+function pvpMonthKey(): string {
+  // 统一按北京时间计算自然月，避免月初在 UTC 服务器上晚 8 小时重置。
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 7);
+}
+
+function pvpNumber(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.floor(number) : 0;
+}
+
+function pvpRemaining(used: number, limit: number): number {
+  return Math.max(0, limit - used);
+}
+
+function pvpActiveElapsedSeconds(row: Record<string, unknown>, cap = PVP_HEARTBEAT_MAX_DELTA_SECONDS): number {
+  const base = row.last_heartbeat_at || row.active_started_at;
+  if (!base) return 0;
+  const elapsed = Math.floor((Date.now() - new Date(String(base)).getTime()) / 1000);
+  return Math.max(0, Math.min(Number.isFinite(elapsed) ? elapsed : 0, cap));
+}
+
+function pvpPayload(
+  row: Record<string, unknown> | null,
+  limitInfo: PvpLimitInfo,
+  live = false,
+) {
+  const usedBase = pvpNumber(row?.used_seconds);
+  const active = Boolean(row?.active_session);
+  const used = usedBase + (active && live ? pvpActiveElapsedSeconds(row) : 0);
+  return {
+    ok: true,
+    month: row ? String(row.month_key) : pvpMonthKey(),
+    limitSeconds: limitInfo.limitSeconds,
+    baseLimitSeconds: limitInfo.baseSeconds,
+    membershipTier: limitInfo.membershipTier || "",
+    membershipBonusSeconds: limitInfo.membershipBonusSeconds,
+    usedSeconds: used,
+    remainingSeconds: pvpRemaining(used, limitInfo.limitSeconds),
+    active,
+    sessionId: active ? String(row.active_session) : "",
+  };
+}
+
+function pvpSetupRequired(req: Request): Response {
+  return respond(req, {
+    ok: false,
+    code: "SETUP_REQUIRED",
+    msg: "联机额度表尚未初始化，请先在 Supabase SQL Editor 执行 20261219_pvp_quota.sql。",
+  });
+}
+
+async function loadPvpQuotaRow(db: ReturnType<typeof createClient>, email: string, month: string) {
+  const { data, error } = await db.from("catball_pvp_quota")
+    .select("email,month_key,used_seconds,active_session,active_started_at,last_heartbeat_at")
+    .eq("email", email).eq("month_key", month).maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") throw new Error("PVP_QUOTA_SETUP_REQUIRED");
+    throw error;
+  }
+  return data as Record<string, unknown> | null;
+}
+
+async function settlePvpQuotaSession(
+  db: ReturnType<typeof createClient>,
+  email: string,
+  month: string,
+  row: Record<string, unknown>,
+  cap = PVP_HEARTBEAT_MAX_DELTA_SECONDS,
+) {
+  const delta = pvpActiveElapsedSeconds(row, cap);
+  const used = pvpNumber(row.used_seconds) + delta;
+  const { error } = await db.from("catball_pvp_quota").update({
+    used_seconds: used,
+    active_session: null,
+    active_started_at: null,
+    last_heartbeat_at: null,
+    updated_at: new Date().toISOString(),
+  }).eq("email", email).eq("month_key", month).eq("active_session", String(row.active_session));
+  if (error) throw error;
+  return used;
+}
+
+async function handlePvpQuotaStatus(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  limitInfo: PvpLimitInfo,
+) {
+  const month = pvpMonthKey();
+  let row = await loadPvpQuotaRow(db, email, month);
+  if (!row) return respond(req, pvpPayload(null, limitInfo));
+  if (row.active_session && row.last_heartbeat_at) {
+    const age = Date.now() - new Date(String(row.last_heartbeat_at)).getTime();
+    if (age > PVP_QUOTA_STALE_MS) {
+      const used = await settlePvpQuotaSession(db, email, month, row);
+      row = { ...row, used_seconds: used, active_session: null, active_started_at: null, last_heartbeat_at: null };
+    }
+  }
+  return respond(req, pvpPayload(row, limitInfo, Boolean(row.active_session)));
+}
+
+async function handlePvpQuotaStart(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  limitInfo: PvpLimitInfo,
+) {
+  const month = pvpMonthKey();
+  let row = await loadPvpQuotaRow(db, email, month);
+  if (row?.active_session) {
+    const age = row.last_heartbeat_at
+      ? Date.now() - new Date(String(row.last_heartbeat_at)).getTime()
+      : Number.MAX_SAFE_INTEGER;
+    if (age <= PVP_QUOTA_STALE_MS) {
+      return respond(req, {
+        ...pvpPayload(row, limitInfo),
+        ok: false,
+        code: "SESSION_ACTIVE",
+        msg: "该账号已经有一局联机正在进行，不能重复开始。",
+      });
+    }
+    const used = await settlePvpQuotaSession(db, email, month, row);
+    row = { ...row, used_seconds: used, active_session: null, active_started_at: null, last_heartbeat_at: null };
+  }
+  const used = pvpNumber(row?.used_seconds);
+  if (used >= limitInfo.limitSeconds) {
+    return respond(req, {
+      ok: false,
+      code: "QUOTA_EXHAUSTED",
+      msg: "本月联机额度已用完，下个月 1 日恢复。",
+      month,
+      limitSeconds: limitInfo.limitSeconds,
+      baseLimitSeconds: limitInfo.baseSeconds,
+      membershipTier: limitInfo.membershipTier || "",
+      membershipBonusSeconds: limitInfo.membershipBonusSeconds,
+      usedSeconds: used,
+      remainingSeconds: 0,
+    });
+  }
+  const sessionId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const { error } = await db.from("catball_pvp_quota").upsert({
+    email,
+    month_key: month,
+    used_seconds: used,
+    active_session: sessionId,
+    active_started_at: now,
+    last_heartbeat_at: now,
+    updated_at: now,
+  }, { onConflict: "email,month_key" });
+  if (error) throw error;
+  return respond(req, {
+    ok: true,
+    month,
+    limitSeconds: limitInfo.limitSeconds,
+    baseLimitSeconds: limitInfo.baseSeconds,
+    membershipTier: limitInfo.membershipTier || "",
+    membershipBonusSeconds: limitInfo.membershipBonusSeconds,
+    usedSeconds: used,
+    remainingSeconds: pvpRemaining(used, limitInfo.limitSeconds),
+    active: true,
+    sessionId,
+  });
+}
+
+async function handlePvpQuotaHeartbeat(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  body: Record<string, unknown>,
+  limitInfo: PvpLimitInfo,
+) {
+  const month = pvpMonthKey();
+  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+  const row = await loadPvpQuotaRow(db, email, month);
+  if (!row || !sessionId || row.active_session !== sessionId) {
+    return respond(req, { ok: false, code: "NO_ACTIVE", msg: "联机会话已结束或不存在。" });
+  }
+  const delta = pvpActiveElapsedSeconds(row);
+  const used = pvpNumber(row.used_seconds) + delta;
+  const now = new Date().toISOString();
+  const { error } = await db.from("catball_pvp_quota").update({
+    used_seconds: used,
+    last_heartbeat_at: now,
+    updated_at: now,
+  }).eq("email", email).eq("month_key", month).eq("active_session", sessionId);
+  if (error) throw error;
+  return respond(req, {
+    ok: true,
+    month,
+    limitSeconds: limitInfo.limitSeconds,
+    baseLimitSeconds: limitInfo.baseSeconds,
+    membershipTier: limitInfo.membershipTier || "",
+    membershipBonusSeconds: limitInfo.membershipBonusSeconds,
+    usedSeconds: used,
+    remainingSeconds: pvpRemaining(used, limitInfo.limitSeconds),
+    active: true,
+    sessionId,
+  });
+}
+
+async function handlePvpQuotaEnd(
+  req: Request,
+  db: ReturnType<typeof createClient>,
+  email: string,
+  body: Record<string, unknown>,
+  limitInfo: PvpLimitInfo,
+) {
+  const month = pvpMonthKey();
+  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+  const row = await loadPvpQuotaRow(db, email, month);
+  if (!row || !sessionId || row.active_session !== sessionId) {
+    return respond(req, { ...pvpPayload(row, limitInfo, false), ok: true, msg: "会话已结束。" });
+  }
+  const used = await settlePvpQuotaSession(db, email, month, row);
+  return respond(req, {
+    ok: true,
+    month,
+    limitSeconds: limitInfo.limitSeconds,
+    baseLimitSeconds: limitInfo.baseSeconds,
+    membershipTier: limitInfo.membershipTier || "",
+    membershipBonusSeconds: limitInfo.membershipBonusSeconds,
+    usedSeconds: used,
+    remainingSeconds: pvpRemaining(used, limitInfo.limitSeconds),
+    active: false,
+    sessionId: "",
+  });
+}
+
 export default {
   fetch: async (req: Request) => {
     if (req.method === "OPTIONS") {
@@ -1404,7 +2040,16 @@ export default {
 
       if (type === "send") {
         const email = normalizeEmail(body.email);
-        if (!validEmail(email)) return respond(req, { ok: false, msg: "邮箱格式不正确" });
+        if (!validEmail(email)) {
+          if (email === SHARED_USERNAME.toLowerCase()) {
+            return respond(req, { ok: false, msg: "共用账户请使用密码登录，不需要验证码" });
+          }
+          return respond(req, { ok: false, msg: "邮箱格式不正确" });
+        }
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (isSharedEmail(email, sharedSetting)) {
+          return respond(req, { ok: false, msg: "共用账户请使用密码登录，不需要验证码" });
+        }
         const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
         console.log(`[send] email=${email}`);
         const { error } = await db.from("verify_code").upsert(
@@ -1419,6 +2064,9 @@ export default {
         const email = normalizeEmail(body.email);
         const code = typeof body.code === "string" ? body.code.trim() : "";
         if (!validEmail(email) || !/^\d{6}$/.test(code)) {
+          if (email === SHARED_USERNAME.toLowerCase()) {
+            return respond(req, { ok: false, msg: "共用账户请使用密码登录，不需要验证码" });
+          }
           return respond(req, { ok: false, msg: "邮箱或验证码格式不正确" });
         }
         console.log(`[verify] email=${email}`);
@@ -1440,6 +2088,10 @@ export default {
       if (type === "register") {
         const email = normalizeEmail(body.email);
         const password = typeof body.password === "string" ? body.password : "";
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (isSharedEmail(email, sharedSetting) || email === sharedSetting.username.toLowerCase()) {
+          return respond(req, { ok: false, msg: "共用账户的密码由站长统一维护，不能自行修改" }, 403);
+        }
         if (!validEmail(email)) return respond(req, { ok: false, msg: "邮箱格式不正确" });
         if (!validPassword(password)) return respond(req, { ok: false, msg: "密码长度6~72位" });
         const hash = await bcrypt.hash(password, 10);
@@ -1451,21 +2103,43 @@ export default {
         return respond(req, { ok: true, msg: "注册成功，可以登录啦" });
       }
       if (type === "login-password") {
-        const email = normalizeEmail(body.email);
         const password = typeof body.password === "string" ? body.password : "";
+        const sharedSetting = await getSharedAccountSetting(db);
+        const email = resolveSharedLoginId(body.email, sharedSetting);
+        const isShared = isSharedEmail(email, sharedSetting);
+        if (isShared && !sharedSetting.enabled) {
+          return respond(req, {
+            ok: false,
+            code: "SHARED_DISABLED",
+            msg: "共用账户已被站长关闭，请联系站长重新开启",
+          }, 403);
+        }
         if (!validEmail(email)) return respond(req, { ok: false, msg: "邮箱格式不正确" });
         const { data, error } = await db.from("user_passwords").select("password_hash").eq("email", email).maybeSingle();
         if (error) throw error;
-        if (!data) return respond(req, { ok: false, msg: "该邮箱尚未注册" });
+        if (!data) return respond(req, { ok: false, msg: isShared ? "共用账户尚未初始化，请联系站长执行最新数据库迁移" : "该邮箱尚未注册" });
         const ok = await bcrypt.compare(password, data.password_hash);
         if (!ok) return respond(req, { ok: false, msg: "密码错误" });
         const banned = await getBanRecord(db, email);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
         const insider = await getInsiderFlag(db, email);
-        return respond(req, { ok: true, msg: "登录成功", token: await signToken(email), email, insider });
+        return respond(req, {
+          ok: true,
+          msg: "登录成功",
+          token: await signToken(email),
+          email,
+          displayEmail: isShared ? sharedSetting.username : email,
+          username: isShared ? sharedSetting.username : "",
+          shared: isShared,
+          insider,
+        });
       }
       if (type === "send-reset-code") {
         const email = normalizeEmail(body.email);
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (isSharedEmail(email, sharedSetting) || email === sharedSetting.username.toLowerCase()) {
+          return respond(req, { ok: false, msg: "共用账户的密码由站长统一维护，不能重置" }, 403);
+        }
         if (!validEmail(email)) return respond(req, { ok: false, msg: "邮箱格式不正确" });
         const banned = await getBanRecord(db, email);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
@@ -1484,6 +2158,10 @@ export default {
         const email = normalizeEmail(body.email);
         const code = typeof body.code === "string" ? body.code.trim() : "";
         const newPw = typeof body.newPassword === "string" ? body.newPassword : "";
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (isSharedEmail(email, sharedSetting) || email === sharedSetting.username.toLowerCase()) {
+          return respond(req, { ok: false, msg: "共用账户的密码由站长统一维护，不能重置" }, 403);
+        }
         if (!validEmail(email) || !/^\d{6}$/.test(code)) return respond(req, { ok: false, msg: "邮箱或验证码格式错误" });
         if (!validPassword(newPw)) return respond(req, { ok: false, msg: "新密码长度6~72位" });
         const banned = await getBanRecord(db, email);
@@ -1616,9 +2294,48 @@ export default {
         return await handleTransferHistory(req, email);
       }
       if (type === "create-code") {
+        let operator: string;
+        try {
+          operator = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "生成礼品码需要站长登录");
+        }
+        if (!adminEmails().includes(operator)) {
+          return respond(req, { ok: false, code: "FORBIDDEN", msg: "只有站长账户可以生成礼品码" }, 403);
+        }
         const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+        const giftTier = membershipTier(body.membershipTier);
+        const legacyMonths = membershipMonths(body.membershipMonths);
+        const giftDays = membershipDays(body.membershipDays)
+          ?? (legacyMonths ? legacyMonths * 30 : null);
         const points = Number(body.points);
-        if (!/^[A-Z0-9_-]{4,64}$/.test(code) || !Number.isSafeInteger(points) || points < 15 || points > 40) {
+        if (!/^[A-Z0-9_-]{4,64}$/.test(code)) {
+          return respond(req, { ok: false, msg: "礼品码格式无效" });
+        }
+        if (giftTier) {
+          if (!giftDays) return respond(req, { ok: false, msg: "会员礼品卡天数必须是 1~730 天" });
+          const { error } = await db.from("gift_codes").insert({
+            code,
+            points: 1,
+            membership_tier: giftTier,
+            membership_days: giftDays,
+            membership_months: null,
+            max_uses: 1,
+            require_login: true,
+          });
+          if (error) {
+            if (error.code === "23505") return respond(req, { ok: false, msg: "礼品码重复，请重新生成" });
+            throw error;
+          }
+          return respond(req, {
+            ok: true,
+            msg: "会员礼品码已生成",
+            code,
+            membershipTier: giftTier,
+            membershipDays: giftDays,
+          });
+        }
+        if (!Number.isSafeInteger(points) || points < 15 || points > 40) {
           return respond(req, { ok: false, msg: "礼品码或积分档位无效" });
         }
         const { error } = await db.from("gift_codes").insert({ code, points });
@@ -1628,16 +2345,64 @@ export default {
         }
         return respond(req, { ok: true, msg: "礼品码已生成", code, points });
       }
+      if (type === "shared-gift-claim") {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "请先登录共用账户");
+        }
+        return await handleSharedGiftClaim(req, db, email, body);
+      }
       if (type === "check-token") {
         try {
           const email = await authenticate(body.token);
+          const sharedSetting = await getSharedAccountSetting(db);
+          const isShared = isSharedEmail(email, sharedSetting);
           const insider = await getInsiderFlag(db, email);
-          return respond(req, { ok: true, msg: "身份有效", email, insider });
+          return respond(req, {
+            ok: true,
+            msg: "身份有效",
+            email,
+            displayEmail: isShared ? sharedSetting.username : email,
+            username: isShared ? sharedSetting.username : "",
+            shared: isShared,
+            insider,
+          });
         } catch (error) {
           return authFailure(req, error, "登录已过期，请重新登录");
         }
       }
-      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-economy-action", "preview-lottery-state", "preview-lottery-buy", "preview-lottery-settle"].includes(String(type))) {
+      if (["membership-status", "membership-trial", "membership-purchase"].includes(String(type))) {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "登录后才能使用猫球会员");
+        }
+        if (type === "membership-status") return await handleMembershipStatus(req, db, email);
+        if (type === "membership-trial") return await handleMembershipTrial(req, db, email);
+        return await handleMembershipPurchase(req, db, email, body);
+      }
+      if (["pvp-quota-status", "pvp-quota-start", "pvp-quota-heartbeat", "pvp-quota-end"].includes(String(type))) {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "登录已过期，请重新登录后再使用联机额度");
+        }
+        try {
+          const limitInfo = await pvpLimitForEmail(db, email);
+          if (type === "pvp-quota-status") return await handlePvpQuotaStatus(req, db, email, limitInfo);
+          if (type === "pvp-quota-start") return await handlePvpQuotaStart(req, db, email, limitInfo);
+          if (type === "pvp-quota-heartbeat") return await handlePvpQuotaHeartbeat(req, db, email, body, limitInfo);
+          return await handlePvpQuotaEnd(req, db, email, body, limitInfo);
+        } catch (error) {
+          if (error instanceof Error && error.message === "PVP_QUOTA_SETUP_REQUIRED") return pvpSetupRequired(req);
+          throw error;
+        }
+      }
+      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-lottery-state", "preview-lottery-buy"].includes(String(type))) {
         let email: string;
         try {
           email = await authenticate(body.token);
@@ -1656,11 +2421,9 @@ export default {
         }
         if (type === "sync") return await handleSync(req, email, body);
         if (type === "preview-load") return await handlePreviewLoad(req, email);
-        if (type === "preview-sync") return await handlePreviewSync(req, email);
-        if (type === "preview-economy-action") return await handlePreviewEconomyAction(req, email, body);
+        if (type === "preview-sync") return await handlePreviewSync(req, email, body);
         if (type === "preview-lottery-state") return await handlePreviewLotteryState(req, email);
         if (type === "preview-lottery-buy") return await handlePreviewLotteryBuy(req, email, body);
-        if (type === "preview-lottery-settle") return await handlePreviewLotterySettle(req, email, body);
         if (type === "redeem") return await handleRedeem(req, email, body);
         return respond(req, { ok: true, msg: "已退出登录（令牌到期后自动失效）", email });
       }
@@ -1674,7 +2437,12 @@ export default {
           msg: "邮箱发信服务暂时不可用，请稍后再试；已注册用户也可以直接用密码登录",
         }, 502);
       }
-      return respond(req, { ok: false, msg: error instanceof Error ? error.message : "服务器暂时不可用" }, 500);
+      return respond(req, {
+        ok: false,
+        msg: error instanceof Error
+          ? error.message
+          : ((error as { message?: string } | null)?.message || "服务器暂时不可用"),
+      }, 500);
     }
   }
 }
