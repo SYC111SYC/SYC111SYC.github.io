@@ -193,6 +193,81 @@
     .card{padding:10px}
     .move-log{max-height:160px}
   }
+
+  /* 模式切换 */
+  .mode-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+  .mode-switch{display:inline-flex;padding:2px;border:1px solid var(--line-strong);border-radius:8px;background:#f7f8f9}
+  .mode-btn{
+    position:relative;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);
+    padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+  }
+  .mode-btn:hover{color:var(--text)}
+  .mode-btn.active{background:#fff;border-color:#8fb0ff;color:#3f5783;box-shadow:0 1px 2px rgba(20,30,46,.04)}
+  .new-badge{
+    display:inline-block;margin-left:4px;padding:1px 4px;border-radius:3px;background:#eef3ff;
+    color:#6f8fd6;font-size:8px;line-height:11px;font-weight:800;vertical-align:1px;
+  }
+  .mode-note{font-size:10px;color:var(--muted);white-space:nowrap}
+
+  /* 猫球棋子 */
+  .vp{position:relative;display:block;overflow:visible;isolation:isolate;line-height:0}
+  .vp-disc{
+    position:absolute;inset:6%;border-radius:50%;z-index:0;
+    border:2px solid #a47f54;background:#fff8e8;
+  }
+  .vp.black .vp-disc{border-color:#d5b77a;background:#302d29}
+  .vp-img{
+    position:absolute;left:50%;top:50%;width:70%;height:68%;transform:translate(-50%,-50%);
+    object-fit:contain;z-index:1;
+  }
+  .vp.black .vp-img{filter:invert(1) brightness(1.7)}
+  .vp-tag{
+    position:absolute;right:-1%;bottom:-2%;z-index:4;min-width:12px;height:12px;padding:0 2px;
+    border:1px solid #fff;border-radius:7px;background:#6f8fd6;color:#fff;
+    font-size:8px;line-height:12px;font-weight:800;text-align:center;white-space:nowrap;font-family:system-ui,sans-serif;
+  }
+  .vp.black .vp-tag{background:#d9b46a;border-color:#302d29;color:#302d29}
+  .vp.elite .vp-disc{border-color:#c79227;box-shadow:inset 0 0 0 3px #f2d680}
+  .vp.damaged .vp-disc{border-color:#c65b74;box-shadow:inset 0 0 0 2px rgba(198,91,116,.45)}
+  .vp.damaged .vp-tag{background:#c65b74;color:#fff;border-color:#fff}
+  .vp-acc{position:absolute;z-index:3;display:block;pointer-events:none}
+  .vp-acc svg{display:block;width:100%;height:100%}
+  .vp-crown{left:50%;top:-4%;width:40%;height:23%;transform:translateX(-50%)}
+  .vp-kingcrown{left:50%;top:-8%;width:42%;height:27%;transform:translateX(-50%)}
+  .vp-hat{left:50%;top:-8%;width:46%;height:34%;transform:translateX(-50%);z-index:2}
+  .vp-sword{left:-1%;bottom:2%;width:29%;height:29%;transform:rotate(-12deg)}
+  .vp-charge{right:-4%;top:31%;width:28%;height:28%}
+  .vp-horse{left:2%;bottom:-1%;width:45%;height:36%;z-index:0;opacity:.9}
+  .vp-morph{
+    position:absolute;left:-2%;top:8%;z-index:4;min-width:10px;height:10px;padding:0 2px;
+    border:1px solid #fff;border-radius:5px;background:#fff;color:#4a628e;
+    font-size:7px;line-height:10px;font-weight:800;text-align:center;font-family:system-ui,sans-serif;
+  }
+  .vp.black .vp-morph{background:#f3e8d1;border-color:#302d29;color:#4a3216}
+  .vp-hit{left:auto;right:-2%;top:8%;background:#c65b74;border-color:#fff;color:#fff}
+  .vp.mini .vp-morph{display:none}
+  .vp.mini .vp-acc{display:none}
+  .vp.mini .vp-disc{border-width:1px}
+  .vp.mini .vp-tag{min-width:8px;height:8px;line-height:8px;font-size:5px;padding:0 1px;border-radius:4px}
+  .vp.mini .vp-img{width:72%;height:70%}
+  .captured .piece{width:21px;height:21px;flex:0 0 auto}
+
+  /* 猫球规则卡 */
+  .rule-list{display:grid;gap:6px;margin-top:2px}
+  .rule-row{display:grid;grid-template-columns:76px 1fr;gap:7px;align-items:start;padding:4px 0;border-bottom:1px dashed #e8ebef}
+  .rule-row:last-child{border-bottom:0}
+  .rule-row b{font-size:10px;font-weight:750;color:var(--text);line-height:1.45}
+  .rule-row span{font-size:10px;color:var(--muted);line-height:1.5}
+  .rule-foot{margin-top:7px;font-size:9px;color:var(--muted);line-height:1.5}
+
+  @media (max-width: 560px){
+    .mode-bar{margin-bottom:8px;gap:6px}
+    .mode-switch{width:100%;display:grid;grid-template-columns:1fr 1fr}
+    .mode-btn{text-align:center;padding:6px 6px;font-size:11px}
+    .mode-note{display:none}
+    .rule-row{grid-template-columns:65px 1fr;gap:5px}
+  }
+
 </style>
 </head>
 <body>
@@ -202,7 +277,7 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4h8v4h4v8H4V8h4z"/><path d="M7 20h10"/><path d="M12 8v8"/></svg>
       </span>
-      <span class="brand-copy"><small>CATBALL · CHESS</small><strong>猫球国际象棋</strong></span>
+      <span class="brand-copy"><small>CATBALL · CHESS</small><strong id="pageTitle">猫球国际象棋</strong></span>
     </a>
     <div class="top-actions">
       <span class="pill">AI 四档 · 8×8</span>
@@ -214,6 +289,14 @@
       </button>
     </div>
   </header>
+
+  <div class="mode-bar">
+    <div class="mode-switch" role="tablist" aria-label="棋局模式">
+      <button class="mode-btn active" type="button" data-mode="classic" role="tab" aria-selected="true">国际象棋</button>
+      <button class="mode-btn" type="button" data-mode="catball" role="tab" aria-selected="false">猫球象棋<span class="new-badge">NEW</span></button>
+    </div>
+    <span class="mode-note" id="modeNote">标准兵种 · 王车易位</span>
+  </div>
 
   <main class="layout">
     <section class="board-panel" aria-label="棋盘">
@@ -284,8 +367,8 @@
       </section>
 
       <section class="card">
-        <div class="card-label"><span>提示</span><span>CHESS</span></div>
-        <p class="tip"><strong>大师模式</strong>最多会思考数秒，请稍等。棋盘上的圆点是合法落点，红圈代表被将军的王。</p>
+        <div class="card-label"><span id="rulesTitle">规则提示</span><span id="rulesTag">CHESS</span></div>
+        <div class="tip" id="rulesBody"><strong>大师模式</strong>最多会思考数秒，请稍等。棋盘上的圆点是合法落点，红圈代表被将军的王。</div>
       </section>
     </aside>
   </main>
@@ -308,6 +391,28 @@
 
   const CASTLE_WK = 1, CASTLE_WQ = 2, CASTLE_BK = 4, CASTLE_BQ = 8;
   const FLAG_CAPTURE = 1, FLAG_EP = 2, FLAG_CASTLE = 4, FLAG_DOUBLE = 8, FLAG_PROMO = 16;
+  const FLAG_BUMP = 32, FLAG_KNOCKBACK = 64, FLAG_SPAWN = 128;
+  const ELITE_STATE = 32, DOG_STATE = 64, HIT_STATE = 128;
+  const CAT_VALUES = [0, 100, 180, 400, 500, 900, 0];
+  const CAT_CAPTURE_VALUES = [0, 1, 3, 4, 5, 9, 0];
+  const MORPH_TYPES = [KNIGHT, BISHOP, ROOK, QUEEN, KING];
+  const MORPH_LABELS = { [KNIGHT]: "马", [BISHOP]: "象", [ROOK]: "车", [QUEEN]: "后", [KING]: "王" };
+  const isDogPiece = p => Boolean(p && (p & DOG_STATE) && typeOf(p) === KNIGHT);
+  const isElitePiece = p => Boolean(p && (p & ELITE_STATE) && typeOf(p) === PAWN);
+  const isHitBishop = p => Boolean(p && (p & HIT_STATE) && typeOf(p) === BISHOP);
+  function catPieceValue(p) {
+    if (!p) return 0;
+    if (isDogPiece(p)) return 180;
+    if (isElitePiece(p)) return 180;
+    if (isHitBishop(p)) return 260;
+    return CAT_VALUES[typeOf(p)] || 0;
+  }
+  function catCaptureValue(p) {
+    if (!p) return 0;
+    if (isDogPiece(p)) return 2;
+    if (isElitePiece(p)) return 2;
+    return CAT_CAPTURE_VALUES[typeOf(p)] || 0;
+  }
 
   const PIECE_VALUES = [0, 100, 320, 330, 500, 900, 0];
   const PIECE_LETTERS = ["", "", "N", "B", "R", "Q", "K"];
@@ -404,7 +509,8 @@
   const other = color => color ^ 1;
 
   class Chess {
-    constructor(fen = START_FEN) {
+    constructor(fen = START_FEN, variant = "classic") {
+      this.variant = variant;
       this.board = new Uint8Array(128);
       this.kingSq = [-1, -1];
       this.turn = WHITE;
@@ -452,7 +558,7 @@
     }
 
     clone() {
-      const c = new Chess();
+      const c = new Chess(START_FEN, this.variant);
       c.board.set(this.board);
       c.kingSq = this.kingSq.slice();
       c.turn = this.turn;
@@ -461,6 +567,7 @@
       c.halfmove = this.halfmove;
       c.fullmove = this.fullmove;
       c.history = this.history.slice();
+      c.variant = this.variant;
       return c;
     }
 
@@ -824,6 +931,459 @@
   }
 
   /* =========================================================
+     猫球象棋变体：特殊兵种与反直觉规则
+     ========================================================= */
+  class CatballChess extends Chess {
+    constructor(fen = START_FEN) {
+      super(fen);
+      this.variant = "catball";
+      this.variantSeed = Math.floor(Math.random() * 0x7fffffff);
+    }
+
+    loadFen(fen = START_FEN) {
+      this.variant = "catball";
+      this.board.fill(0);
+      this.kingSq = [-1, -1];
+      this.history = [];
+      const parts = String(fen || START_FEN).trim().split(/\s+/);
+      const placement = parts[0] || "8/8/8/8/8/8/8/8";
+      const table = {
+        p: [PAWN, 0], n: [KNIGHT, 0], b: [BISHOP, 0], r: [ROOK, 0], q: [QUEEN, 0], k: [KING, 0],
+        e: [PAWN, ELITE_STATE], d: [KNIGHT, DOG_STATE], h: [BISHOP, HIT_STATE]
+      };
+      let rank = 7, file = 0;
+      for (const ch of placement) {
+        if (ch === "/") { rank--; file = 0; continue; }
+        if (ch >= "1" && ch <= "8") { file += Number(ch); continue; }
+        const color = ch === ch.toUpperCase() ? WHITE : BLACK;
+        const entry = table[ch.toLowerCase()];
+        if (!entry || rank < 0 || rank > 7 || file < 0 || file > 7) continue;
+        const [type, state] = entry;
+        const sq = rank * 16 + file;
+        this.board[sq] = pieceOf(type, color) | state;
+        if (type === KING) this.kingSq[color] = sq;
+        file++;
+      }
+      this.turn = parts[1] === "b" ? BLACK : WHITE;
+      this.castling = 0;
+      const rights = parts[2] || "";
+      if (rights.includes("K")) this.castling |= CASTLE_WK;
+      if (rights.includes("Q")) this.castling |= CASTLE_WQ;
+      if (rights.includes("k")) this.castling |= CASTLE_BK;
+      if (rights.includes("q")) this.castling |= CASTLE_BQ;
+      this.ep = -1;
+      if (parts[3] && parts[3] !== "-") {
+        const f = FILE_NAMES.indexOf(parts[3][0]);
+        const r = Number(parts[3][1]) - 1;
+        if (f >= 0 && r >= 0 && r < 8) this.ep = r * 16 + f;
+      }
+      this.halfmove = Number(parts[4]) || 0;
+      this.fullmove = Number(parts[5]) || 1;
+    }
+
+    clone() {
+      const c = new CatballChess(START_FEN);
+      c.board.set(this.board);
+      c.kingSq = this.kingSq.slice();
+      c.turn = this.turn;
+      c.castling = this.castling;
+      c.ep = this.ep;
+      c.halfmove = this.halfmove;
+      c.fullmove = this.fullmove;
+      c.history = this.history.slice();
+      c.variantSeed = this.variantSeed;
+      return c;
+    }
+
+    morphTypeAt(sq) {
+      const h = ((this.variantSeed || 1) ^ Math.imul(sq + 1, 2654435761) ^ Math.imul(this.history.length + 1, 40503)) >>> 0;
+      return MORPH_TYPES[h % MORPH_TYPES.length];
+    }
+
+    isAttacked(sq, byColor) {
+      if (sq < 0) return false;
+      const by = bitOf(byColor);
+      const pawnDir = byColor === WHITE ? -16 : 16;
+
+      for (const df of [-1, 1]) {
+        const from = sq + pawnDir + df;
+        if (this.inBoard(from) && this.board[from] === (PAWN | by)) return true;
+      }
+      const straight = sq + pawnDir;
+      if (this.inBoard(straight) && isElitePiece(this.board[straight]) && colorOf(this.board[straight]) === byColor) return true;
+      for (const df of [-2, 2]) {
+        const from = sq + pawnDir * 2 + df;
+        if (this.inBoard(from) && isElitePiece(this.board[from]) && colorOf(this.board[from]) === byColor) return true;
+      }
+
+      for (const off of KNIGHT_OFFSETS) {
+        const from = sq + off;
+        if (!this.inBoard(from)) continue;
+        const p = this.board[from];
+        if (colorOf(p) !== byColor) continue;
+        if (typeOf(p) === KNIGHT && !isDogPiece(p)) return true;
+        if (typeOf(p) === QUEEN && this.morphTypeAt(from) === KNIGHT) return true;
+      }
+      for (const off of KING_OFFSETS) {
+        const from = sq + off;
+        if (!this.inBoard(from)) continue;
+        const p = this.board[from];
+        if (colorOf(p) !== byColor) continue;
+        if (typeOf(p) === KING || isDogPiece(p)) return true;
+        if (typeOf(p) === QUEEN && this.morphTypeAt(from) === KING) return true;
+      }
+
+      const scan = (dirs, diagonal) => {
+        for (const dir of dirs) {
+          let s = sq + dir;
+          while (this.inBoard(s)) {
+            const p = this.board[s];
+            if (p) {
+              if (colorOf(p) === byColor) {
+                const type = typeOf(p);
+                if (diagonal && type === BISHOP) return true;
+                if (!diagonal && type === ROOK) return true;
+                if (type === QUEEN) {
+                  const morph = this.morphTypeAt(s);
+                  if (morph === QUEEN || (diagonal && morph === BISHOP) || (!diagonal && morph === ROOK)) return true;
+                }
+              }
+              break;
+            }
+            s += dir;
+          }
+        }
+        return false;
+      };
+      if (scan(BISHOP_DIRS, true)) return true;
+      if (scan(ROOK_DIRS, false)) return true;
+      return false;
+    }
+
+    addVariantCapture(moves, from, to, flags = 0, promo = 0) {
+      const target = this.board[to];
+      if (!target || colorOf(target) === this.turn) return;
+      if (typeOf(target) === BISHOP && !(target & HIT_STATE)) {
+        moves.push({
+          from, to, piece: this.board[from], captured: 0, bumpTarget: target,
+          targetValue: catCaptureValue(target), flags: flags | FLAG_BUMP
+        });
+      } else if (promo) {
+        this.addMove(moves, from, to, flags | FLAG_PROMO, promo);
+      } else {
+        this.addMove(moves, from, to, flags);
+      }
+    }
+
+    addPromotions(moves, from, to, flags) {
+      const target = this.board[to];
+      if (target && typeOf(target) === BISHOP && !(target & HIT_STATE)) {
+        this.addVariantCapture(moves, from, to, flags);
+        return;
+      }
+      for (const promo of [QUEEN, ROOK, BISHOP, KNIGHT]) {
+        this.addMove(moves, from, to, flags | FLAG_PROMO, promo);
+      }
+    }
+
+    generatePseudo(options = {}) {
+      const capturesOnly = Boolean(options.capturesOnly);
+      const us = this.turn;
+      const them = other(us);
+      const moves = [];
+      for (let from = 0; from < 128; from++) {
+        const p = this.board[from];
+        if (!p || colorOf(p) !== us) continue;
+        const type = typeOf(p);
+
+        if (type === PAWN) {
+          const dir = us === WHITE ? 16 : -16;
+          const startRank = us === WHITE ? 1 : 6;
+          const promoRank = us === WHITE ? 7 : 0;
+          const one = from + dir;
+          const elite = isElitePiece(p);
+          if (this.inBoard(one) && this.board[one] === 0) {
+            if (sqRank(one) === promoRank) this.addPromotions(moves, from, one, 0);
+            else if (!capturesOnly) this.addMove(moves, from, one, 0);
+            const start = sqRank(from) === startRank ? from + dir * 2 : -1;
+            if (start >= 0 && this.inBoard(start) && this.board[start] === 0 && !capturesOnly) {
+              this.addMove(moves, from, start, FLAG_DOUBLE);
+            }
+          }
+          for (const df of [-1, 1]) {
+            const to = from + dir + df;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === them) {
+              if (sqRank(to) === promoRank) this.addPromotions(moves, from, to, 0);
+              else this.addVariantCapture(moves, from, to, 0);
+            } else if (target === 0 && to === this.ep) {
+              this.addMove(moves, from, to, FLAG_EP);
+            }
+          }
+          if (elite) {
+            if (this.inBoard(one)) {
+              const target = this.board[one];
+              if (target && colorOf(target) === them) {
+                if (sqRank(one) === promoRank) this.addPromotions(moves, from, one, 0);
+                else this.addVariantCapture(moves, from, one, 0);
+              }
+            }
+            for (const df of [-2, 2]) {
+              const to = from + dir * 2 + df;
+              if (!this.inBoard(to)) continue;
+              const target = this.board[to];
+              if (!target || colorOf(target) !== them) continue;
+              if (sqRank(to) === promoRank) this.addPromotions(moves, from, to, 0);
+              else this.addVariantCapture(moves, from, to, 0);
+            }
+          }
+          continue;
+        }
+
+        if (type === KNIGHT) {
+          const offsets = isDogPiece(p) ? KING_OFFSETS : KNIGHT_OFFSETS;
+          for (const off of offsets) {
+            const to = from + off;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === us) continue;
+            if (capturesOnly && !target) continue;
+            if (target) this.addVariantCapture(moves, from, to, 0);
+            else this.addMove(moves, from, to, 0);
+          }
+          continue;
+        }
+
+        if (type === KING) {
+          for (const off of KING_OFFSETS) {
+            const to = from + off;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === us) continue;
+            if (capturesOnly && !target) continue;
+            if (target) this.addVariantCapture(moves, from, to, 0);
+            else this.addMove(moves, from, to, 0);
+          }
+          if (capturesOnly) continue;
+          const homeRank = us === WHITE ? 0 : 7;
+          const base = homeRank * 16;
+          const kingHome = base + 4;
+          if (from === kingHome && !this.isAttacked(from, them)) {
+            const rook = pieceOf(ROOK, us);
+            if ((us === WHITE ? (this.castling & CASTLE_WK) : (this.castling & CASTLE_BK)) &&
+                this.board[base + 7] === rook && this.board[base + 5] === 0 && this.board[base + 6] === 0 &&
+                !this.isAttacked(base + 5, them) && !this.isAttacked(base + 6, them)) {
+              this.addMove(moves, from, base + 6, FLAG_CASTLE);
+            }
+            if ((us === WHITE ? (this.castling & CASTLE_WQ) : (this.castling & CASTLE_BQ)) &&
+                this.board[base] === rook && this.board[base + 1] === 0 && this.board[base + 2] === 0 && this.board[base + 3] === 0 &&
+                !this.isAttacked(base + 3, them) && !this.isAttacked(base + 2, them)) {
+              this.addMove(moves, from, base + 2, FLAG_CASTLE);
+            }
+          }
+          continue;
+        }
+
+        let morph = 0;
+        if (type === QUEEN) morph = this.morphTypeAt(from);
+        if (morph === KNIGHT || morph === KING) {
+          const offsets = morph === KNIGHT ? KNIGHT_OFFSETS : KING_OFFSETS;
+          for (const off of offsets) {
+            const to = from + off;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === us) continue;
+            if (capturesOnly && !target) continue;
+            if (target) this.addVariantCapture(moves, from, to, 0);
+            else this.addMove(moves, from, to, 0);
+          }
+          continue;
+        }
+
+        let dirs;
+        if (type === BISHOP || (type === QUEEN && morph === BISHOP)) dirs = BISHOP_DIRS;
+        else if (type === ROOK || (type === QUEEN && morph === ROOK)) dirs = ROOK_DIRS;
+        else dirs = QUEEN_DIRS;
+        for (const dir of dirs) {
+          let to = from + dir;
+          while (this.inBoard(to)) {
+            const target = this.board[to];
+            if (target === 0) {
+              if (!capturesOnly) this.addMove(moves, from, to, 0);
+            } else {
+              if (colorOf(target) === them) this.addVariantCapture(moves, from, to, 0);
+              break;
+            }
+            to += dir;
+          }
+        }
+      }
+      return moves;
+    }
+
+    makeMove(m, record = false) {
+      if (m.flags & FLAG_BUMP) return this.makeBumpMove(m, record);
+      m.events = [];
+      m.pushFrom = null;
+      m.pushTo = null;
+      m.pushedPiece = 0;
+      m.spawnSq = null;
+      m.spawnPiece = 0;
+      m.eliteUpgrade = false;
+      const us = colorOf(m.piece);
+      const them = other(us);
+      super.makeMove(m, record);
+
+      if (typeOf(m.piece) === PAWN && !m.promo && m.captured && catCaptureValue(m.captured) >= 3) {
+        this.board[m.to] |= ELITE_STATE;
+        m.eliteUpgrade = true;
+        m.events.push("战士猫球吃掉强子，升级为精英猫球");
+      }
+
+      if (typeOf(m.piece) === ROOK && m.captured) {
+        const dr = Math.sign(sqRank(m.to) - sqRank(m.from));
+        const df = Math.sign(sqFile(m.to) - sqFile(m.from));
+        const dir = dr ? dr * 16 : df;
+        const pushFrom = m.to + dir;
+        const pushTo = m.to + dir * 2;
+        const pushed = this.inBoard(pushFrom) ? this.board[pushFrom] : 0;
+        if (pushed && this.inBoard(pushTo) && this.board[pushTo] === 0 && typeOf(pushed) !== KING) {
+          this.board[pushTo] = pushed;
+          this.board[pushFrom] = 0;
+          m.pushFrom = pushFrom;
+          m.pushTo = pushTo;
+          m.pushedPiece = pushed;
+          m.events.push("冲撞象球把后方棋子击退到 " + sqName(pushTo));
+        }
+      }
+
+      if (m.captured && typeOf(m.captured) === KNIGHT && !isDogPiece(m.captured)) {
+        const spawnColor = colorOf(m.captured);
+        const dog = pieceOf(KNIGHT, spawnColor) | DOG_STATE;
+        const candidates = KING_OFFSETS
+          .map(off => m.capturedSq + off)
+          .filter(s => this.inBoard(s) && this.board[s] === 0)
+          .sort((a, b) => (spawnColor === WHITE ? sqRank(a) - sqRank(b) : sqRank(b) - sqRank(a)));
+        const safe = candidates.filter(s => !this.isAttacked(s, us));
+        let chosen = -1;
+        const canPlace = s => {
+          this.board[s] = dog;
+          const checksUs = this.kingSq[us] >= 0 && this.isAttacked(this.kingSq[us], spawnColor);
+          this.board[s] = 0;
+          return !checksUs;
+        };
+        for (const pool of [safe, candidates]) {
+          for (const s of pool) {
+            if (canPlace(s)) { chosen = s; break; }
+          }
+          if (chosen >= 0) break;
+        }
+        if (chosen >= 0) {
+          this.board[chosen] = dog;
+          m.spawnSq = chosen;
+          m.spawnPiece = dog;
+          m.events.push("骑士狗球落马，狗球落在 " + sqName(chosen));
+        }
+      }
+      return m;
+    }
+
+    makeBumpMove(m, record = false) {
+      const us = this.turn;
+      const them = other(us);
+      m.prevCastling = this.castling;
+      m.prevEp = this.ep;
+      m.prevHalf = this.halfmove;
+      m.prevFull = this.fullmove;
+      m.recorded = Boolean(record);
+      m.captured = 0;
+      m.capturedSq = m.to;
+      m.prevBumpTarget = this.board[m.to];
+      m.events = ["象球主教挡下了攻击，攻击方被弹回原位"];
+      this.board[m.from] = m.piece;
+      this.board[m.to] = m.prevBumpTarget | HIT_STATE;
+      this.ep = -1;
+      this.halfmove = 0;
+      if (us === BLACK) this.fullmove++;
+      this.turn = them;
+      if (record) this.history.push(m);
+      return m;
+    }
+
+    undoMove(m) {
+      if (m.flags & FLAG_BUMP) {
+        const us = other(this.turn);
+        this.turn = us;
+        this.board[m.from] = m.piece;
+        this.board[m.to] = m.prevBumpTarget;
+        this.castling = m.prevCastling;
+        this.ep = m.prevEp;
+        this.halfmove = m.prevHalf;
+        this.fullmove = m.prevFull;
+        if (m.recorded) this.history.pop();
+        return;
+      }
+      if (m.spawnSq !== null && m.spawnSq !== undefined) this.board[m.spawnSq] = 0;
+      if (m.pushFrom !== null && m.pushFrom !== undefined) {
+        this.board[m.pushFrom] = this.board[m.pushTo];
+        this.board[m.pushTo] = 0;
+      }
+      super.undoMove(m);
+    }
+
+    insufficientMaterial() { return false; }
+
+    san(move) {
+      if (!move) return "";
+      if (move.flags & FLAG_CASTLE) {
+        const castle = sqFile(move.to) === 6 ? "O-O" : "O-O-O";
+        this.makeMove(move, false);
+        const check = this.inCheck();
+        const mate = check && this.legalMoves().length === 0;
+        this.undoMove(move);
+        return castle + (mate ? "#" : check ? "+" : "");
+      }
+      const type = typeOf(move.piece);
+      const dog = isDogPiece(move.piece);
+      const isPawn = type === PAWN;
+      const capture = Boolean(move.captured) || Boolean(move.flags & FLAG_EP) || Boolean(move.flags & FLAG_BUMP);
+      const legal = this.legalMoves();
+      let disambiguation = "";
+      if (!isPawn && !dog) {
+        const same = legal.filter(x => x !== move && x.to === move.to && typeOf(x.piece) === type && !isDogPiece(x.piece) && x.from !== move.from);
+        if (same.length) {
+          const sameFile = same.some(x => sqFile(x.from) === sqFile(move.from));
+          const sameRank = same.some(x => sqRank(x.from) === sqRank(move.from));
+          if (!sameFile) disambiguation = FILE_NAMES[sqFile(move.from)];
+          else if (!sameRank) disambiguation = String(sqRank(move.from) + 1);
+          else disambiguation = sqName(move.from);
+        }
+      }
+      let text = "";
+      if (isPawn) {
+        if (capture) text += FILE_NAMES[sqFile(move.from)];
+        if (capture) text += "x";
+        text += sqName(move.to);
+        if (move.promo) text += "=" + PIECE_LETTERS[move.promo];
+      } else {
+        const letter = dog ? "D" : PIECE_LETTERS[type];
+        text += letter + disambiguation;
+        if (capture) text += "x";
+        text += sqName(move.to);
+      }
+      if (move.flags & FLAG_BUMP) text += "*";
+      else if (move.pushFrom !== null && move.pushFrom !== undefined) text += ">";
+      this.makeMove(move, false);
+      const check = this.inCheck();
+      const mate = check && this.legalMoves().length === 0;
+      this.undoMove(move);
+      return text + (mate ? "#" : check ? "+" : "");
+    }
+  }
+
+
+  /* =========================================================
      局面评估与 AI 搜索
      ========================================================= */
   const LEVELS = {
@@ -880,7 +1440,8 @@
       const type = typeOf(p);
       const color = colorOf(p);
       const sign = color === WHITE ? 1 : -1;
-      score += sign * (PIECE_VALUES[type] + pstValue(type, color, sq, endgame));
+      const baseValue = game.variant === "catball" ? catPieceValue(p) : PIECE_VALUES[type];
+      score += sign * (baseValue + pstValue(type, color, sq, endgame));
     }
     if (bishops[WHITE] >= 2) score += 34;
     if (bishops[BLACK] >= 2) score -= 34;
@@ -942,10 +1503,13 @@
   function moveScore(game, m, ply, bestMove) {
     if (bestMove && m.from === bestMove.from && m.to === bestMove.to && m.promo === bestMove.promo) return 1e9;
     let score = 0;
-    if (m.captured) {
-      score += 100000 + PIECE_VALUES[typeOf(m.captured)] * 10 - PIECE_VALUES[typeOf(m.piece)];
+    const target = m.captured || m.bumpTarget;
+    if (target) {
+      const targetValue = game.variant === "catball" ? catPieceValue(target) : PIECE_VALUES[typeOf(target)];
+      const moverValue = game.variant === "catball" ? catPieceValue(m.piece) : PIECE_VALUES[typeOf(m.piece)];
+      score += 100000 + targetValue * 10 - moverValue;
     }
-    if (m.promo) score += 90000 + PIECE_VALUES[m.promo];
+    if (m.promo) score += 90000 + (game.variant === "catball" ? CAT_VALUES[m.promo] : PIECE_VALUES[m.promo]);
     const k = killers[ply];
     if (k && (k[0] === m.from * 128 + m.to || k[1] === m.from * 128 + m.to)) score += 80000;
     score += historyTable[m.from * 128 + m.to];
@@ -1126,7 +1690,13 @@
      界面与棋局控制
      ========================================================= */
   const LEVEL_STORAGE = "catball_chess_level_v1";
-  let game = new Chess();
+  const MODE_STORAGE = "catball_chess_mode_v1";
+  let mode = "classic";
+  try {
+    const savedMode = localStorage.getItem(MODE_STORAGE);
+    if (savedMode === "catball" || savedMode === "classic") mode = savedMode;
+  } catch { /* 忽略存储异常 */ }
+  let game = mode === "catball" ? new CatballChess() : new Chess();
   let legalMoves = game.legalMoves();
   let selected = null;
   let lastMove = null;
@@ -1167,7 +1737,53 @@
 };
 
   const PIECE_CODE = ["", "P", "N", "B", "R", "Q", "K"];
-  function pieceSvg(p, extraClass = "") {
+
+  function pieceName(p, sq = -1) {
+    if (!p) return "";
+    const type = typeOf(p);
+    if (isDogPiece(p)) return "落马狗球";
+    if (isElitePiece(p)) return "精英猫球";
+    if (isHitBishop(p)) return "象球主教（已受击）";
+    const names = { [PAWN]: "战士猫球", [KNIGHT]: "骑士狗球", [BISHOP]: "象球主教", [ROOK]: "冲撞象球", [QUEEN]: "国际象球", [KING]: "猫球王" };
+    if (type === QUEEN && sq >= 0 && game && game.variant === "catball") {
+      return names[type] + "（本回合" + MORPH_LABELS[game.morphTypeAt(sq)] + "走法）";
+    }
+    return names[type] || "棋子";
+  }
+
+  const CAT_ACC = {
+    sword: `<svg viewBox="0 0 24 24"><path d="M4 21 15 10l4-1 1-4-4 1-11 11z" fill="#eef2f7" stroke="#6b7280" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 22 1 24M13 13l2 2" stroke="#7b5a25" stroke-width="1.6"/></svg>`,
+    crown: `<svg viewBox="0 0 32 20"><path d="M3 17h26l-1-12-7 5-4-9-4 9-7-5z" fill="#d9b46a" stroke="#7b5a25" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="15" r="2.3" fill="#fff5d7" stroke="#7b5a25" stroke-width=".8"/></svg>`,
+    kingcrown: `<svg viewBox="0 0 32 24"><path d="M3 20h26l-1-12-7 5-4-9-4 9-7-5z" fill="#d9b46a" stroke="#7b5a25" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 1v6M13 4h6" stroke="#7b5a25" stroke-width="1.8"/><circle cx="16" cy="18" r="2.3" fill="#fff5d7" stroke="#7b5a25" stroke-width=".8"/></svg>`,
+    hat: `<svg viewBox="0 0 32 26"><path d="M16 2 29 24H3z" fill="#f4e6c8" stroke="#9b7a55" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 8v9" stroke="#b58b57" stroke-width="1"/><path d="M12 21h8" stroke="#b58b57" stroke-width="1.2"/></svg>`,
+    charge: `<svg viewBox="0 0 24 24"><path d="M2 8h11M2 15h8M7 4l6 5-6 5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    horse: `<svg viewBox="0 0 32 32"><path d="M4 29 6 17q1-8 10-9l-2-4 8 2q8 5 7 15l-4 10z" fill="#8b5a2b" stroke="#4e2d14" stroke-width="1.1" stroke-linejoin="round"/><circle cx="12" cy="16" r=".9" fill="#2b1b0c"/></svg>`
+  };
+
+  function catballPieceSvg(p, extraClass = "", sq = -1) {
+    const type = typeOf(p);
+    const color = colorOf(p);
+    const dog = isDogPiece(p);
+    const elite = isElitePiece(p);
+    const hit = isHitBishop(p);
+    const animal = (type === ROOK || type === BISHOP) ? "elephantball.png" : (type === KNIGHT ? "dogball.png" : "catball.png");
+    const morph = type === QUEEN && sq >= 0 && game && game.variant === "catball" ? game.morphTypeAt(sq) : null;
+    const tag = dog ? "狗" : elite ? "精" : { [PAWN]: "兵", [KNIGHT]: "马", [BISHOP]: "象", [ROOK]: "车", [QUEEN]: "后", [KING]: "王" }[type];
+    const morphBadge = type === QUEEN && morph ? `<span class="vp-morph">${MORPH_LABELS[morph]}</span>` : "";
+    const hitBadge = hit ? `<span class="vp-morph vp-hit">1</span>` : "";
+    let accessory = "";
+    if (type === PAWN) accessory = `<span class="vp-acc vp-sword">${CAT_ACC.sword}</span>`;
+    if (type === ROOK) accessory = `<span class="vp-acc vp-charge">${CAT_ACC.charge}</span>`;
+    if (type === KNIGHT) accessory = `<span class="vp-acc vp-horse">${CAT_ACC.horse}</span>`;
+    if (type === BISHOP) accessory = `<span class="vp-acc vp-hat">${CAT_ACC.hat}</span>`;
+    if (type === QUEEN) accessory = `<span class="vp-acc vp-crown">${CAT_ACC.crown}</span>`;
+    if (type === KING) accessory = `<span class="vp-acc vp-kingcrown">${CAT_ACC.kingcrown}</span>`;
+    const name = pieceName(p, sq);
+    return `<span class="piece vp ${color === WHITE ? "white" : "black"} ${elite ? "elite" : ""} ${hit ? "damaged" : ""} ${extraClass}" aria-hidden="true" title="${name}"><span class="vp-disc"></span>${accessory}<img class="vp-img" src="images/${animal}" alt=""><span class="vp-tag">${tag}</span>${morphBadge}${hitBadge}</span>`;
+  }
+
+  function pieceSvg(p, extraClass = "", sq = -1) {
+    if (mode === "catball") return catballPieceSvg(p, extraClass, sq);
     const type = typeOf(p);
     const color = colorOf(p);
     const body = PIECE_SVG[(color === WHITE ? "w" : "b") + PIECE_CODE[type]] || "";
@@ -1190,7 +1806,11 @@
     for (const m of game.history) {
       if (m.captured) captured[colorOf(m.captured)].push(m.captured);
     }
-    const sortPiece = (a, b) => PIECE_VALUES[typeOf(b)] - PIECE_VALUES[typeOf(a)];
+    const sortPiece = (a, b) => {
+      const va = mode === "catball" ? catPieceValue(a) : PIECE_VALUES[typeOf(a)];
+      const vb = mode === "catball" ? catPieceValue(b) : PIECE_VALUES[typeOf(b)];
+      return vb - va;
+    };
     captured[WHITE].sort(sortPiece);
     captured[BLACK].sort(sortPiece);
     const build = list => list.length ? list.map(p => pieceSvg(p, "mini")).join("") : `<span class="empty">暂无提子</span>`;
@@ -1207,7 +1827,7 @@
         if (m.from !== selected) continue;
         const key = m.to;
         const current = targetSet.get(key);
-        if (!current || m.captured) targetSet.set(key, m);
+        if (!current || m.captured || m.bumpTarget) targetSet.set(key, m);
       }
     }
     boardEl.innerHTML = "";
@@ -1223,16 +1843,16 @@
         btn.className = "sq " + (light ? "light" : "dark");
         btn.dataset.sq = String(sq);
         btn.setAttribute("role", "gridcell");
-        btn.setAttribute("aria-label", sqName(sq) + (p ? " " + (colorOf(p) === WHITE ? "白" : "黑") + "棋" : ""));
+        btn.setAttribute("aria-label", sqName(sq) + (p ? " " + (colorOf(p) === WHITE ? "白" : "黑") + " " + pieceName(p, sq) : ""));
         if (lastMove && (sq === lastMove.from || sq === lastMove.to)) btn.classList.add("last");
         if (selected === sq) btn.classList.add("selected");
         if (check && sq === kingSq) btn.classList.add("check");
         if (targetSet.has(sq)) {
           btn.classList.add("target");
-          if (targetSet.get(sq).captured || (targetSet.get(sq).flags & FLAG_EP)) btn.classList.add("capture-target");
+          if (targetSet.get(sq).captured || targetSet.get(sq).bumpTarget || (targetSet.get(sq).flags & FLAG_EP)) btn.classList.add("capture-target");
           btn.innerHTML = `<span class="move-dot"></span>`;
         }
-        if (p) btn.insertAdjacentHTML("beforeend", pieceSvg(p));
+        if (p) btn.insertAdjacentHTML("beforeend", pieceSvg(p, "", sq));
         if (col === 0) btn.insertAdjacentHTML("beforeend", `<span class="coord rank">${rank + 1}</span>`);
         if (row === 7) btn.insertAdjacentHTML("beforeend", `<span class="coord file">${FILE_NAMES[file]}</span>`);
         btn.addEventListener("click", () => onSquareClick(sq));
@@ -1318,12 +1938,12 @@
     el("boardHint").textContent = gameOver ? "对局结束 · 可悔棋或新开一局" : aiThinking ? "AI 思考中…" : "点击棋子，再点击圆点落子";
   }
 
-  function toast(message) {
+  function toast(message, duration = 1900) {
     const node = el("toast");
     node.textContent = message;
     node.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove("show"), 1900);
+    toastTimer = setTimeout(() => node.classList.remove("show"), duration);
   }
 
   function refreshLegal() {
@@ -1363,7 +1983,10 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "promo-btn";
-      button.innerHTML = pieceSvg(pieceOf(type, color)) + `<span>${{ [QUEEN]: "后", [ROOK]: "车", [BISHOP]: "象", [KNIGHT]: "马" }[type]}</span>`;
+      const promoName = mode === "catball"
+        ? { [QUEEN]: "国际象球", [ROOK]: "冲撞象球", [BISHOP]: "象球主教", [KNIGHT]: "骑士狗球" }[type]
+        : { [QUEEN]: "后", [ROOK]: "车", [BISHOP]: "象", [KNIGHT]: "马" }[type];
+      button.innerHTML = pieceSvg(pieceOf(type, color)) + `<span>${promoName}</span>`;
       button.addEventListener("click", () => {
         const chosen = legalMoves.find(m => pendingPromotion && m.from === pendingPromotion.from && m.to === pendingPromotion.to && m.promo === type);
         pendingPromotion = null;
@@ -1383,6 +2006,7 @@
     selected = null;
     refreshLegal();
     renderAll();
+    if (move.events && move.events.length) toast(move.events.join(" · "), 2600);
     if (gameOver) return;
     if (game.turn !== HUMAN) scheduleAI();
   }
@@ -1414,18 +2038,63 @@
     }, 55);
   }
 
-  function newGame() {
+  const RULES_HTML = {
+    classic: `<p style="margin:0"><strong>大师模式</strong>最多会思考数秒，请稍等。棋盘上的圆点是合法落点，红圈代表被将军的王。</p>`,
+    catball: `<div class="rule-list">
+      <div class="rule-row"><b>战士猫球 · 1</b><span>走法同兵。吃掉子力 ≥3 的棋子后升级为精英猫球。</span></div>
+      <div class="rule-row"><b>精英猫球</b><span>额外支持直前一格吃子，以及斜前两格跳吃。</span></div>
+      <div class="rule-row"><b>冲撞象球 · 5</b><span>直线走。吃子后若目标正后方有棋子、且再后一格为空，可把它击退一格。</span></div>
+      <div class="rule-row"><b>骑士狗球 · 3</b><span>走马步。被吃后狗球落到邻近空格，之后按王步移动和吃子。</span></div>
+      <div class="rule-row"><b>象球主教 · 4</b><span>戴尖帽，需要被吃两次才死亡。第一次攻击只会撞一下并退回原位。</span></div>
+      <div class="rule-row"><b>国际象球 · 9</b><span>每回合随机使用马、象、车、后、王其中一种走法，棋子角标显示本回合走法。</span></div>
+    </div><div class="rule-foot">猫球王仍是普通王，被将死即败；保留王车易位和兵升变。撞子记谱带 *，击退记谱带 &gt;。</div>`
+  };
+
+  function updateModeUI() {
+    const cat = mode === "catball";
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      const active = btn.dataset.mode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    el("pageTitle").textContent = cat ? "猫球象棋" : "猫球国际象棋";
+    el("modeNote").textContent = cat ? "特殊兵种 · 5 种新规则" : "标准兵种 · 王车易位";
+    el("rulesTitle").textContent = cat ? "猫球规则" : "规则提示";
+    el("rulesTag").textContent = cat ? "CATBALL" : "CHESS";
+    el("rulesBody").innerHTML = RULES_HTML[cat ? "catball" : "classic"];
+    boardEl.setAttribute("aria-label", cat ? "猫球象棋棋盘" : "国际象棋棋盘");
+    document.title = cat ? "猫球象棋 · Catball Chess" : "猫球国际象棋 · Catball Chess";
+  }
+
+  function setMode(next, announce = true) {
+    if (next !== "classic" && next !== "catball") return;
+    if (next === mode) return;
+    mode = next;
+    try { localStorage.setItem(MODE_STORAGE, mode); } catch { /* 忽略 */ }
     aiToken++;
     aiThinking = false;
     pendingPromotion = null;
     promoEl.hidden = true;
-    game = new Chess();
+    selected = null;
+    lastMove = null;
+    gameOver = false;
+    updateModeUI();
+    newGame(false);
+    toast(mode === "catball" ? "已切换：猫球象棋" : "已切换：国际象棋");
+  }
+
+  function newGame(announce = true) {
+    aiToken++;
+    aiThinking = false;
+    pendingPromotion = null;
+    promoEl.hidden = true;
+    game = mode === "catball" ? new CatballChess() : new Chess();
     selected = null;
     lastMove = null;
     gameOver = false;
     refreshLegal();
     renderAll();
-    toast("新对局开始 · 你执白先行");
+    if (announce) toast(mode === "catball" ? "猫球象棋开始 · 你执白先行" : "新对局开始 · 你执白先行");
   }
 
   function undo() {
@@ -1457,6 +2126,7 @@
   }
 
   function init() {
+    document.querySelectorAll(".mode-btn").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
     document.querySelectorAll(".level-btn").forEach(btn => btn.addEventListener("click", () => setDifficulty(btn.dataset.level)));
     el("btnNew").addEventListener("click", newGame);
     el("btnNewTop").addEventListener("click", newGame);
@@ -1468,6 +2138,7 @@
     });
     setDifficulty(difficulty, true);
     updateDifficultyButtons();
+    updateModeUI();
     renderAll();
   }
 
@@ -1479,13 +2150,16 @@
     get game() { return game; },
     get legalMoves() { return legalMoves; },
     get lastSearch() { return lastSearch; },
+    CatballChess,
     chooseMove,
     newGame,
     setDifficulty,
+    setMode,
+    get mode() { return mode; },
     loadPosition(fen) {
       aiToken++;
       aiThinking = false;
-      game = new Chess(fen);
+      game = mode === "catball" ? new CatballChess(fen) : new Chess(fen);
       selected = null;
       lastMove = null;
       gameOver = false;
