@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1715'/%3E%3Cpath d='M20 46h24M24 38h16l-2-14h-12zM27 24h10M32 10v10' fill='none' stroke='%23e8c777' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>猫球国际象棋 · Catball Chess</title>
+<style>
+  :root{
+    --bg:#0c1715;
+    --bg-2:#12211e;
+    --panel:#162a25;
+    --panel-2:#1b332c;
+    --line:rgba(232,218,183,.14);
+    --cream:#f4ead2;
+    --muted:#a9b6aa;
+    --gold:#e8c777;
+    --mint:#83d7b9;
+    --danger:#e77777;
+    --light:#ecd8b5;
+    --dark:#a77a55;
+    --shadow:0 24px 70px rgba(0,0,0,.34);
+    --radius:20px;
+    --piece-white:#fbf3df;
+    --piece-black:#20242a;
+    --piece-white-stroke:#423326;
+    --piece-black-stroke:#d8c59d;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    color:var(--cream);
+    background:
+      radial-gradient(circle at 12% 0%, rgba(86,153,125,.18), transparent 34rem),
+      radial-gradient(circle at 92% 92%, rgba(205,162,83,.12), transparent 30rem),
+      linear-gradient(145deg,var(--bg),var(--bg-2));
+    font-family:ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .app{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:20px 0 42px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand-mark{
+    width:48px;height:48px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--line);
+    border-radius:14px;background:linear-gradient(145deg,#203b33,#152a24);box-shadow:0 10px 24px rgba(0,0,0,.22);
+  }
+  .brand-mark svg{width:30px;height:30px;color:var(--gold)}
+  .brand-copy{min-width:0}
+  .brand-copy small{display:block;letter-spacing:.18em;color:var(--mint);font-size:10px;font-weight:800;margin-bottom:2px}
+  .brand-copy strong{display:block;font-size:22px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
+  .top-actions{display:flex;align-items:center;gap:9px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+  .icon-btn{
+    width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;
+    color:var(--cream);background:rgba(255,255,255,.035);cursor:pointer;transition:.18s ease;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.08);border-color:rgba(232,199,119,.35)}
+  .icon-btn svg{width:18px;height:18px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:24px;align-items:start}
+  .board-panel{min-width:0}
+  .player-strip{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:0 auto 10px;width:min(100%,680px);padding:10px 12px;border:1px solid var(--line);
+    border-radius:14px;background:linear-gradient(150deg,rgba(31,58,50,.92),rgba(20,40,35,.9));
+  }
+  .player-strip.bottom{margin:10px auto 0}
+  .player-id{display:flex;align-items:center;gap:10px;min-width:0}
+  .avatar{
+    width:36px;height:36px;flex:0 0 auto;border-radius:11px;display:grid;place-items:center;
+    border:1px solid rgba(232,218,183,.2);background:#f3e8d1;overflow:hidden;padding:1px;
+  }
+  .avatar svg{width:100%;height:100%;display:block}
+  .avatar.ai{background:linear-gradient(145deg,#c8d7cb,#8cae9e)}
+  .player-id strong{display:block;font-size:13px;line-height:1.2}
+  .player-id small{display:block;color:var(--muted);font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-meta{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+  .captured{display:flex;align-items:center;gap:2px;min-height:24px;max-width:220px;overflow:hidden}
+  .captured svg{width:22px;height:22px;flex:0 0 auto;opacity:.88}
+  .captured .empty{font-size:10px;color:var(--muted);opacity:.65}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(131,215,185,.12)}
+  .status-dot.thinking{background:var(--gold);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+  .board-wrap{position:relative;width:min(100%,680px);margin:0 auto}
+  .board{
+    display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1/1;
+    overflow:hidden;border:1px solid rgba(244,234,210,.28);border-radius:var(--radius);
+    box-shadow:var(--shadow);isolation:isolate;touch-action:manipulation;
+  }
+  .sq{
+    position:relative;appearance:none;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;
+    display:grid;place-items:center;outline:0;transition:filter .12s ease;
+  }
+  .sq.dark{background:var(--dark)}
+  .sq.light{background:var(--light)}
+  .sq:hover{filter:brightness(1.035)}
+  .sq.last::before{content:"";position:absolute;inset:0;background:rgba(246,191,72,.42);pointer-events:none}
+  .sq.selected::after{content:"";position:absolute;inset:5px;border:3px solid rgba(255,232,158,.9);border-radius:8px;box-shadow:0 0 0 2px rgba(76,44,14,.18) inset;pointer-events:none}
+  .sq.check::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(234,72,72,.78),rgba(234,72,72,.08) 58%,transparent 72%);pointer-events:none}
+  .sq.target .move-dot{width:22%;height:22%;border-radius:50%;background:rgba(31,55,44,.46);box-shadow:0 0 0 4px rgba(255,247,222,.08)}
+  .sq.target.capture-target .move-dot{width:72%;height:72%;border-radius:50%;background:transparent;border:3px solid rgba(255,243,210,.52);box-shadow:none}
+  .move-dot{position:absolute;pointer-events:none;z-index:1}
+  .piece{width:82%;height:82%;display:block;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.22))}
+  .piece.white{--pc-fill:var(--piece-white);--pc-stroke:var(--piece-white-stroke)}
+  .piece.black{--pc-fill:var(--piece-black);--pc-stroke:var(--piece-black-stroke)}
+  .piece .body{fill:var(--pc-fill);stroke:var(--pc-stroke);stroke-width:2.4;stroke-linejoin:round}
+  .piece .detail{fill:var(--pc-stroke);opacity:.55}
+  .coord{position:absolute;font-size:9px;line-height:1;font-weight:800;opacity:.58;z-index:2;pointer-events:none;color:#2b1d12}
+  .sq.dark .coord{color:#f3e6cf}
+  .coord.file{right:4px;bottom:3px}
+  .coord.rank{left:4px;top:3px}
+  .board-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:10px}
+  .board-footer span{display:inline-flex;align-items:center;gap:6px}
+  .board-footer svg{width:13px;height:13px;color:var(--mint)}
+  .promotion{
+    position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:20px;
+    background:rgba(8,18,15,.62);backdrop-filter:blur(4px);border-radius:var(--radius);
+  }
+  .promotion[hidden]{display:none}
+  .promotion-card{
+    width:min(100%,330px);padding:18px;border:1px solid rgba(232,199,119,.35);border-radius:16px;
+    background:linear-gradient(150deg,#1d3730,#142720);box-shadow:0 22px 50px rgba(0,0,0,.45);text-align:center;
+  }
+  .promotion-card h3{margin:0 0 4px;font-size:16px}
+  .promotion-card p{margin:0 0 13px;color:var(--muted);font-size:11px}
+  .promo-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .promo-btn{display:grid;place-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);cursor:pointer;color:var(--cream)}
+  .promo-btn:hover{border-color:var(--gold);background:rgba(232,199,119,.1)}
+  .promo-btn .piece{width:42px;height:42px}
+  .promo-btn span{font-size:10px;color:var(--muted)}
+  .side-panel{display:grid;gap:12px;position:sticky;top:16px}
+  .card{
+    border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(155deg,rgba(28,53,45,.94),rgba(16,32,28,.95));
+    box-shadow:0 14px 36px rgba(0,0,0,.18);padding:16px
+  }
+  .card-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  .status-title{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .status-title .dot{width:10px;height:10px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(131,215,185,.12);flex:0 0 auto}
+  .status-title .dot.warn{background:var(--danger);box-shadow:0 0 0 4px rgba(231,119,119,.13)}
+  .status-title .dot.think{background:var(--gold);box-shadow:0 0 0 4px rgba(232,199,119,.13);animation:pulse 1s infinite}
+  .status-copy{min-height:33px;margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+  .level-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .level-btn{
+    text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--cream);
+    background:rgba(255,255,255,.025);cursor:pointer;transition:.16s ease;position:relative;overflow:hidden
+  }
+  .level-btn:hover{border-color:rgba(232,199,119,.42);background:rgba(232,199,119,.06)}
+  .level-btn.active{border-color:rgba(232,199,119,.65);background:linear-gradient(140deg,rgba(232,199,119,.16),rgba(131,215,185,.06));box-shadow:0 0 0 1px rgba(232,199,119,.12) inset}
+  .level-btn strong{display:block;font-size:13px;margin-bottom:2px}
+  .level-btn small{display:block;color:var(--muted);font-size:9px;line-height:1.35}
+  .bars{display:flex;gap:3px;margin-top:7px}
+  .bars i{display:block;height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,.09)}
+  .level-btn.active .bars i{background:linear-gradient(90deg,var(--gold),var(--mint))}
+  .level-btn[data-level="easy"] .bars i:nth-child(n+2){opacity:.18}
+  .level-btn[data-level="medium"] .bars i:nth-child(n+3){opacity:.18}
+  .level-btn[data-level="hard"] .bars i:nth-child(n+4){opacity:.18}
+  .action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .action-btn{
+    border:1px solid var(--line);border-radius:11px;min-height:38px;padding:8px;color:var(--cream);
+    background:rgba(255,255,255,.03);cursor:pointer;font-size:12px;font-weight:700;transition:.16s ease
+  }
+  .action-btn:hover:not(:disabled){border-color:rgba(232,199,119,.4);background:rgba(255,255,255,.06)}
+  .action-btn.primary{background:linear-gradient(135deg,#e3bf6e,#f0d89a);border-color:transparent;color:#2b2111}
+  .action-btn:disabled{opacity:.42;cursor:not-allowed}
+  .move-card{padding-bottom:8px}
+  .move-log{max-height:220px;overflow:auto;padding-right:3px;scrollbar-width:thin;scrollbar-color:rgba(232,216,181,.2) transparent}
+  .move-row{display:grid;grid-template-columns:30px 1fr 1fr;gap:5px;align-items:center;padding:5px 4px;border-radius:6px;font-size:11px}
+  .move-row:nth-child(odd){background:rgba(255,255,255,.028)}
+  .move-row .no{color:var(--muted);font-size:9px;text-align:right}
+  .move-row b{font-weight:650}
+  .move-row .empty{color:var(--muted);opacity:.4}
+  .tip{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+  .tip strong{color:var(--cream)}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);z-index:30;
+    max-width:calc(100vw - 32px);padding:10px 16px;border:1px solid rgba(232,199,119,.35);
+    border-radius:999px;background:rgba(19,39,33,.95);color:var(--cream);font-size:12px;
+    box-shadow:0 14px 34px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.22s ease
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .footer{margin-top:26px;text-align:center;color:var(--muted);font-size:10px;line-height:1.7}
+  .footer a{border-bottom:1px solid rgba(244,234,210,.16);padding-bottom:1px}
+  @media (max-width: 980px){
+    .layout{grid-template-columns:1fr;gap:16px}
+    .side-panel{position:static}
+    .side-panel{grid-template-columns:1fr 1fr}
+    .status-card{grid-column:1/-1}
+    .level-card{grid-column:1/-1}
+    .move-card{grid-column:1/-1}
+  }
+  @media (max-width: 640px){
+    .app{width:calc(100% - 20px);padding-top:12px}
+    .topbar{margin-bottom:12px}
+    .brand-copy strong{font-size:18px}
+    .brand-mark{width:40px;height:40px}
+    .brand-mark svg{width:26px;height:26px}
+    .pill{display:none}
+    .board{border-radius:14px}
+    .player-strip{border-radius:12px;padding:8px 9px;margin-bottom:8px}
+    .player-strip.bottom{margin-top:8px}
+    .avatar{width:32px;height:32px}
+    .player-id strong{font-size:12px}
+    .captured{max-width:130px}
+    .captured svg{width:18px;height:18px}
+    .coord{font-size:8px}
+    .side-panel{grid-template-columns:1fr}
+    .move-log{max-height:180px}
+    .level-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="返回猫球小站">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4h8v4h4v8H4V8h4z"/><path d="M7 20h10"/><path d="M12 8v8"/></svg>
+      </span>
+      <span class="brand-copy"><small>CATBALL · CHESS</small><strong>猫球国际象棋</strong></span>
+    </a>
+    <div class="top-actions">
+      <span class="pill">AI 四档 · 8×8</span>
+      <button class="icon-btn" id="btnFlip" type="button" title="翻转棋盘" aria-label="翻转棋盘">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10l-2-2M17 17H7l2 2"/><path d="M17 7v10M7 17V7"/></svg>
+      </button>
+      <button class="icon-btn" id="btnNewTop" type="button" title="新对局" aria-label="新对局">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-panel" aria-label="棋盘">
+      <div class="player-strip">
+        <div class="player-id">
+          <span class="avatar ai"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 23 8 10 22 16Q32 10 42 16L56 10 54 23Q61 33 55 45 48 57 32 57 16 57 9 45 3 33 10 23Z" fill="#f4e6cb" stroke="#423326" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="35" r="3.2" fill="#2b2111"/><circle cx="40" cy="35" r="3.2" fill="#2b2111"/><path d="M32 41q-4 4-8 1M32 41q4 4 8 1" fill="none" stroke="#423326" stroke-width="2" stroke-linecap="round"/><path d="M32 43 30 46 34 46Z" fill="#d98572"/></svg></span>
+          <div><strong>AI · <span id="topName">中等</span></strong><small id="topSub">执黑 · 等待你的回合</small></div>
+        </div>
+        <div class="player-meta">
+          <div class="captured" id="capturedTop"></div>
+          <span class="status-dot" id="topDot"></span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="国际象棋棋盘"></div>
+        <div class="promotion" id="promotion" hidden>
+          <div class="promotion-card">
+            <h3>选择升变棋子</h3>
+            <p>兵到达底线，选择一枚棋子继续。</p>
+            <div class="promo-options" id="promoOptions"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-strip bottom">
+        <div class="player-id">
+          <span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 23 8 10 22 16Q32 10 42 16L56 10 54 23Q61 33 55 45 48 57 32 57 16 57 9 45 3 33 10 23Z" fill="#f4e6cb" stroke="#423326" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="35" r="3.2" fill="#2b2111"/><circle cx="40" cy="35" r="3.2" fill="#2b2111"/><path d="M32 41q-4 4-8 1M32 41q4 4 8 1" fill="none" stroke="#423326" stroke-width="2" stroke-linecap="round"/><path d="M32 43 30 46 34 46Z" fill="#d98572"/></svg></span>
+          <div><strong>你 · 白方</strong><small id="bottomSub">轮到你走棋</small></div>
+        </div>
+        <div class="player-meta">
+          <div class="captured" id="capturedBottom"></div>
+          <span class="status-dot" id="bottomDot"></span>
+        </div>
+      </div>
+
+      <div class="board-footer">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/></svg><span id="boardHint">点击棋子，再点击圆点落子</span></span>
+        <span id="moveCounter">第 1 回合</span>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="card status-card">
+        <div class="card-label"><span>对局状态</span><span id="turnTag">你的回合</span></div>
+        <div class="status-title"><span class="dot" id="statusDot"></span><span id="statusTitle">准备开始</span></div>
+        <p class="status-copy" id="statusCopy">你执白先行。选择难度后随时开始。</p>
+        <div class="action-row">
+          <button class="action-btn primary" id="btnNew" type="button">新对局</button>
+          <button class="action-btn" id="btnUndo" type="button">悔棋</button>
+        </div>
+      </section>
+
+      <section class="card level-card">
+        <div class="card-label"><span>AI 难度</span><span id="levelMeta">搜索 + 评估</span></div>
+        <div class="level-grid" id="levelGrid">
+          <button class="level-btn" type="button" data-level="easy"><strong>简单</strong><small>轻量搜索 · 适合入门</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="medium"><strong>中等</strong><small>会计算交换与威胁</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="hard"><strong>困难</strong><small>更深搜索 · 少犯错</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="master"><strong>大师</strong><small>迭代加深 · 长考压制</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+        </div>
+        <p class="tip" style="margin-top:10px">规则完整：王车易位、吃过路兵、兵升变、将死与和棋判定。切换难度会从下一手生效。</p>
+      </section>
+
+      <section class="card move-card">
+        <div class="card-label"><span>棋谱</span><span id="moveCount">0 手</span></div>
+        <div class="move-log" id="moveLog"><div class="move-row"><span class="no">—</span><span class="empty">还没有走棋</span><span></span></div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-label"><span>提示</span><span>CHESS</span></div>
+        <p class="tip"><strong>大师模式</strong>最多会思考数秒，请稍等。棋盘上的圆点是合法落点，红圈代表被将军的王。</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">Catball Chess · 单文件国际象棋 · 不依赖外部引擎<br><a href="index.html">返回猫球小站</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     国际象棋引擎（0x88 棋盘）
+     ========================================================= */
+  const WHITE = 0, BLACK = 1;
+  const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+  const WHITE_BIT = 8, BLACK_BIT = 16;
+  const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+  const CASTLE_WK = 1, CASTLE_WQ = 2, CASTLE_BK = 4, CASTLE_BQ = 8;
+  const FLAG_CAPTURE = 1, FLAG_EP = 2, FLAG_CASTLE = 4, FLAG_DOUBLE = 8, FLAG_PROMO = 16;
+
+  const PIECE_VALUES = [0, 100, 320, 330, 500, 900, 0];
+  const PIECE_LETTERS = ["", "", "N", "B", "R", "Q", "K"];
+  const FILE_NAMES = "abcdefgh";
+  const MATE = 1000000;
+
+  const PST = {
+    [PAWN]: [
+      0,0,0,0,0,0,0,0,
+      50,50,50,50,50,50,50,50,
+      10,10,20,30,30,20,10,10,
+      5,5,10,25,25,10,5,5,
+      0,0,0,20,20,0,0,0,
+      5,-5,-10,0,0,-10,-5,5,
+      5,10,10,-20,-20,10,10,5,
+      0,0,0,0,0,0,0,0
+    ],
+    [KNIGHT]: [
+      -50,-40,-30,-30,-30,-30,-40,-50,
+      -40,-20,0,0,0,0,-20,-40,
+      -30,0,10,15,15,10,0,-30,
+      -30,5,15,20,20,15,5,-30,
+      -30,0,15,20,20,15,0,-30,
+      -30,5,10,15,15,10,5,-30,
+      -40,-20,0,5,5,0,-20,-40,
+      -50,-40,-30,-30,-30,-30,-40,-50
+    ],
+    [BISHOP]: [
+      -20,-10,-10,-10,-10,-10,-10,-20,
+      -10,0,0,0,0,0,0,-10,
+      -10,0,5,10,10,5,0,-10,
+      -10,5,5,10,10,5,5,-10,
+      -10,0,10,10,10,10,0,-10,
+      -10,10,10,10,10,10,10,-10,
+      -10,5,0,0,0,0,5,-10,
+      -20,-10,-10,-10,-10,-10,-10,-20
+    ],
+    [ROOK]: [
+      0,0,0,5,5,0,0,0,
+      -5,0,0,0,0,0,0,-5,
+      -5,0,0,0,0,0,0,-5,
+      -5,0,0,0,0,0,0,-5,
+      -5,0,0,0,0,0,0,-5,
+      -5,0,0,0,0,0,0,-5,
+      5,10,10,10,10,10,10,5,
+      0,0,0,0,0,0,0,0
+    ],
+    [QUEEN]: [
+      -20,-10,-10,-5,-5,-10,-10,-20,
+      -10,0,0,0,0,0,0,-10,
+      -10,0,5,5,5,5,0,-10,
+      -5,0,5,5,5,5,0,-5,
+      0,0,5,5,5,5,0,-5,
+      -10,5,5,5,5,5,0,-10,
+      -10,0,5,0,0,0,0,-10,
+      -20,-10,-10,-5,-5,-10,-10,-20
+    ],
+    [KING]: [
+      -30,-40,-40,-50,-50,-40,-40,-30,
+      -30,-40,-40,-50,-50,-40,-40,-30,
+      -30,-40,-40,-50,-50,-40,-40,-30,
+      -30,-40,-40,-50,-50,-40,-40,-30,
+      -20,-30,-30,-40,-40,-30,-30,-20,
+      -10,-20,-20,-20,-20,-20,-20,-10,
+      20,20,0,0,0,20,20,20,
+      20,30,10,0,0,10,30,20
+    ]
+  };
+  const KING_END_PST = [
+    -50,-40,-30,-20,-20,-30,-40,-50,
+    -30,-20,-10,0,0,-10,-20,-30,
+    -30,-10,20,30,30,20,-10,-30,
+    -30,-10,30,40,40,30,-10,-30,
+    -30,-10,30,40,40,30,-10,-30,
+    -30,-10,20,30,30,20,-10,-30,
+    -30,-30,0,0,0,0,-30,-30,
+    -50,-30,-30,-30,-30,-30,-30,-50
+  ];
+  const PASSED_BONUS = [0, 6, 14, 28, 48, 76, 110, 0];
+
+  const KNIGHT_OFFSETS = [33, 31, 18, 14, -33, -31, -18, -14];
+  const KING_OFFSETS = [1, 15, 16, 17, -1, -15, -16, -17];
+  const BISHOP_DIRS = [15, 17, -15, -17];
+  const ROOK_DIRS = [1, 16, -1, -16];
+  const QUEEN_DIRS = [15, 17, -15, -17, 1, 16, -1, -16];
+
+  const sqRank = sq => sq >> 4;
+  const sqFile = sq => sq & 7;
+  const sqName = sq => FILE_NAMES[sqFile(sq)] + String(sqRank(sq) + 1);
+  const colorOf = p => (p & WHITE_BIT) ? WHITE : BLACK;
+  const typeOf = p => p & 7;
+  const bitOf = color => color === WHITE ? WHITE_BIT : BLACK_BIT;
+  const pieceOf = (type, color) => type | bitOf(color);
+  const other = color => color ^ 1;
+
+  class Chess {
+    constructor(fen = START_FEN) {
+      this.board = new Uint8Array(128);
+      this.kingSq = [-1, -1];
+      this.turn = WHITE;
+      this.castling = 0;
+      this.ep = -1;
+      this.halfmove = 0;
+      this.fullmove = 1;
+      this.history = [];
+      this.loadFen(fen);
+    }
+
+    loadFen(fen) {
+      this.board.fill(0);
+      this.kingSq = [-1, -1];
+      this.history = [];
+      const parts = String(fen || START_FEN).trim().split(/\s+/);
+      const placement = parts[0] || "8/8/8/8/8/8/8/8";
+      let rank = 7, file = 0;
+      for (const ch of placement) {
+        if (ch === "/") { rank--; file = 0; continue; }
+        if (ch >= "1" && ch <= "8") { file += Number(ch); continue; }
+        const color = ch === ch.toUpperCase() ? WHITE : BLACK;
+        const type = { p: PAWN, n: KNIGHT, b: BISHOP, r: ROOK, q: QUEEN, k: KING }[ch.toLowerCase()];
+        if (!type || rank < 0 || rank > 7 || file < 0 || file > 7) continue;
+        const sq = rank * 16 + file;
+        this.board[sq] = pieceOf(type, color);
+        if (type === KING) this.kingSq[color] = sq;
+        file++;
+      }
+      this.turn = parts[1] === "b" ? BLACK : WHITE;
+      this.castling = 0;
+      const rights = parts[2] || "";
+      if (rights.includes("K")) this.castling |= CASTLE_WK;
+      if (rights.includes("Q")) this.castling |= CASTLE_WQ;
+      if (rights.includes("k")) this.castling |= CASTLE_BK;
+      if (rights.includes("q")) this.castling |= CASTLE_BQ;
+      this.ep = -1;
+      if (parts[3] && parts[3] !== "-") {
+        const f = FILE_NAMES.indexOf(parts[3][0]);
+        const r = Number(parts[3][1]) - 1;
+        if (f >= 0 && r >= 0 && r < 8) this.ep = r * 16 + f;
+      }
+      this.halfmove = Number(parts[4]) || 0;
+      this.fullmove = Number(parts[5]) || 1;
+    }
+
+    clone() {
+      const c = new Chess();
+      c.board.set(this.board);
+      c.kingSq = this.kingSq.slice();
+      c.turn = this.turn;
+      c.castling = this.castling;
+      c.ep = this.ep;
+      c.halfmove = this.halfmove;
+      c.fullmove = this.fullmove;
+      c.history = this.history.slice();
+      return c;
+    }
+
+    inBoard(sq) { return sq >= 0 && sq < 128 && (sq & 0x88) === 0; }
+
+    isAttacked(sq, byColor) {
+      if (sq < 0) return false;
+      const by = bitOf(byColor);
+      const opp = byColor === WHITE ? BLACK : WHITE;
+      // 兵：从目标格反推攻击来源
+      const pawnDir = byColor === WHITE ? -16 : 16;
+      for (const df of [-1, 1]) {
+        const from = sq + pawnDir + df;
+        if (this.inBoard(from) && this.board[from] === (PAWN | by)) return true;
+      }
+      for (const off of KNIGHT_OFFSETS) {
+        const from = sq + off;
+        if (this.inBoard(from) && this.board[from] === (KNIGHT | by)) return true;
+      }
+      for (const off of KING_OFFSETS) {
+        const from = sq + off;
+        if (this.inBoard(from) && this.board[from] === (KING | by)) return true;
+      }
+      const scan = (dirs, types) => {
+        for (const dir of dirs) {
+          let s = sq + dir;
+          while (this.inBoard(s)) {
+            const p = this.board[s];
+            if (p) {
+              if (colorOf(p) === byColor && types.includes(typeOf(p))) return true;
+              break;
+            }
+            s += dir;
+          }
+        }
+        return false;
+      };
+      if (scan(BISHOP_DIRS, [BISHOP, QUEEN])) return true;
+      if (scan(ROOK_DIRS, [ROOK, QUEEN])) return true;
+      return false;
+    }
+
+    inCheck(color = this.turn) {
+      const king = this.kingSq[color];
+      return king >= 0 && this.isAttacked(king, other(color));
+    }
+
+    addMove(moves, from, to, flags = 0, promo = 0, captured = 0) {
+      const piece = this.board[from];
+      let cap = captured;
+      if (!cap && (flags & FLAG_EP)) {
+        const dir = this.turn === WHITE ? -16 : 16;
+        cap = this.board[to + dir];
+      } else if (!cap && !(flags & FLAG_EP)) {
+        cap = this.board[to];
+      }
+      if (cap) flags |= FLAG_CAPTURE;
+      moves.push({ from, to, piece, captured: cap, promo, flags });
+    }
+
+    addPromotions(moves, from, to, flags) {
+      for (const promo of [QUEEN, ROOK, BISHOP, KNIGHT]) {
+        this.addMove(moves, from, to, flags | FLAG_PROMO, promo);
+      }
+    }
+
+    generatePseudo(options = {}) {
+      const capturesOnly = Boolean(options.capturesOnly);
+      const us = this.turn;
+      const them = other(us);
+      const moves = [];
+      for (let from = 0; from < 128; from++) {
+        const p = this.board[from];
+        if (!p || colorOf(p) !== us) continue;
+        const type = typeOf(p);
+
+        if (type === PAWN) {
+          const dir = us === WHITE ? 16 : -16;
+          const startRank = us === WHITE ? 1 : 6;
+          const promoRank = us === WHITE ? 7 : 0;
+          const one = from + dir;
+          if (this.inBoard(one) && this.board[one] === 0) {
+            if (sqRank(one) === promoRank) {
+              this.addPromotions(moves, from, one, 0);
+            } else if (!capturesOnly) {
+              this.addMove(moves, from, one, 0);
+            }
+            const start = sqRank(from) === startRank ? from + dir * 2 : -1;
+            if (start >= 0 && this.inBoard(start) && this.board[start] === 0 && !capturesOnly) {
+              this.addMove(moves, from, start, FLAG_DOUBLE);
+            }
+          }
+          for (const df of [-1, 1]) {
+            const to = from + dir + df;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === them) {
+              if (sqRank(to) === promoRank) this.addPromotions(moves, from, to, 0);
+              else this.addMove(moves, from, to, 0);
+            } else if (target === 0 && to === this.ep) {
+              this.addMove(moves, from, to, FLAG_EP);
+            }
+          }
+          continue;
+        }
+
+        if (type === KNIGHT) {
+          for (const off of KNIGHT_OFFSETS) {
+            const to = from + off;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === us) continue;
+            if (capturesOnly && !target) continue;
+            this.addMove(moves, from, to, 0);
+          }
+          continue;
+        }
+
+        if (type === KING) {
+          for (const off of KING_OFFSETS) {
+            const to = from + off;
+            if (!this.inBoard(to)) continue;
+            const target = this.board[to];
+            if (target && colorOf(target) === us) continue;
+            if (capturesOnly && !target) continue;
+            this.addMove(moves, from, to, 0);
+          }
+          if (capturesOnly) continue;
+          const homeRank = us === WHITE ? 0 : 7;
+          const base = homeRank * 16;
+          const kingHome = base + 4;
+          if (from === kingHome && !this.isAttacked(from, them)) {
+            const rook = pieceOf(ROOK, us);
+            if ((us === WHITE ? (this.castling & CASTLE_WK) : (this.castling & CASTLE_BK)) &&
+                this.board[base + 7] === rook && this.board[base + 5] === 0 && this.board[base + 6] === 0 &&
+                !this.isAttacked(base + 5, them) && !this.isAttacked(base + 6, them)) {
+              this.addMove(moves, from, base + 6, FLAG_CASTLE);
+            }
+            if ((us === WHITE ? (this.castling & CASTLE_WQ) : (this.castling & CASTLE_BQ)) &&
+                this.board[base] === rook && this.board[base + 1] === 0 && this.board[base + 2] === 0 && this.board[base + 3] === 0 &&
+                !this.isAttacked(base + 3, them) && !this.isAttacked(base + 2, them)) {
+              this.addMove(moves, from, base + 2, FLAG_CASTLE);
+            }
+          }
+          continue;
+        }
+
+        let dirs;
+        if (type === BISHOP) dirs = BISHOP_DIRS;
+        else if (type === ROOK) dirs = ROOK_DIRS;
+        else dirs = QUEEN_DIRS;
+        for (const dir of dirs) {
+          let to = from + dir;
+          while (this.inBoard(to)) {
+            const target = this.board[to];
+            if (target === 0) {
+              if (!capturesOnly) this.addMove(moves, from, to, 0);
+            } else {
+              if (colorOf(target) === them) this.addMove(moves, from, to, 0);
+              break;
+            }
+            to += dir;
+          }
+        }
+      }
+      return moves;
+    }
+
+    legalMoves(options = {}) {
+      const us = this.turn;
+      const pseudo = this.generatePseudo(options);
+      const legal = [];
+      for (const m of pseudo) {
+        this.makeMove(m, false);
+        const safe = !this.isAttacked(this.kingSq[us], this.turn);
+        this.undoMove(m);
+        if (safe) legal.push(m);
+      }
+      return legal;
+    }
+
+    makeMove(m, record = false) {
+      const us = this.turn;
+      const them = other(us);
+      const flags = m.flags;
+      const from = m.from, to = m.to;
+
+      m.prevCastling = this.castling;
+      m.prevEp = this.ep;
+      m.prevHalf = this.halfmove;
+      m.prevFull = this.fullmove;
+      m.recorded = Boolean(record);
+
+      let capturedSq = to;
+      if (flags & FLAG_EP) {
+        capturedSq = to + (us === WHITE ? -16 : 16);
+        m.captured = this.board[capturedSq];
+      } else {
+        m.captured = this.board[to];
+      }
+      m.capturedSq = capturedSq;
+
+      this.board[from] = 0;
+      if (flags & FLAG_EP) this.board[capturedSq] = 0;
+      this.board[to] = m.promo ? pieceOf(m.promo, us) : m.piece;
+
+      if (typeOf(m.piece) === KING) this.kingSq[us] = to;
+      if (flags & FLAG_CASTLE) {
+        const base = (us === WHITE ? 0 : 7) * 16;
+        if (sqFile(to) === 6) {
+          m.rookFrom = base + 7;
+          m.rookTo = base + 5;
+        } else {
+          m.rookFrom = base;
+          m.rookTo = base + 3;
+        }
+        this.board[m.rookTo] = this.board[m.rookFrom];
+        this.board[m.rookFrom] = 0;
+      }
+
+      if (typeOf(m.piece) === KING) {
+        this.castling &= us === WHITE ? ~(CASTLE_WK | CASTLE_WQ) : ~(CASTLE_BK | CASTLE_BQ);
+      }
+      if (typeOf(m.piece) === ROOK) this.clearRookRight(from, us);
+      if (m.captured && typeOf(m.captured) === ROOK) this.clearRookRight(capturedSq, them);
+
+      this.ep = (flags & FLAG_DOUBLE) ? from + (us === WHITE ? 16 : -16) : -1;
+      this.halfmove = (typeOf(m.piece) === PAWN || m.captured) ? 0 : this.halfmove + 1;
+      if (us === BLACK) this.fullmove++;
+      this.turn = them;
+      if (record) this.history.push(m);
+      return m;
+    }
+
+    clearRookRight(sq, color) {
+      if (color === WHITE) {
+        if (sq === 7) this.castling &= ~CASTLE_WK;
+        if (sq === 0) this.castling &= ~CASTLE_WQ;
+      } else {
+        if (sq === 0x77) this.castling &= ~CASTLE_BK;
+        if (sq === 0x70) this.castling &= ~CASTLE_BQ;
+      }
+    }
+
+    undoMove(m) {
+      const us = other(this.turn);
+      this.turn = us;
+      this.board[m.from] = m.piece;
+      this.board[m.to] = 0;
+      if (m.flags & FLAG_EP) {
+        this.board[m.capturedSq] = m.captured || pieceOf(PAWN, other(us));
+      } else if (m.captured) {
+        this.board[m.to] = m.captured;
+      }
+      if (m.flags & FLAG_CASTLE) {
+        this.board[m.rookFrom] = this.board[m.rookTo];
+        this.board[m.rookTo] = 0;
+      }
+      if (typeOf(m.piece) === KING) this.kingSq[us] = m.from;
+      this.castling = m.prevCastling;
+      this.ep = m.prevEp;
+      this.halfmove = m.prevHalf;
+      this.fullmove = m.prevFull;
+      if (m.recorded) this.history.pop();
+    }
+
+    perft(depth) {
+      if (depth <= 0) return 1;
+      const moves = this.legalMoves();
+      let nodes = 0;
+      for (const m of moves) {
+        this.makeMove(m, false);
+        nodes += this.perft(depth - 1);
+        this.undoMove(m);
+      }
+      return nodes;
+    }
+
+    insufficientMaterial() {
+      let bishops = 0, knights = 0, otherPieces = 0;
+      const bishopColors = new Set();
+      for (let sq = 0; sq < 128; sq++) {
+        const p = this.board[sq];
+        if (!p || sq & 0x88) continue;
+        const type = typeOf(p);
+        if (type === KING) continue;
+        if (type === BISHOP) {
+          bishops++;
+          bishopColors.add((sqRank(sq) + sqFile(sq)) & 1);
+        } else if (type === KNIGHT) {
+          knights++;
+        } else if (type === PAWN || type === ROOK || type === QUEEN) {
+          otherPieces++;
+        }
+      }
+      if (otherPieces) return false;
+      if (bishops === 0 && knights === 0) return true;
+      if (bishops === 1 && knights === 0) return true;
+      if (knights === 1 && bishops === 0) return true;
+      if (bishops === 2 && knights === 0 && bishopColors.size === 1) return true;
+      if (bishops === 0 && knights === 2) return false;
+      return false;
+    }
+
+    status(moves = null) {
+      const legal = moves || this.legalMoves();
+      const check = this.inCheck();
+      if (!legal.length) {
+        return check
+          ? { over: true, type: "checkmate", check: true, winner: other(this.turn) }
+          : { over: true, type: "stalemate", check: false, winner: null };
+      }
+      if (this.halfmove >= 100) return { over: true, type: "fifty", check, winner: null };
+      if (this.insufficientMaterial()) return { over: true, type: "material", check, winner: null };
+      return { over: false, type: "play", check, winner: null };
+    }
+
+    san(move) {
+      if (!move) return "";
+      if (move.flags & FLAG_CASTLE) {
+        const castle = sqFile(move.to) === 6 ? "O-O" : "O-O-O";
+        this.makeMove(move, false);
+        const check = this.inCheck();
+        const mate = check && this.legalMoves().length === 0;
+        this.undoMove(move);
+        return castle + (mate ? "#" : check ? "+" : "");
+      }
+      const piece = move.piece;
+      const type = typeOf(piece);
+      const isPawn = type === PAWN;
+      const capture = Boolean(move.captured) || (move.flags & FLAG_EP);
+      const legal = this.legalMoves();
+      let disambiguation = "";
+      if (!isPawn) {
+        const same = legal.filter(x => x !== move && x.to === move.to && typeOf(x.piece) === type && x.from !== move.from);
+        if (same.length) {
+          const sameFile = same.some(x => sqFile(x.from) === sqFile(move.from));
+          const sameRank = same.some(x => sqRank(x.from) === sqRank(move.from));
+          if (!sameFile) disambiguation = FILE_NAMES[sqFile(move.from)];
+          else if (!sameRank) disambiguation = String(sqRank(move.from) + 1);
+          else disambiguation = sqName(move.from);
+        }
+      }
+      let text = "";
+      if (isPawn) {
+        if (capture) text += FILE_NAMES[sqFile(move.from)];
+        if (capture) text += "x";
+        text += sqName(move.to);
+        if (move.promo) text += "=" + PIECE_LETTERS[move.promo];
+      } else {
+        text += PIECE_LETTERS[type] + disambiguation;
+        if (capture) text += "x";
+        text += sqName(move.to);
+      }
+      this.makeMove(move, false);
+      const check = this.inCheck();
+      const mate = check && this.legalMoves().length === 0;
+      this.undoMove(move);
+      return text + (mate ? "#" : check ? "+" : "");
+    }
+  }
+
+  /* =========================================================
+     局面评估与 AI 搜索
+     ========================================================= */
+  const LEVELS = {
+    easy: { key: "easy", name: "简单", depth: 2, time: 220, noise: 110, label: "轻量搜索" },
+    medium: { key: "medium", name: "中等", depth: 3, time: 700, noise: 18, label: "交换计算" },
+    hard: { key: "hard", name: "困难", depth: 4, time: 1700, noise: 0, label: "深度搜索" },
+    master: { key: "master", name: "大师", depth: 6, time: 4200, noise: 0, label: "迭代加深" }
+  };
+
+  const OPENING_BOOK = {
+    "e4": [[100, 68], [98, 66], [100, 84], [98, 82]],
+    "d4": [[99, 67], [118, 85], [100, 84]],
+    "Nf3": [[99, 67], [118, 85]],
+    "c4": [[100, 68], [98, 66], [118, 85]]
+  };
+  let lastSearch = { depth: 0, nodes: 0, ms: 0, score: 0 };
+
+  let searchDeadline = 0;
+  let searchTimeUp = false;
+  let searchNodes = 0;
+  let killers = [];
+  let historyTable = new Int32Array(128 * 128);
+
+  function pstValue(type, color, sq, endgame) {
+    const table = type === KING && endgame ? KING_END_PST : PST[type];
+    if (!table) return 0;
+    const rank = sqRank(sq), file = sqFile(sq);
+    const idx = color === WHITE ? (7 - rank) * 8 + file : rank * 8 + file;
+    return table[idx] || 0;
+  }
+
+  function evaluate(game) {
+    let score = 0;
+    let queens = 0;
+    const bishops = [0, 0];
+    const pawns = [[], []];
+    const rooks = [];
+    for (let sq = 0; sq < 128; sq++) {
+      if (sq & 0x88) continue;
+      const p = game.board[sq];
+      if (!p) continue;
+      const type = typeOf(p);
+      const color = colorOf(p);
+      if (type === QUEEN) queens++;
+      if (type === BISHOP) bishops[color]++;
+      if (type === PAWN) pawns[color].push({ sq, rank: sqRank(sq), file: sqFile(sq) });
+      if (type === ROOK) rooks.push({ sq, color, file: sqFile(sq) });
+    }
+    const endgame = queens === 0;
+    for (let sq = 0; sq < 128; sq++) {
+      if (sq & 0x88) continue;
+      const p = game.board[sq];
+      if (!p) continue;
+      const type = typeOf(p);
+      const color = colorOf(p);
+      const sign = color === WHITE ? 1 : -1;
+      score += sign * (PIECE_VALUES[type] + pstValue(type, color, sq, endgame));
+    }
+    if (bishops[WHITE] >= 2) score += 34;
+    if (bishops[BLACK] >= 2) score -= 34;
+
+    const pawnFiles = [Array.from({ length: 8 }, () => []), Array.from({ length: 8 }, () => [])];
+    for (const color of [WHITE, BLACK]) {
+      for (const p of pawns[color]) pawnFiles[color][p.file].push(p.rank);
+      for (let f = 0; f < 8; f++) {
+        const arr = pawnFiles[color][f];
+        if (arr.length > 1) score += (color === WHITE ? -1 : 1) * 14 * (arr.length - 1);
+        if (arr.length && !pawnFiles[color][f - 1]?.length && !pawnFiles[color][f + 1]?.length) {
+          score += color === WHITE ? -10 : 10;
+        }
+      }
+      for (const p of pawns[color]) {
+        const dir = color === WHITE ? 1 : -1;
+        let passed = true;
+        for (let f = Math.max(0, p.file - 1); f <= Math.min(7, p.file + 1); f++) {
+          for (const er of pawnFiles[other(color)][f]) {
+            if (dir > 0 ? er > p.rank : er < p.rank) passed = false;
+          }
+        }
+        if (passed) {
+          const advance = color === WHITE ? p.rank : 7 - p.rank;
+          score += (color === WHITE ? 1 : -1) * PASSED_BONUS[advance];
+        }
+      }
+    }
+
+    for (const rook of rooks) {
+      const ownFile = pawnFiles[rook.color][rook.file].length;
+      const enemyFile = pawnFiles[other(rook.color)][rook.file].length;
+      if (!ownFile && !enemyFile) score += rook.color === WHITE ? 18 : -18;
+      else if (!ownFile) score += rook.color === WHITE ? 8 : -8;
+    }
+
+    if (!endgame) {
+      for (const color of [WHITE, BLACK]) {
+        const k = game.kingSq[color];
+        if (k < 0) continue;
+        const rank = sqRank(k), file = sqFile(k);
+        const home = color === WHITE ? 0 : 7;
+        let shield = 0;
+        if (Math.abs(rank - home) <= 1) {
+          for (let df = -1; df <= 1; df++) {
+            const f = file + df;
+            if (f < 0 || f > 7) continue;
+            const forward = color === WHITE ? rank + 1 : rank - 1;
+            if (forward >= 0 && forward < 8 && game.board[forward * 16 + f] === pieceOf(PAWN, color)) shield += 8;
+            else shield -= 11;
+          }
+        }
+        score += (color === WHITE ? 1 : -1) * shield;
+      }
+    }
+    return game.turn === WHITE ? score : -score;
+  }
+
+  function moveScore(game, m, ply, bestMove) {
+    if (bestMove && m.from === bestMove.from && m.to === bestMove.to && m.promo === bestMove.promo) return 1e9;
+    let score = 0;
+    if (m.captured) {
+      score += 100000 + PIECE_VALUES[typeOf(m.captured)] * 10 - PIECE_VALUES[typeOf(m.piece)];
+    }
+    if (m.promo) score += 90000 + PIECE_VALUES[m.promo];
+    const k = killers[ply];
+    if (k && (k[0] === m.from * 128 + m.to || k[1] === m.from * 128 + m.to)) score += 80000;
+    score += historyTable[m.from * 128 + m.to];
+    return score;
+  }
+
+  function orderMoves(game, moves, ply, bestMove) {
+    for (const m of moves) m._order = moveScore(game, m, ply, bestMove);
+    moves.sort((a, b) => b._order - a._order);
+    return moves;
+  }
+
+  function rememberKiller(m, ply) {
+    const key = m.from * 128 + m.to;
+    const k = killers[ply] || (killers[ply] = [0, 0]);
+    if (k[0] !== key) { k[1] = k[0]; k[0] = key; }
+  }
+
+  function rememberHistory(m, depth) {
+    historyTable[m.from * 128 + m.to] += depth * depth;
+  }
+
+  function quiesce(game, alpha, beta, ply) {
+    searchNodes++;
+    if ((searchNodes & 1023) === 0 && performance.now() >= searchDeadline) searchTimeUp = true;
+    if (searchTimeUp) return 0;
+    if (ply > 48) return evaluate(game);
+    if (game.halfmove >= 100) return 0;
+
+    const inCheck = game.inCheck();
+    let moves;
+    if (inCheck) {
+      moves = game.legalMoves();
+    } else {
+      const stand = evaluate(game);
+      if (stand >= beta) return beta;
+      if (stand > alpha) alpha = stand;
+      moves = game.legalMoves({ capturesOnly: true });
+    }
+    if (!moves.length) return inCheck ? -MATE + ply : alpha;
+
+    orderMoves(game, moves, ply, null);
+    for (const m of moves) {
+      game.makeMove(m, false);
+      const score = -quiesce(game, -beta, -alpha, ply + 1);
+      game.undoMove(m);
+      if (searchTimeUp) return 0;
+      if (score >= beta) return beta;
+      if (score > alpha) alpha = score;
+    }
+    return alpha;
+  }
+
+  function negamax(game, depth, alpha, beta, ply) {
+    searchNodes++;
+    if ((searchNodes & 1023) === 0 && performance.now() >= searchDeadline) searchTimeUp = true;
+    if (searchTimeUp) return 0;
+    if (game.halfmove >= 100) return 0;
+    if (depth <= 0) return quiesce(game, alpha, beta, ply);
+
+    const inCheck = game.inCheck();
+    const moves = game.legalMoves();
+    if (!moves.length) return inCheck ? -MATE + ply : 0;
+
+    orderMoves(game, moves, ply, null);
+    let best = -MATE * 2;
+    let searched = 0;
+    for (const m of moves) {
+      game.makeMove(m, false);
+      const score = -negamax(game, depth - 1, -beta, -alpha, ply + 1);
+      game.undoMove(m);
+      if (searchTimeUp) return 0;
+      if (score > best) best = score;
+      if (score > alpha) alpha = score;
+      if (alpha >= beta) {
+        if (!m.captured) {
+          rememberKiller(m, ply);
+          rememberHistory(m, depth);
+        }
+        break;
+      }
+      searched++;
+    }
+    return best;
+  }
+
+  function searchRoot(game, depth, exact, previousBest) {
+    const moves = game.legalMoves();
+    if (!moves.length) return { move: null, score: game.inCheck() ? -MATE : 0, results: [], complete: true };
+    orderMoves(game, moves, 0, previousBest);
+    let alpha = -MATE * 2;
+    let bestScore = -MATE * 2;
+    let bestMove = moves[0];
+    const results = [];
+    for (const m of moves) {
+      if ((searchNodes & 1023) === 0 && performance.now() >= searchDeadline) searchTimeUp = true;
+      if (searchTimeUp) break;
+      game.makeMove(m, false);
+      const score = exact
+        ? -negamax(game, depth - 1, -MATE * 2, MATE * 2, 1)
+        : -negamax(game, depth - 1, -MATE * 2, -alpha, 1);
+      game.undoMove(m);
+      if (searchTimeUp) break;
+      results.push({ move: m, score });
+      if (score > bestScore) { bestScore = score; bestMove = m; }
+      if (score > alpha) alpha = score;
+    }
+    return { move: bestMove, score: bestScore, results, complete: !searchTimeUp };
+  }
+
+  function chooseMove(game, levelKey) {
+    const level = LEVELS[levelKey] || LEVELS.medium;
+    const started = performance.now();
+
+    // 开局库：黑方在人类第一步后走常见应对，避免大师乱走边兵。
+    if (game.history.length === 1 && (level.key === "hard" || level.key === "master" || level.key === "medium")) {
+      const first = game.history[0].san;
+      const replies = OPENING_BOOK[first];
+      if (replies && replies.length) {
+        const legal = game.legalMoves();
+        const bookMove = replies
+          .map(([from, to]) => legal.find(m => m.from === from && m.to === to))
+          .filter(Boolean);
+        if (bookMove.length) {
+          const chosen = bookMove[Math.floor(Math.random() * bookMove.length)];
+          lastSearch = { depth: 0, nodes: 0, ms: Math.round(performance.now() - started), score: 0, book: true };
+          return chosen;
+        }
+      }
+    }
+
+    searchDeadline = performance.now() + level.time;
+    searchTimeUp = false;
+    searchNodes = 0;
+    killers = [];
+    historyTable = new Int32Array(128 * 128);
+    let bestMove = null;
+    let bestScore = -MATE * 2;
+    let lastResults = null;
+    let completedDepth = 0;
+
+    for (let depth = 1; depth <= level.depth; depth++) {
+      const exact = level.noise > 0 || depth <= 2;
+      const result = searchRoot(game, depth, exact, bestMove);
+      if (result.move && (!searchTimeUp || !bestMove)) {
+        bestMove = result.move;
+        bestScore = result.score;
+        lastResults = result.results;
+        completedDepth = depth;
+      }
+      if (searchTimeUp) break;
+      if (Math.abs(bestScore) > MATE - 100) break;
+      if (performance.now() - started > level.time * 0.68) break;
+    }
+
+    if (!bestMove) {
+      const legal = game.legalMoves();
+      bestMove = legal[0] || null;
+    }
+
+    if (bestMove && level.noise > 0 && lastResults && lastResults.length > 1 && Math.abs(bestScore) < MATE - 100) {
+      const pool = lastResults
+        .filter(item => Number.isFinite(item.score) && item.score >= bestScore - level.noise)
+        .slice(0, 4);
+      if (pool.length) bestMove = pool[Math.floor(Math.random() * pool.length)].move;
+    }
+    lastSearch = {
+      depth: completedDepth,
+      nodes: searchNodes,
+      ms: Math.round(performance.now() - started),
+      score: Math.round(bestScore),
+      book: false
+    };
+    return bestMove;
+  }
+
+  /* =========================================================
+     界面与棋局控制
+     ========================================================= */
+  const LEVEL_STORAGE = "catball_chess_level_v1";
+  let game = new Chess();
+  let legalMoves = game.legalMoves();
+  let selected = null;
+  let lastMove = null;
+  let flipped = false;
+  let aiThinking = false;
+  let aiToken = 0;
+  let gameOver = false;
+  let pendingPromotion = null;
+  let difficulty = "medium";
+  let toastTimer = 0;
+
+  try {
+    const saved = localStorage.getItem(LEVEL_STORAGE);
+    if (saved && LEVELS[saved]) difficulty = saved;
+  } catch { /* 忽略存储异常 */ }
+
+  const el = id => document.getElementById(id);
+  const boardEl = el("board");
+  const promoEl = el("promotion");
+  const promoOptions = el("promoOptions");
+  const HUMAN = WHITE;
+  const AI = BLACK;
+
+  const PIECE_SVG = {
+    [PAWN]: `<circle class="body" cx="32" cy="18" r="9"/><path class="body" d="M24 27 Q32 23 40 27 L44 43 Q32 37 20 43 Z"/><rect class="body" x="16" y="43" width="32" height="8" rx="3"/>`,
+    [KNIGHT]: `<path class="body" d="M17 50 L20 38 Q21 31 27 27 L24 20 Q25 14 31 13 Q43 20 45 32 L44 50 Z"/><path class="detail" d="M31 21c3 2 5 5 5 9" stroke="var(--pc-stroke)" fill="none"/><circle class="detail" cx="28" cy="27" r="1.8"/>`,
+    [BISHOP]: `<path class="body" d="M32 12 Q42 19 39 29 Q46 34 42 43 L22 43 Q18 34 25 29 Q22 19 32 12 Z"/><circle class="body" cx="32" cy="9" r="3.4"/><rect class="body" x="18" y="43" width="28" height="8" rx="3"/><path class="detail" d="M32 19v17M25 27h14" stroke="var(--pc-stroke)" fill="none"/>`,
+    [ROOK]: `<path class="body" d="M17 18h6v5h4v-5h5v5h4v-5h5v5h4v-5h6v14l-4 4v10h-26v-10l-4-4Z"/><rect class="body" x="17" y="43" width="30" height="8" rx="3"/>`,
+    [QUEEN]: `<path class="body" d="M13 21l6 8 5-12 8 10 8-10 5 12 6-8 2 23h-42Z"/><circle class="body" cx="14" cy="19" r="3"/><circle class="body" cx="32" cy="15" r="3"/><circle class="body" cx="50" cy="19" r="3"/><rect class="body" x="15" y="43" width="34" height="8" rx="3"/>`,
+    [KING]: `<path class="body" d="M28 8h8v6h6v8h-6v6h-8v-6h-6v-8h6Z"/><path class="body" d="M19 28q13-8 26 0l3 16h-32Z"/><rect class="body" x="15" y="43" width="34" height="8" rx="3"/>`
+  };
+
+  function pieceSvg(p, extraClass = "") {
+    const type = typeOf(p);
+    const color = colorOf(p);
+    return `<svg class="piece ${color === WHITE ? "white" : "black"} ${extraClass}" viewBox="0 0 64 64" aria-hidden="true">${PIECE_SVG[type] || ""}</svg>`;
+  }
+
+  function setDifficulty(key, silent = false) {
+    if (!LEVELS[key]) return;
+    difficulty = key;
+    try { localStorage.setItem(LEVEL_STORAGE, key); } catch { /* 忽略 */ }
+    document.querySelectorAll(".level-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.level === key));
+    el("topName").textContent = LEVELS[key].name;
+    el("levelMeta").textContent = LEVELS[key].label;
+    if (!silent) toast(`AI 难度：${LEVELS[key].name}（下一手生效）`);
+    renderStatus();
+  }
+
+  function setCaptured() {
+    const captured = [[], []];
+    for (const m of game.history) {
+      if (m.captured) captured[colorOf(m.captured)].push(m.captured);
+    }
+    const sortPiece = (a, b) => PIECE_VALUES[typeOf(b)] - PIECE_VALUES[typeOf(a)];
+    captured[WHITE].sort(sortPiece);
+    captured[BLACK].sort(sortPiece);
+    const build = list => list.length ? list.map(p => pieceSvg(p, "mini")).join("") : `<span class="empty">暂无提子</span>`;
+    el("capturedTop").innerHTML = build(captured[WHITE]);
+    el("capturedBottom").innerHTML = build(captured[BLACK]);
+  }
+
+  function renderBoard() {
+    const check = game.inCheck();
+    const kingSq = game.kingSq[game.turn];
+    const targetSet = new Map();
+    if (selected !== null) {
+      for (const m of legalMoves) {
+        if (m.from !== selected) continue;
+        const key = m.to;
+        const current = targetSet.get(key);
+        if (!current || m.captured) targetSet.set(key, m);
+      }
+    }
+    boardEl.innerHTML = "";
+    for (let row = 0; row < 8; row++) {
+      const rank = flipped ? row : 7 - row;
+      for (let col = 0; col < 8; col++) {
+        const file = flipped ? 7 - col : col;
+        const sq = rank * 16 + file;
+        const p = game.board[sq];
+        const light = ((rank + file) & 1) === 0;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sq " + (light ? "light" : "dark");
+        btn.dataset.sq = String(sq);
+        btn.setAttribute("role", "gridcell");
+        btn.setAttribute("aria-label", sqName(sq) + (p ? " " + (colorOf(p) === WHITE ? "白" : "黑") + "棋" : ""));
+        if (lastMove && (sq === lastMove.from || sq === lastMove.to)) btn.classList.add("last");
+        if (selected === sq) btn.classList.add("selected");
+        if (check && sq === kingSq) btn.classList.add("check");
+        if (targetSet.has(sq)) {
+          btn.classList.add("target");
+          if (targetSet.get(sq).captured || (targetSet.get(sq).flags & FLAG_EP)) btn.classList.add("capture-target");
+          btn.innerHTML = `<span class="move-dot"></span>`;
+        }
+        if (p) btn.insertAdjacentHTML("beforeend", pieceSvg(p));
+        if (col === 0) btn.insertAdjacentHTML("beforeend", `<span class="coord rank">${rank + 1}</span>`);
+        if (row === 7) btn.insertAdjacentHTML("beforeend", `<span class="coord file">${FILE_NAMES[file]}</span>`);
+        btn.addEventListener("click", () => onSquareClick(sq));
+        boardEl.appendChild(btn);
+      }
+    }
+    el("moveCounter").textContent = "第 " + game.fullmove + " 回合";
+  }
+
+  function renderHistory() {
+    const log = el("moveLog");
+    if (!game.history.length) {
+      log.innerHTML = `<div class="move-row"><span class="no">—</span><span class="empty">还没有走棋</span><span></span></div>`;
+      el("moveCount").textContent = "0 手";
+      return;
+    }
+    const rows = [];
+    for (let i = 0; i < game.history.length; i += 2) {
+      const white = game.history[i]?.san || "—";
+      const black = game.history[i + 1]?.san || "";
+      rows.push(`<div class="move-row"><span class="no">${i / 2 + 1}.</span><b>${white}</b><b>${black || '<span class="empty">…</span>'}</b></div>`);
+    }
+    log.innerHTML = rows.join("");
+    log.scrollTop = log.scrollHeight;
+    el("moveCount").textContent = game.history.length + " 手";
+  }
+
+  function renderStatus() {
+    const status = game.status(legalMoves);
+    gameOver = status.over;
+    const dot = el("statusDot");
+    dot.className = "dot";
+    if (aiThinking) {
+      dot.classList.add("think");
+      el("turnTag").textContent = "AI 回合";
+      el("statusTitle").textContent = "AI 正在计算";
+      el("statusCopy").textContent = `${LEVELS[difficulty].name} AI 正在搜索最佳走法，请稍候…`;
+      el("topDot").className = "status-dot thinking";
+      el("bottomDot").className = "status-dot";
+      el("bottomSub").textContent = "等待 AI 落子";
+    } else if (status.over) {
+      dot.classList.add(status.type === "checkmate" ? "warn" : "warn");
+      el("turnTag").textContent = "对局结束";
+      const humanWon = status.winner === HUMAN;
+      const aiWon = status.winner === AI;
+      el("statusTitle").textContent = status.type === "checkmate"
+        ? (humanWon ? "将死 · 你赢了" : "将死 · AI 获胜")
+        : "和棋";
+      el("statusCopy").textContent = status.type === "checkmate"
+        ? "王已被将军且没有合法应手，对局结束。可以悔棋，或开始新对局。"
+        : status.type === "stalemate"
+          ? "无子可动，但王未被将军，按规则判和。"
+          : status.type === "fifty"
+            ? "连续 50 回合没有吃子或推进兵，判和。"
+            : "双方剩余材料不足以将死，判和。";
+      el("topDot").className = "status-dot";
+      el("bottomDot").className = "status-dot";
+      el("bottomSub").textContent = humanWon ? "你获胜" : aiWon ? "AI 获胜" : "和棋";
+    } else if (status.check) {
+      dot.classList.add("warn");
+      el("turnTag").textContent = game.turn === HUMAN ? "你的回合" : "AI 回合";
+      el("statusTitle").textContent = game.turn === HUMAN ? "你被将军了" : "AI 被将军了";
+      el("statusCopy").textContent = "必须应将：移动王、吃掉将军的棋子，或用其他棋子挡住攻击。";
+      el("bottomSub").textContent = game.turn === HUMAN ? "请先应将" : "AI 正在应将";
+    } else {
+      el("turnTag").textContent = game.turn === HUMAN ? "你的回合" : "AI 回合";
+      el("statusTitle").textContent = game.turn === HUMAN ? "轮到你了" : "AI 正在走棋";
+      el("statusCopy").textContent = game.turn === HUMAN
+        ? "点击自己的棋子查看合法落点，再点击圆点完成落子。"
+        : "AI 会读取当前局面并搜索下一手。";
+      el("bottomSub").textContent = game.turn === HUMAN ? "轮到你走棋" : "等待 AI";
+      el("topDot").className = "status-dot";
+      el("bottomDot").className = "status-dot";
+    }
+    el("btnUndo").disabled = aiThinking || game.history.length === 0;
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderHistory();
+    setCaptured();
+    renderStatus();
+    el("boardHint").textContent = gameOver ? "对局结束 · 可悔棋或新开一局" : aiThinking ? "AI 思考中…" : "点击棋子，再点击圆点落子";
+  }
+
+  function toast(message) {
+    const node = el("toast");
+    node.textContent = message;
+    node.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove("show"), 1900);
+  }
+
+  function refreshLegal() {
+    legalMoves = game.legalMoves();
+  }
+
+  function onSquareClick(sq) {
+    if (aiThinking || gameOver || pendingPromotion) return;
+    if (game.turn !== HUMAN) return;
+    const p = game.board[sq];
+    if (selected !== null) {
+      const candidates = legalMoves.filter(m => m.from === selected && m.to === sq);
+      if (candidates.length) {
+        if (candidates.some(m => m.flags & FLAG_PROMO)) {
+          pendingPromotion = { from: selected, to: sq };
+          showPromotion(candidates);
+        } else {
+          performMove(candidates[0]);
+        }
+        return;
+      }
+    }
+    if (p && colorOf(p) === HUMAN) {
+      selected = sq;
+      renderBoard();
+      el("boardHint").textContent = "已选中 " + sqName(sq) + "，点击圆点落子";
+    } else {
+      selected = null;
+      renderBoard();
+    }
+  }
+
+  function showPromotion(candidates) {
+    promoOptions.innerHTML = "";
+    const color = colorOf(candidates[0].piece);
+    for (const type of [QUEEN, ROOK, BISHOP, KNIGHT]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "promo-btn";
+      button.innerHTML = pieceSvg(pieceOf(type, color)) + `<span>${{ [QUEEN]: "后", [ROOK]: "车", [BISHOP]: "象", [KNIGHT]: "马" }[type]}</span>`;
+      button.addEventListener("click", () => {
+        const chosen = legalMoves.find(m => pendingPromotion && m.from === pendingPromotion.from && m.to === pendingPromotion.to && m.promo === type);
+        pendingPromotion = null;
+        promoEl.hidden = true;
+        if (chosen) performMove(chosen);
+      });
+      promoOptions.appendChild(button);
+    }
+    promoEl.hidden = false;
+  }
+
+  function performMove(move) {
+    const san = game.san(move);
+    move.san = san;
+    game.makeMove(move, true);
+    lastMove = move;
+    selected = null;
+    refreshLegal();
+    renderAll();
+    if (gameOver) return;
+    if (game.turn !== HUMAN) scheduleAI();
+  }
+
+  function scheduleAI() {
+    if (gameOver || game.turn === HUMAN) return;
+    const token = ++aiToken;
+    aiThinking = true;
+    renderStatus();
+    el("boardHint").textContent = "AI 思考中…";
+    setTimeout(() => {
+      if (token !== aiToken || gameOver) { aiThinking = false; return; }
+      let move = null;
+      const started = performance.now();
+      try {
+        move = chooseMove(game, difficulty);
+      } catch (error) {
+        console.error("AI 搜索失败", error);
+      }
+      aiThinking = false;
+      if (token !== aiToken) return;
+      if (!move) {
+        gameOver = true;
+        renderAll();
+        return;
+      }
+      if (performance.now() - started > 3600) console.info("AI 长考耗时", Math.round(performance.now() - started), "ms");
+      performMove(move);
+    }, 55);
+  }
+
+  function newGame() {
+    aiToken++;
+    aiThinking = false;
+    pendingPromotion = null;
+    promoEl.hidden = true;
+    game = new Chess();
+    selected = null;
+    lastMove = null;
+    gameOver = false;
+    refreshLegal();
+    renderAll();
+    toast("新对局开始 · 你执白先行");
+  }
+
+  function undo() {
+    if (aiThinking || !game.history.length) return;
+    aiToken++;
+    let count = 0;
+    const target = HUMAN;
+    while (game.history.length && count < 2) {
+      const last = game.history[game.history.length - 1];
+      game.undoMove(last);
+      count++;
+      if (game.turn === target) break;
+    }
+    lastMove = game.history[game.history.length - 1] || null;
+    selected = null;
+    gameOver = false;
+    pendingPromotion = null;
+    promoEl.hidden = true;
+    refreshLegal();
+    renderAll();
+    toast("已悔棋");
+    if (game.turn !== HUMAN && !gameOver) scheduleAI();
+  }
+
+  function updateDifficultyButtons() {
+    document.querySelectorAll(".level-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.level === difficulty));
+    el("topName").textContent = LEVELS[difficulty].name;
+    el("levelMeta").textContent = LEVELS[difficulty].label;
+  }
+
+  function init() {
+    document.querySelectorAll(".level-btn").forEach(btn => btn.addEventListener("click", () => setDifficulty(btn.dataset.level)));
+    el("btnNew").addEventListener("click", newGame);
+    el("btnNewTop").addEventListener("click", newGame);
+    el("btnUndo").addEventListener("click", undo);
+    el("btnFlip").addEventListener("click", () => {
+      flipped = !flipped;
+      renderBoard();
+      toast(flipped ? "棋盘已翻转" : "棋盘已恢复");
+    });
+    setDifficulty(difficulty, true);
+    updateDifficultyButtons();
+    renderAll();
+  }
+
+  init();
+
+  // 暴露少量调试接口，便于自测棋规与 AI；不影响界面。
+  window.ChessApp = {
+    Chess,
+    get game() { return game; },
+    get legalMoves() { return legalMoves; },
+    get lastSearch() { return lastSearch; },
+    chooseMove,
+    newGame,
+    setDifficulty,
+    loadPosition(fen) {
+      aiToken++;
+      aiThinking = false;
+      game = new Chess(fen);
+      selected = null;
+      lastMove = null;
+      gameOver = false;
+      refreshLegal();
+      renderAll();
+      return game.status(legalMoves);
+    },
+    perft(depth) { return game.perft(depth); },
+    evaluate() { return evaluate(game); }
+  };
+})();
+</script>
+</body>
+</html>
