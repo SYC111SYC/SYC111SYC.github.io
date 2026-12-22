@@ -2665,6 +2665,33 @@
             50% { transform: translateY(2px) rotate(1deg); }
         }
 
+    
+        /* 游戏中心：站内游戏入口 */
+        .game-open {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            background: #0969da;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .game-open:hover {
+            background: #0757b8;
+        }
+
+        .game-open span {
+            transition: transform .18s ease;
+        }
+
+        .game-open:hover span {
+            transform: translateX(3px);
+        }
     </style>
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
@@ -3079,6 +3106,7 @@
             <a href="giftcard.html">礼品卡</a>
             <a href="problems.html">题目悬赏</a>
             <a href="pvpgame.html">对战游戏~</a>
+            <a href="chess.html">猫球象棋</a>
         </nav>
     </header>
 
@@ -3163,6 +3191,11 @@
                         title="Chrome小恐龙游戏">
                     </iframe>
                 </div>
+            </div>
+            <div class="game-item">
+                <h4>♟️ 猫球国际象棋</h4>
+                <p class="game-tip">经典国际象棋 + 猫球象棋双模式，四档 AI，手机可直接下棋。</p>
+                <a class="game-open" href="chess.html">进入棋盘 <span aria-hidden="true">→</span></a>
             </div>
         </div>
     </div>
