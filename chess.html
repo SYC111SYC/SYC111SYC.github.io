@@ -172,6 +172,76 @@
     .move-card{grid-column:1/-1}
     .board-wrap{width:min(100%,620px)}
   }
+
+  /* 猫球技能 */
+  .skill-card{padding-bottom:10px}
+  .skill-list{display:grid;gap:6px}
+  .skill-chip{
+    display:grid;grid-template-columns:1fr auto;gap:2px 7px;align-items:center;text-align:left;
+    border:1px solid var(--line);border-radius:7px;background:#f7f8f9;padding:7px 9px;
+    color:var(--text);cursor:pointer;font-size:11px;line-height:1.4;transition:border-color .15s,background .15s;
+  }
+  .skill-chip:hover:not(:disabled){border-color:#8fb0ff;background:#eef3ff}
+  .skill-chip.active{border-color:#8fb0ff;background:#e8f0ff;box-shadow:0 0 0 2px rgba(143,176,255,.16)}
+  .skill-chip.used{opacity:.5;cursor:default}
+  .skill-chip b{font-size:11px}
+  .skill-chip small{grid-column:1/-1;color:var(--muted);font-size:9px;line-height:1.45}
+  .skill-chip em{font-style:normal;color:var(--blue);font-size:9px;font-weight:700}
+  .skill-empty{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+  .skill-draft{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:rgba(17,26,33,.42);backdrop-filter:blur(2px);
+  }
+  .skill-draft[hidden]{display:none}
+  .skill-draft-card{
+    width:min(100%,430px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;
+    border:1px solid var(--line-strong);border-radius:10px;padding:16px;box-shadow:0 12px 40px rgba(20,30,46,.18)
+  }
+  .skill-draft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:3px}
+  .skill-draft-head h3{margin:0;font-size:16px;letter-spacing:.02em}
+  .skill-draft-head p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+  .skill-points{flex:0 0 auto;border:1px solid #dbe5d8;border-radius:6px;background:#f3f8f1;color:#486b48;padding:5px 7px;font-size:10px;font-weight:750;white-space:nowrap}
+  .skill-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+  .skill-option{
+    position:relative;text-align:left;border:1px solid var(--line);border-radius:8px;background:#f8f9fa;
+    padding:9px;color:var(--text);cursor:pointer;line-height:1.4;transition:.15s;min-height:88px
+  }
+  .skill-option:hover{border-color:#b7c8e8;background:#f2f5fa}
+  .skill-option.selected{border-color:#8fb0ff;background:#eaf1ff;box-shadow:inset 0 0 0 1px #8fb0ff}
+  .skill-option.locked{background:#fbfafa;border-color:#e7dddd}
+  .skill-option .skill-title{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800}
+  .skill-option .skill-mark{font-size:15px;line-height:1;color:#7b8ca3}
+  .skill-option .skill-desc{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
+  .skill-option .skill-cost{display:block;margin-top:6px;font-size:9px;color:#9a6a22;font-weight:750}
+  .skill-option .skill-cost.unlocked{color:#4b7a4b}
+  .skill-option .skill-pick{position:absolute;right:5px;bottom:5px;width:14px;height:14px;border:1px solid #cbd1dc;border-radius:50%;background:#fff;color:transparent;font-size:8px;line-height:12px;text-align:center}
+  .skill-option.selected .skill-pick{background:#6f9cf5;border-color:#6f9cf5;color:#fff}
+  .skill-draft-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px;padding-top:11px;border-top:1px solid #eef0f3}
+  .skill-draft-foot .skill-count{color:var(--muted);font-size:10px}
+  .skill-draft-actions{display:flex;gap:6px;align-items:center}
+  .skill-link{border:0;background:transparent;color:var(--muted);font-size:10px;text-decoration:underline;cursor:pointer;padding:6px 2px}
+  .skill-start{border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;padding:8px 14px;font-size:11px;font-weight:750;cursor:pointer}
+  .skill-start:disabled{opacity:.4;cursor:not-allowed}
+  .skill-badge{
+    position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;
+    min-width:12px;height:12px;padding:0 2px;border:1px solid #fff;border-radius:6px;
+    background:#f0b84b;color:#3c2a08;font-size:7px;line-height:10px;font-weight:850;font-family:system-ui,sans-serif;
+    pointer-events:none;
+  }
+  .skill-badge.left{left:-2%;bottom:7%;background:#e4b74c}
+  .skill-badge.token{left:-2%;top:7%;bottom:auto;background:#8b9dc3;color:#fff}
+  .skill-badge.right{right:-2%;bottom:7%;background:#d88b61;color:#fff}
+  .skill-badge.curse{right:-2%;top:40%;background:#8c5d9e;color:#fff;font-size:8px}
+  .skill-badge.dodge{right:-2%;top:40%;background:#5a92a8;color:#fff}
+  .boulder-mark{
+    position:absolute;inset:16%;z-index:2;display:grid;place-items:center;pointer-events:none;
+    color:#68717c;font-size:8px;font-weight:800;line-height:1;
+    background:linear-gradient(145deg,#d9dde2,#aab3bd 62%,#8e98a3);border:1px solid #8f99a5;border-radius:42% 56% 45% 50%;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 2px rgba(30,40,55,.18);transform:rotate(-8deg)
+  }
+  .boulder-mark small{font-size:6px;color:#4e5660;font-weight:700}
+  .sq.boulder{cursor:not-allowed}
+
   @media (max-width: 560px){
     .app{width:calc(100% - 12px);padding-top:8px}
     .topbar{margin-bottom:8px;padding-bottom:8px}
@@ -269,6 +339,7 @@
   }
 
 </style>
+<link rel="stylesheet" href="css/account.css">
 </head>
 <body>
 <div class="app">
@@ -361,6 +432,12 @@
         <p class="tip" style="margin-top:10px">规则完整：王车易位、吃过路兵、兵升变、将死与和棋判定。切换难度会从下一手生效。</p>
       </section>
 
+      <section class="card skill-card" id="skillCard">
+        <div class="card-label"><span>本局技能</span><span id="skillMeta">0 / 2</span></div>
+        <div class="skill-list" id="skillList"></div>
+        <p class="skill-empty" id="skillHint">猫球象棋专属：开局可从 5 个技能中选择 2 个，一次性使用。</p>
+      </section>
+
       <section class="card move-card">
         <div class="card-label"><span>棋谱</span><span id="moveCount">0 手</span></div>
         <div class="move-log" id="moveLog"><div class="move-row"><span class="no">—</span><span class="empty">还没有走棋</span><span></span></div></div>
@@ -375,8 +452,28 @@
 
   <footer class="footer">Catball Chess · 标准棋规 · 不依赖外部引擎<br><a href="index.html">返回猫球小站</a></footer>
 </div>
+<div class="skill-draft" id="skillDraft" hidden>
+  <div class="skill-draft-card" role="dialog" aria-modal="true" aria-labelledby="skillDraftTitle">
+    <div class="skill-draft-head">
+      <div>
+        <h3 id="skillDraftTitle">开局技能</h3>
+        <p>猫球象棋专属。选择 2 个一次性技能，使用后本局失效。</p>
+      </div>
+      <span class="skill-points" id="skillPoints">积分加载中</span>
+    </div>
+    <div class="skill-options" id="skillOptions"></div>
+    <div class="skill-draft-foot">
+      <span class="skill-count" id="skillCount">已选 0 / 2</span>
+      <div class="skill-draft-actions">
+        <button class="skill-link" type="button" id="skillSkip">不用技能</button>
+        <button class="skill-start" type="button" id="skillStart" disabled>开始对局</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
+<script src="js/account.js"></script>
 <script>
 (() => {
   "use strict";
@@ -938,10 +1035,119 @@
       super(fen);
       this.variant = "catball";
       this.variantSeed = Math.floor(Math.random() * 0x7fffffff);
+      this.boulders = new Map();
+      this.rookTokens = new Set();
+      this.guards = new Map();
+      this.curses = new Map();
+    }
+
+    resetSkills() {
+      this.boulders = new Map();
+      this.rookTokens = new Set();
+      this.guards = new Map();
+      this.curses = new Map();
+    }
+
+    snapshotSkills() {
+      return {
+        boulders: new Map(this.boulders || []),
+        rookTokens: new Set(this.rookTokens || []),
+        guards: new Map(this.guards || []),
+        curses: new Map(Array.from(this.curses || [], ([sq, curse]) => [sq, { ...curse }]))
+      };
+    }
+
+    restoreSkills(snap) {
+      if (!snap) return;
+      this.boulders = new Map(snap.boulders || []);
+      this.rookTokens = new Set(snap.rookTokens || []);
+      this.guards = new Map(snap.guards || []);
+      this.curses = new Map(Array.from(snap.curses || [], ([sq, curse]) => [sq, { ...curse }]));
+    }
+
+    boulderAt(sq) {
+      return Boolean(this.boulders && this.boulders.has(sq));
+    }
+
+    tickBoulders() {
+      if (!this.boulders || !this.boulders.size) return;
+      for (const [sq, turns] of Array.from(this.boulders.entries())) {
+        const left = Number(turns) - 1;
+        if (left <= 0) this.boulders.delete(sq);
+        else this.boulders.set(sq, left);
+      }
+    }
+
+    skillEvents(m) {
+      if (!m.events || !m.events.length) return;
+      const leave = m.events.filter(e => !String(e).startsWith("【"));
+      m.events = leave.concat(m.skillEvents || []);
+    }
+
+    makeGuardMove(m, record = false) {
+      const us = this.turn;
+      const them = other(us);
+      m.prevCastling = this.castling;
+      m.prevEp = this.ep;
+      m.prevHalf = this.halfmove;
+      m.prevFull = this.fullmove;
+      m.recorded = Boolean(record);
+      m.guardBlocked = "life";
+      m.capturedSq = m.to;
+      m.events = ["生命令牌救下了 " + pieceName(m.captured || this.board[m.to]) + "，攻击方被弹回原位"];
+      this.ep = -1;
+      this.halfmove = 0;
+      if (us === BLACK) this.fullmove++;
+      this.turn = them;
+      if (record) this.history.push(m);
+      this.tickBoulders();
+      return m;
+    }
+
+    makeDodgeMove(m, record = false) {
+      const us = this.turn;
+      const them = other(us);
+      const target = this.board[m.to];
+      const dodgeFrom = m.to;
+      const dodgeTo = this.findDodgeSquare(dodgeFrom, colorOf(target), us);
+      if (dodgeTo < 0) {
+        this.board[m.to] = target;
+        return this.makeGuardMove(m, record);
+      }
+      m.prevCastling = this.castling;
+      m.prevEp = this.ep;
+      m.prevHalf = this.halfmove;
+      m.prevFull = this.fullmove;
+      m.recorded = Boolean(record);
+      m.dodgeBlocked = true;
+      m.dodgeFrom = dodgeFrom;
+      m.dodgeTo = dodgeTo;
+      m.capturedSq = dodgeFrom;
+      this.board[dodgeFrom] = 0;
+      this.board[dodgeTo] = target;
+      if (typeOf(target) === KING) this.kingSq[colorOf(target)] = dodgeTo;
+      m.events = ["闪身步：棋子闪到了 " + sqName(dodgeTo) + "，攻击落空"];
+      this.ep = -1;
+      this.halfmove = 0;
+      if (us === BLACK) this.fullmove++;
+      this.turn = them;
+      if (record) this.history.push(m);
+      this.tickBoulders();
+      return m;
+    }
+
+    findDodgeSquare(from, color, attackerColor) {
+      const candidates = KING_OFFSETS
+        .map(off => from + off)
+        .filter(sq => this.inBoard(sq) && this.board[sq] === 0 && !this.boulderAt(sq));
+      const safe = candidates.filter(sq => !this.isAttacked(sq, attackerColor));
+      const pool = safe.length ? safe : candidates;
+      return pool.length ? pool[0] : -1;
     }
 
     loadFen(fen = START_FEN) {
       this.variant = "catball";
+      this.resetSkills();
       this.board.fill(0);
       this.kingSq = [-1, -1];
       this.history = [];
@@ -992,6 +1198,10 @@
       c.fullmove = this.fullmove;
       c.history = this.history.slice();
       c.variantSeed = this.variantSeed;
+      c.boulders = new Map(this.boulders || []);
+      c.rookTokens = new Set(this.rookTokens || []);
+      c.guards = new Map(this.guards || []);
+      c.curses = new Map(Array.from(this.curses || [], ([sq, curse]) => [sq, { ...curse }]));
       return c;
     }
 
@@ -1037,15 +1247,20 @@
         for (const dir of dirs) {
           let s = sq + dir;
           while (this.inBoard(s)) {
+            if (this.boulderAt(s)) break;
             const p = this.board[s];
             if (p) {
               if (colorOf(p) === byColor) {
                 const type = typeOf(p);
-                if (diagonal && type === BISHOP) return true;
-                if (!diagonal && type === ROOK) return true;
-                if (type === QUEEN) {
-                  const morph = this.morphTypeAt(s);
-                  if (morph === QUEEN || (diagonal && morph === BISHOP) || (!diagonal && morph === ROOK)) return true;
+                if (this.rookTokens && this.rookTokens.has(s)) {
+                  if (!diagonal) return true;
+                } else {
+                  if (diagonal && type === BISHOP) return true;
+                  if (!diagonal && type === ROOK) return true;
+                  if (type === QUEEN) {
+                    const morph = this.morphTypeAt(s);
+                    if (morph === QUEEN || (diagonal && morph === BISHOP) || (!diagonal && morph === ROOK)) return true;
+                  }
                 }
               }
               break;
@@ -1096,17 +1311,35 @@
         if (!p || colorOf(p) !== us) continue;
         const type = typeOf(p);
 
+        if (this.rookTokens && this.rookTokens.has(from)) {
+          for (const dir of ROOK_DIRS) {
+            let to = from + dir;
+            while (this.inBoard(to)) {
+              if (this.boulderAt(to)) break;
+              const target = this.board[to];
+              if (target === 0) {
+                if (!capturesOnly) this.addMove(moves, from, to, 0);
+              } else {
+                if (colorOf(target) === them) this.addVariantCapture(moves, from, to, 0);
+                break;
+              }
+              to += dir;
+            }
+          }
+          continue;
+        }
+
         if (type === PAWN) {
           const dir = us === WHITE ? 16 : -16;
           const startRank = us === WHITE ? 1 : 6;
           const promoRank = us === WHITE ? 7 : 0;
           const one = from + dir;
           const elite = isElitePiece(p);
-          if (this.inBoard(one) && this.board[one] === 0) {
+          if (this.inBoard(one) && this.board[one] === 0 && !this.boulderAt(one)) {
             if (sqRank(one) === promoRank) this.addPromotions(moves, from, one, 0);
             else if (!capturesOnly) this.addMove(moves, from, one, 0);
             const start = sqRank(from) === startRank ? from + dir * 2 : -1;
-            if (start >= 0 && this.inBoard(start) && this.board[start] === 0 && !capturesOnly) {
+            if (start >= 0 && this.inBoard(start) && this.board[start] === 0 && !this.boulderAt(start) && !capturesOnly) {
               this.addMove(moves, from, start, FLAG_DOUBLE);
             }
           }
@@ -1122,7 +1355,7 @@
             }
           }
           if (elite) {
-            if (this.inBoard(one)) {
+            if (this.inBoard(one) && !this.boulderAt(one)) {
               const target = this.board[one];
               if (target && colorOf(target) === them) {
                 if (sqRank(one) === promoRank) this.addPromotions(moves, from, one, 0);
@@ -1131,7 +1364,7 @@
             }
             for (const df of [-2, 2]) {
               const to = from + dir * 2 + df;
-              if (!this.inBoard(to)) continue;
+              if (!this.inBoard(to) || this.boulderAt(to)) continue;
               const target = this.board[to];
               if (!target || colorOf(target) !== them) continue;
               if (sqRank(to) === promoRank) this.addPromotions(moves, from, to, 0);
@@ -1158,7 +1391,7 @@
         if (type === KING) {
           for (const off of KING_OFFSETS) {
             const to = from + off;
-            if (!this.inBoard(to)) continue;
+            if (!this.inBoard(to) || this.boulderAt(to)) continue;
             const target = this.board[to];
             if (target && colorOf(target) === us) continue;
             if (capturesOnly && !target) continue;
@@ -1191,7 +1424,7 @@
           const offsets = morph === KNIGHT ? KNIGHT_OFFSETS : KING_OFFSETS;
           for (const off of offsets) {
             const to = from + off;
-            if (!this.inBoard(to)) continue;
+            if (!this.inBoard(to) || (morph === KING && this.boulderAt(to))) continue;
             const target = this.board[to];
             if (target && colorOf(target) === us) continue;
             if (capturesOnly && !target) continue;
@@ -1208,6 +1441,7 @@
         for (const dir of dirs) {
           let to = from + dir;
           while (this.inBoard(to)) {
+            if (this.boulderAt(to)) break;
             const target = this.board[to];
             if (target === 0) {
               if (!capturesOnly) this.addMove(moves, from, to, 0);
@@ -1223,17 +1457,71 @@
     }
 
     makeMove(m, record = false) {
-      if (m.flags & FLAG_BUMP) return this.makeBumpMove(m, record);
+      if (m.flags & FLAG_BUMP) {
+        if (record) m.skillSnapshot = this.snapshotSkills();
+        return this.makeBumpMove(m, record);
+      }
       m.events = [];
+      m.skillEvents = [];
       m.pushFrom = null;
       m.pushTo = null;
       m.pushedPiece = 0;
       m.spawnSq = null;
       m.spawnPiece = 0;
       m.eliteUpgrade = false;
+      m.guardBlocked = false;
+      m.dodgeBlocked = false;
+      m.curseDeath = false;
       const us = colorOf(m.piece);
       const them = other(us);
+      if (record) m.skillSnapshot = this.snapshotSkills();
+
+      const attackSq = (m.flags & FLAG_EP) ? (m.to + (us === WHITE ? -16 : 16)) : m.to;
+      const target = this.board[attackSq];
+      if (record && target && colorOf(target) === them) {
+        const guard = this.guards ? this.guards.get(attackSq) : null;
+        if (guard === "life" || guard === "dodge") {
+          this.guards.delete(attackSq);
+          m.skillEvents.push("【" + (guard === "life" ? "生命令牌" : "闪身步") + "已消耗】");
+          if (guard === "life") return this.makeGuardMove(m, record);
+          return this.makeDodgeMove(m, record);
+        }
+      }
+
+      if (record && m.captured && this.curses && this.curses.has(attackSq)) {
+        this.curses.delete(attackSq);
+        m.skillEvents.push("【诅咒符随被吃的棋子消散】");
+      }
+      if (record && m.captured && this.rookTokens && this.rookTokens.has(attackSq)) {
+        this.rookTokens.delete(attackSq);
+      }
+
       super.makeMove(m, record);
+
+      if (record) {
+        if (this.guards && this.guards.has(m.from)) {
+          this.guards.set(m.to, this.guards.get(m.from));
+          this.guards.delete(m.from);
+        }
+        if (this.rookTokens && this.rookTokens.has(m.from)) {
+          this.rookTokens.delete(m.from);
+          m.skillEvents.push("【战车令牌已消耗】");
+        }
+        if (this.curses && this.curses.has(m.from)) {
+          const curse = this.curses.get(m.from);
+          this.curses.delete(m.from);
+          curse.movesLeft = Number(curse.movesLeft || 4) - 1;
+          if (curse.movesLeft > 0) this.curses.set(m.to, curse);
+          if (Math.random() < 0.35) {
+            const cursedPiece = this.board[m.to];
+            this.board[m.to] = 0;
+            m.curseDeath = true;
+            m.curseDeathPiece = cursedPiece;
+            m.skillEvents.push("【诅咒符发作：棋子突然死亡】");
+          }
+        }
+        this.tickBoulders();
+      }
 
       if (typeOf(m.piece) === PAWN && !m.promo && m.captured && catCaptureValue(m.captured) >= 3) {
         this.board[m.to] |= ELITE_STATE;
@@ -1308,6 +1596,13 @@
       if (us === BLACK) this.fullmove++;
       this.turn = them;
       if (record) this.history.push(m);
+      if (record) {
+        if (this.rookTokens && this.rookTokens.has(m.from)) {
+          this.rookTokens.delete(m.from);
+          m.skillEvents = ["【战车令牌已消耗】"];
+        }
+        this.tickBoulders();
+      }
       return m;
     }
 
@@ -1322,6 +1617,32 @@
         this.halfmove = m.prevHalf;
         this.fullmove = m.prevFull;
         if (m.recorded) this.history.pop();
+        this.restoreSkills(m.skillSnapshot);
+        return;
+      }
+      if (m.guardBlocked) {
+        this.turn = other(this.turn);
+        this.board[m.from] = m.piece;
+        this.castling = m.prevCastling;
+        this.ep = m.prevEp;
+        this.halfmove = m.prevHalf;
+        this.fullmove = m.prevFull;
+        if (m.recorded) this.history.pop();
+        this.restoreSkills(m.skillSnapshot);
+        return;
+      }
+      if (m.dodgeBlocked) {
+        this.turn = other(this.turn);
+        this.board[m.dodgeTo] = 0;
+        this.board[m.to] = this.board[m.dodgeFrom] || m.captured;
+        this.board[m.from] = m.piece;
+        if (typeOf(m.captured) === KING) this.kingSq[colorOf(m.captured)] = m.to;
+        this.castling = m.prevCastling;
+        this.ep = m.prevEp;
+        this.halfmove = m.prevHalf;
+        this.fullmove = m.prevFull;
+        if (m.recorded) this.history.pop();
+        this.restoreSkills(m.skillSnapshot);
         return;
       }
       if (m.spawnSq !== null && m.spawnSq !== undefined) this.board[m.spawnSq] = 0;
@@ -1330,6 +1651,7 @@
         this.board[m.pushTo] = 0;
       }
       super.undoMove(m);
+      this.restoreSkills(m.skillSnapshot);
     }
 
     insufficientMaterial() { return false; }
@@ -1708,6 +2030,26 @@
   let difficulty = "medium";
   let toastTimer = 0;
 
+  const SKILL_DEFS = [
+    { id: "rook_token", name: "战车令牌", mark: "车", cost: 0, desc: "指定己方一枚棋子，它的下一次移动改为车的直线走法。走完令牌消失。" },
+    { id: "life_token", name: "生命令牌", mark: "命", cost: 0, desc: "指定己方一枚棋子（国王、王后除外），被吃时挡下一次攻击并留在原地。" },
+    { id: "boulder", name: "巨石", mark: "石", cost: 0, desc: "在空格生成一块持续 5 回合的石头，挡住除马以外的棋子。" },
+    { id: "dodge_step", name: "闪身步", mark: "闪", cost: 80, desc: "指定己方一枚棋子，被吃时闪到附近空格，攻击落空。解锁花费 80 积分。" },
+    { id: "curse_rune", name: "诅咒符", mark: "咒", cost: 95, desc: "对敌方一枚非国王/王后棋子施咒，它接下来 4 次移动都可能突然死亡。解锁花费 95 积分。" }
+  ];
+  const UNLOCK_STORAGE = "catball_chess_skill_unlocks_v1";
+  let skillUnlocks = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(UNLOCK_STORAGE) || "[]");
+    if (Array.isArray(saved)) skillUnlocks = new Set(saved.filter(id => SKILL_DEFS.some(s => s.id === id && s.cost > 0)));
+  } catch { /* 忽略存储异常 */ }
+  let runSkills = [];
+  let skillUsed = {};
+  let activeSkill = null;
+  let skillDraftOpen = false;
+  let draftPicks = [];
+  let accountPoints = null;
+
   try {
     const saved = localStorage.getItem(LEVEL_STORAGE);
     if (saved && LEVELS[saved]) difficulty = saved;
@@ -1804,7 +2146,7 @@
   function setCaptured() {
     const captured = [[], []];
     for (const m of game.history) {
-      if (m.captured) captured[colorOf(m.captured)].push(m.captured);
+      if (m.captured && !m.guardBlocked && !m.dodgeBlocked) captured[colorOf(m.captured)].push(m.captured);
     }
     const sortPiece = (a, b) => {
       const va = mode === "catball" ? catPieceValue(a) : PIECE_VALUES[typeOf(a)];
@@ -1868,6 +2210,22 @@
           btn.innerHTML = `<span class="move-dot"></span>`;
         }
         if (p) btn.insertAdjacentHTML("beforeend", pieceSvg(p, "", sq));
+        if (game.variant === "catball") {
+          const boulder = game.boulders.get(sq);
+          if (boulder) {
+            btn.classList.add("boulder");
+            btn.insertAdjacentHTML("beforeend", `<span class="boulder-mark" aria-hidden="true"><small>${boulder}</small></span>`);
+          }
+          if (p && game.rookTokens.has(sq)) btn.insertAdjacentHTML("beforeend", `<span class="skill-badge token" title="战车令牌">车</span>`);
+          if (p && game.guards.has(sq)) {
+            const guard = game.guards.get(sq);
+            btn.insertAdjacentHTML("beforeend", `<span class="skill-badge ${guard === "dodge" ? "dodge" : "left"}" title="${guard === "dodge" ? "闪身步" : "生命令牌"}">${guard === "dodge" ? "闪" : "+1"}</span>`);
+          }
+          if (p && game.curses.has(sq)) {
+            const curse = game.curses.get(sq);
+            btn.insertAdjacentHTML("beforeend", `<span class="skill-badge curse" title="诅咒符 ${curse.movesLeft} 次">咒${curse.movesLeft}</span>`);
+          }
+        }
         if (col === 0) btn.insertAdjacentHTML("beforeend", `<span class="coord rank">${rank + 1}</span>`);
         if (row === 7) btn.insertAdjacentHTML("beforeend", `<span class="coord file">${FILE_NAMES[file]}</span>`);
         btn.addEventListener("click", () => onSquareClick(sq));
@@ -1946,11 +2304,240 @@
     el("btnUndo").disabled = aiThinking || game.history.length === 0;
   }
 
+  function skillDef(id) {
+    return SKILL_DEFS.find(s => s.id === id) || null;
+  }
+
+  function skillUnlocked(id) {
+    const def = skillDef(id);
+    return Boolean(def && (def.cost === 0 || skillUnlocks.has(id)));
+  }
+
+  function saveUnlocks() {
+    try { localStorage.setItem(UNLOCK_STORAGE, JSON.stringify(Array.from(skillUnlocks))); } catch { /* 忽略 */ }
+  }
+
+  function readAccountPoints() {
+    try {
+      const snap = window.CatballAccount && window.CatballAccount.getSnapshot ? window.CatballAccount.getSnapshot() : null;
+      if (snap && snap.state) return Number(snap.state.points) || 0;
+    } catch { /* 忽略 */ }
+    return null;
+  }
+
+  function pointsText(points = accountPoints) {
+    return points === null ? "登录后查看积分" : `积分 ${points}`;
+  }
+
+  function refreshAccountPoints() {
+    accountPoints = readAccountPoints();
+    const label = el("skillPoints");
+    if (label) label.textContent = pointsText();
+  }
+
+  async function unlockSkill(id) {
+    const def = skillDef(id);
+    if (!def || !def.cost || skillUnlocked(id)) return;
+    if (!window.CatballAccount) { toast("账号组件未加载，稍后再试"); return; }
+    try { await window.CatballAccount.ready; } catch { /* 继续尝试读取快照 */ }
+    const snap = window.CatballAccount.getSnapshot ? window.CatballAccount.getSnapshot() : null;
+    if (!snap || !snap.state) {
+      toast("请先登录猫球账号，再用积分解锁");
+      if (window.CatballAccount.ensureLogin) window.CatballAccount.ensureLogin("解锁猫球象棋技能需要登录猫球账号。");
+      return;
+    }
+    accountPoints = Number(snap.state.points) || 0;
+    if (accountPoints < def.cost) {
+      toast(`积分不足：解锁「${def.name}」需要 ${def.cost} 积分`);
+      renderSkillDraft();
+      return;
+    }
+    if (!window.confirm(`花费 ${def.cost} 积分解锁「${def.name}」？`)) return;
+    const next = JSON.parse(JSON.stringify(snap.state));
+    next.points = Math.max(0, accountPoints - def.cost);
+    try {
+      window.CatballAccount.applyState(next, snap.revision, "chess-skill-unlock");
+      window.CatballAccount.markDirty();
+    } catch (error) {
+      console.error("扣除积分失败", error);
+      toast("积分扣除失败，请稍后再试");
+      return;
+    }
+    skillUnlocks.add(id);
+    saveUnlocks();
+    accountPoints = next.points;
+    toast(`已解锁「${def.name}」· 剩余 ${accountPoints} 积分`, 2400);
+    renderSkillDraft();
+    renderSkillCard();
+  }
+
+  function renderSkillDraft() {
+    const wrap = el("skillDraft");
+    if (!wrap) return;
+    refreshAccountPoints();
+    const options = el("skillOptions");
+    if (!options) return;
+    options.innerHTML = SKILL_DEFS.map(def => {
+      const unlocked = skillUnlocked(def.id);
+      const picked = draftPicks.includes(def.id);
+      const cost = def.cost ? (unlocked ? "已解锁" : `解锁 ${def.cost} 积分`) : "免费";
+      return `<button type="button" class="skill-option ${picked ? "selected" : ""} ${unlocked ? "" : "locked"}" data-skill="${def.id}">
+        <span class="skill-title">${def.name}<span class="skill-mark">${def.mark}</span></span>
+        <span class="skill-desc">${def.desc}</span>
+        <span class="skill-cost ${unlocked ? "unlocked" : ""}">${cost}</span>
+        <span class="skill-pick">✓</span>
+      </button>`;
+    }).join("");
+    const count = el("skillCount");
+    if (count) count.textContent = `已选 ${draftPicks.length} / 2`;
+    const start = el("skillStart");
+    if (start) start.disabled = draftPicks.length !== 2;
+    const points = el("skillPoints");
+    if (points) points.textContent = pointsText();
+  }
+
+  function openSkillDraft() {
+    skillDraftOpen = true;
+    draftPicks = [];
+    activeSkill = null;
+    const wrap = el("skillDraft");
+    if (wrap) wrap.hidden = false;
+    renderSkillDraft();
+  }
+
+  function closeSkillDraft() {
+    skillDraftOpen = false;
+    const wrap = el("skillDraft");
+    if (wrap) wrap.hidden = true;
+  }
+
+  function startWithSkills(skip = false) {
+    if (!skip && draftPicks.length !== 2) { toast("请选择 2 个技能，或选择不用技能"); return; }
+    runSkills = skip ? [] : draftPicks.slice();
+    skillUsed = {};
+    activeSkill = null;
+    closeSkillDraft();
+    selected = null;
+    refreshLegal();
+    renderAll();
+    toast(runSkills.length ? "技能已装备：本局可各使用一次" : "本局不携带技能");
+  }
+
+  function renderSkillCard() {
+    const list = el("skillList");
+    const meta = el("skillMeta");
+    const hint = el("skillHint");
+    if (!list || !meta || !hint) return;
+    if (mode !== "catball") {
+      list.innerHTML = `<p class="skill-empty">经典模式不使用技能。切换到猫球象棋后，每局开局可选择 2 个一次性技能。</p>`;
+      meta.textContent = "CLASSIC";
+      hint.textContent = "猫球象棋专属强化，不影响经典棋规。";
+      return;
+    }
+    if (!runSkills.length) {
+      list.innerHTML = `<p class="skill-empty">本局未携带技能。点击「新对局」重新选择。</p>`;
+      meta.textContent = "0 / 2";
+      hint.textContent = "开局技能每局重新选择，使用一次后失效。";
+      return;
+    }
+    const usedCount = runSkills.filter(id => skillUsed[id]).length;
+    meta.textContent = `${usedCount} 已用 / ${runSkills.length}`;
+    list.innerHTML = runSkills.map(id => {
+      const def = skillDef(id);
+      if (!def) return "";
+      const used = Boolean(skillUsed[id]);
+      const active = activeSkill === id;
+      return `<button type="button" class="skill-chip ${active ? "active" : ""} ${used ? "used" : ""}" data-skill="${id}" ${used ? "disabled" : ""}>
+        <b>${def.name}</b><em>${used ? "已使用" : active ? "选择目标" : "使用"}</em>
+        <small>${def.desc}</small>
+      </button>`;
+    }).join("");
+    hint.textContent = activeSkill
+      ? `「${skillDef(activeSkill).name}」待选择目标，点击棋盘上的合法图标位置。`
+      : "点击技能后选择目标；技能不消耗走棋回合。";
+  }
+
+  function activateSkill(id) {
+    if (mode !== "catball" || skillDraftOpen || gameOver || aiThinking || pendingPromotion) return;
+    if (!runSkills.includes(id) || skillUsed[id]) return;
+    if (game.turn !== HUMAN) { toast("只能在你的回合使用技能"); return; }
+    activeSkill = activeSkill === id ? null : id;
+    selected = null;
+    renderSkillCard();
+    renderBoard();
+    if (activeSkill) {
+      const def = skillDef(id);
+      el("boardHint").textContent = `技能：${def.name} · 请选择目标`;
+      toast(`请选择「${def.name}」的目标`, 1800);
+    } else {
+      el("boardHint").textContent = "已取消技能选择";
+    }
+  }
+
+  function finishSkill(id, message) {
+    skillUsed[id] = true;
+    activeSkill = null;
+    selected = null;
+    refreshLegal();
+    renderAll();
+    toast(message, 2300);
+  }
+
+  function tryApplySkill(sq) {
+    const id = activeSkill;
+    if (!id || mode !== "catball" || gameOver || aiThinking) return false;
+    const def = skillDef(id);
+    if (!def || !runSkills.includes(id) || skillUsed[id]) return true;
+    const p = game.board[sq];
+    const own = p && colorOf(p) === HUMAN;
+    const enemy = p && colorOf(p) === AI;
+    const type = typeOf(p);
+
+    if (id === "boulder") {
+      if (p) { toast("巨石只能放在空格"); return true; }
+      game.boulders.set(sq, 5);
+      finishSkill(id, `巨石已落在 ${sqName(sq)} · 持续 5 回合`);
+      return true;
+    }
+    if (id === "rook_token") {
+      if (!own) { toast("战车令牌只能指定己方棋子"); return true; }
+      if (game.rookTokens.has(sq)) { toast("这枚棋子已经有战车令牌"); return true; }
+      game.rookTokens.add(sq);
+      finishSkill(id, `战车令牌已绑在 ${sqName(sq)}，下一步按车走`);
+      return true;
+    }
+    if (id === "life_token") {
+      if (!own) { toast("生命令牌只能指定己方棋子"); return true; }
+      if (type === KING || type === QUEEN) { toast("国王和王后不能使用生命令牌"); return true; }
+      if (game.guards.has(sq)) { toast("这枚棋子已有防御技能"); return true; }
+      game.guards.set(sq, "life");
+      finishSkill(id, `生命令牌已加在 ${sqName(sq)}`);
+      return true;
+    }
+    if (id === "dodge_step") {
+      if (!own) { toast("闪身步只能指定己方棋子"); return true; }
+      if (game.guards.has(sq)) { toast("这枚棋子已有防御技能"); return true; }
+      game.guards.set(sq, "dodge");
+      finishSkill(id, `闪身步已部署在 ${sqName(sq)}`);
+      return true;
+    }
+    if (id === "curse_rune") {
+      if (!enemy) { toast("诅咒符只能对敌方棋子使用"); return true; }
+      if (type === KING || type === QUEEN) { toast("国王和王后不受诅咒符影响"); return true; }
+      if (game.curses.has(sq)) { toast("这枚棋子已经被诅咒"); return true; }
+      game.curses.set(sq, { movesLeft: 4 });
+      finishSkill(id, `诅咒符已贴在 ${sqName(sq)} · 4 次移动内可能暴毙`);
+      return true;
+    }
+    return true;
+  }
+
   function renderAll() {
     renderBoard();
     renderHistory();
     setCaptured();
     renderStatus();
+    renderSkillCard();
     el("boardHint").textContent = gameOver ? "对局结束 · 可悔棋或新开一局" : aiThinking ? "AI 思考中…" : "点击棋子，再点击圆点落子";
   }
 
@@ -1967,8 +2554,10 @@
   }
 
   function onSquareClick(sq) {
+    if (skillDraftOpen) return;
     if (aiThinking || gameOver || pendingPromotion) return;
     if (game.turn !== HUMAN) return;
+    if (activeSkill) { if (tryApplySkill(sq)) return; }
     const p = game.board[sq];
     if (selected !== null) {
       const candidates = legalMoves.filter(m => m.from === selected && m.to === sq);
@@ -2022,7 +2611,8 @@
     selected = null;
     refreshLegal();
     renderAll();
-    if (move.events && move.events.length) toast(move.events.join(" · "), 2600);
+    const moveEvents = (move.events || []).concat(move.skillEvents || []);
+    if (moveEvents.length) toast(moveEvents.join(" · "), 2600);
     if (gameOver) return;
     if (game.turn !== HUMAN) scheduleAI();
   }
@@ -2063,7 +2653,7 @@
       <div class="rule-row"><b>骑士狗球 · 3</b><span>走马步。被吃后狗球落到邻近空格，之后按王步移动和吃子。</span></div>
       <div class="rule-row"><b>象球主教 · 4</b><span>戴尖帽，需要被吃两次才死亡。第一次攻击只会撞一下并退回原位。</span></div>
       <div class="rule-row"><b>国际象球 · 9</b><span>每回合随机使用马、象、车、后、王其中一种走法，棋子角标显示本回合走法。</span></div>
-    </div><div class="rule-foot">猫球王仍是普通王，被将死即败；保留王车易位和兵升变。撞子记谱带 *，击退记谱带 &gt;。</div>`
+    </div><div class="rule-foot">猫球王仍是普通王，被将死即败；保留王车易位和兵升变。撞子记谱带 *，击退记谱带 &gt;。<br>开局另选 2 个一次性技能：战车令牌、生命令牌、巨石、闪身步（80 积分解锁）、诅咒符（95 积分解锁）。</div>`
   };
 
   function updateModeUI() {
@@ -2104,17 +2694,26 @@
     aiThinking = false;
     pendingPromotion = null;
     promoEl.hidden = true;
+    runSkills = [];
+    skillUsed = {};
+    activeSkill = null;
     game = mode === "catball" ? new CatballChess() : new Chess();
     selected = null;
     lastMove = null;
     gameOver = false;
     refreshLegal();
     renderAll();
-    if (announce) toast(mode === "catball" ? "猫球象棋开始 · 你执白先行" : "新对局开始 · 你执白先行");
+    if (mode === "catball") {
+      openSkillDraft();
+      return;
+    }
+    closeSkillDraft();
+    if (announce) toast("新对局开始 · 你执白先行");
   }
 
   function undo() {
-    if (aiThinking || !game.history.length) return;
+    if (skillDraftOpen || aiThinking || !game.history.length) return;
+    activeSkill = null;
     aiToken++;
     let count = 0;
     const target = HUMAN;
@@ -2152,10 +2751,32 @@
       renderBoard();
       toast(flipped ? "棋盘已翻转" : "棋盘已恢复");
     });
+    el("skillStart").addEventListener("click", () => startWithSkills(false));
+    el("skillSkip").addEventListener("click", () => startWithSkills(true));
+    el("skillOptions").addEventListener("click", event => {
+      const button = event.target.closest("[data-skill]");
+      if (!button) return;
+      const id = button.dataset.skill;
+      if (!skillUnlocked(id)) { unlockSkill(id); return; }
+      if (draftPicks.includes(id)) draftPicks = draftPicks.filter(x => x !== id);
+      else if (draftPicks.length < 2) draftPicks.push(id);
+      else toast("最多选择 2 个技能");
+      renderSkillDraft();
+    });
+    el("skillList").addEventListener("click", event => {
+      const button = event.target.closest("[data-skill]");
+      if (button) activateSkill(button.dataset.skill);
+    });
+    window.addEventListener("catball:account-state", () => {
+      refreshAccountPoints();
+      if (skillDraftOpen) renderSkillDraft();
+    });
     setDifficulty(difficulty, true);
     updateDifficultyButtons();
     updateModeUI();
+    refreshAccountPoints();
     renderAll();
+    if (mode === "catball") openSkillDraft();
   }
 
   init();
