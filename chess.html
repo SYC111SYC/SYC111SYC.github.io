@@ -424,12 +424,12 @@
       <section class="card level-card">
         <div class="card-label"><span>AI 难度</span><span id="levelMeta">搜索 + 评估</span></div>
         <div class="level-grid" id="levelGrid">
-          <button class="level-btn" type="button" data-level="easy"><strong>简单</strong><small>轻量搜索 · 适合入门</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
-          <button class="level-btn" type="button" data-level="medium"><strong>中等</strong><small>会计算交换与威胁</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
-          <button class="level-btn" type="button" data-level="hard"><strong>困难</strong><small>更深搜索 · 少犯错</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
-          <button class="level-btn" type="button" data-level="master"><strong>大师</strong><small>迭代加深 · 长考压制</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="easy"><strong>简单</strong><small>随机失误 · 适合新手</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="medium"><strong>中等</strong><small>胜 +30 积分 · 交换计算</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="hard"><strong>困难</strong><small>胜 +60 积分 · 深度搜索</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="level-btn" type="button" data-level="master"><strong>大师</strong><small>胜 +120 积分 · 长考压制</small><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></button>
         </div>
-        <p class="tip" style="margin-top:10px">规则完整：王车易位、吃过路兵、兵升变、将死与和棋判定。切换难度会从下一手生效。</p>
+        <p class="tip" style="margin-top:10px">规则完整：王车易位、吃过路兵、兵升变、将死与和棋判定。切换难度会从下一手生效；中等 / 困难 / 大师获胜分别奖励 +30 / +60 / +120 积分。</p>
       </section>
 
       <section class="card skill-card" id="skillCard">
@@ -1709,10 +1709,10 @@
      局面评估与 AI 搜索
      ========================================================= */
   const LEVELS = {
-    easy: { key: "easy", name: "简单", depth: 2, time: 220, noise: 110, label: "轻量搜索" },
-    medium: { key: "medium", name: "中等", depth: 3, time: 700, noise: 18, label: "交换计算" },
-    hard: { key: "hard", name: "困难", depth: 4, time: 1700, noise: 0, label: "深度搜索" },
-    master: { key: "master", name: "大师", depth: 6, time: 4200, noise: 0, label: "迭代加深" }
+    easy: { key: "easy", name: "简单", depth: 1, time: 120, noise: 360, blunder: 0.4, reward: 0, label: "随机失误", blurb: "随机失误 · 适合新手" },
+    medium: { key: "medium", name: "中等", depth: 3, time: 700, noise: 18, reward: 30, label: "交换计算", blurb: "胜 +30 积分 · 交换计算" },
+    hard: { key: "hard", name: "困难", depth: 4, time: 1700, noise: 0, reward: 60, label: "深度搜索", blurb: "胜 +60 积分 · 深度搜索" },
+    master: { key: "master", name: "大师", depth: 6, time: 4200, noise: 0, reward: 120, label: "迭代加深", blurb: "胜 +120 积分 · 迭代加深" }
   };
 
   const OPENING_BOOK = {
@@ -1992,7 +1992,10 @@
       bestMove = legal[0] || null;
     }
 
-    if (bestMove && level.noise > 0 && lastResults && lastResults.length > 1 && Math.abs(bestScore) < MATE - 100) {
+    if (bestMove && level.blunder && Math.random() < level.blunder) {
+      const legal = game.legalMoves();
+      if (legal.length) bestMove = legal[Math.floor(Math.random() * legal.length)];
+    } else if (bestMove && level.noise > 0 && lastResults && lastResults.length > 1 && Math.abs(bestScore) < MATE - 100) {
       const pool = lastResults
         .filter(item => Number.isFinite(item.score) && item.score >= bestScore - level.noise)
         .slice(0, 4);
@@ -2028,6 +2031,8 @@
   let gameOver = false;
   let pendingPromotion = null;
   let difficulty = "medium";
+  let gameRewardLevel = "medium";
+  let winReward = null;
   let toastTimer = 0;
 
   const SKILL_DEFS = [
@@ -2138,7 +2143,8 @@
     try { localStorage.setItem(LEVEL_STORAGE, key); } catch { /* 忽略 */ }
     document.querySelectorAll(".level-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.level === key));
     el("topName").textContent = LEVELS[key].name;
-    el("levelMeta").textContent = LEVELS[key].label;
+    const meta = LEVELS[key].reward ? `${LEVELS[key].label} · 胜 +${LEVELS[key].reward} 积分` : LEVELS[key].label;
+    el("levelMeta").textContent = meta;
     if (!silent) toast(`AI 难度：${LEVELS[key].name}（下一手生效）`);
     renderStatus();
   }
@@ -2268,6 +2274,7 @@
       el("bottomDot").className = "status-dot";
       el("bottomSub").textContent = "等待 AI 落子";
     } else if (status.over) {
+      maybeGrantWinReward(status);
       dot.classList.add(status.type === "checkmate" ? "warn" : "warn");
       el("turnTag").textContent = "对局结束";
       const humanWon = status.winner === HUMAN;
@@ -2275,8 +2282,9 @@
       el("statusTitle").textContent = status.type === "checkmate"
         ? (humanWon ? "将死 · 你赢了" : "将死 · AI 获胜")
         : "和棋";
+      const rewardCopy = humanWon ? winRewardText() : "";
       el("statusCopy").textContent = status.type === "checkmate"
-        ? "王已被将军且没有合法应手，对局结束。可以悔棋，或开始新对局。"
+        ? "王已被将军且没有合法应手，对局结束。可以悔棋，或开始新对局。" + (rewardCopy ? " " + rewardCopy : "")
         : status.type === "stalemate"
           ? "无子可动，但王未被将军，按规则判和。"
           : status.type === "fifty"
@@ -2323,6 +2331,64 @@
       if (snap && snap.state) return Number(snap.state.points) || 0;
     } catch { /* 忽略 */ }
     return null;
+  }
+
+  function winRewardText() {
+    if (!winReward) return "";
+    const amount = `胜利奖励 +${winReward.amount} 积分`;
+    if (winReward.status === "granted") return `已发放${amount}。`;
+    if (winReward.status === "pending") return `${amount}发放中…`;
+    if (winReward.status === "login") return `登录猫球账号后可领取${amount}。`;
+    if (winReward.status === "error") return `奖励发放失败，刷新页面后重试。`;
+    return `${amount}。`;
+  }
+
+  async function grantWinReward(reward) {
+    if (!reward || reward.status === "pending" || reward.status === "granted") return;
+    reward.status = "pending";
+    const account = window.CatballAccount;
+    if (!account || !account.getSnapshot) {
+      reward.status = "login";
+      renderStatus();
+      return;
+    }
+    try { await account.ready; } catch { /* 继续尝试读取快照 */ }
+    const snap = account.getSnapshot ? account.getSnapshot() : null;
+    if (!snap || !snap.state) {
+      reward.status = "login";
+      renderStatus();
+      return;
+    }
+    const next = JSON.parse(JSON.stringify(snap.state));
+    next.points = (Number(next.points) || 0) + reward.amount;
+    try {
+      account.applyState(next, snap.revision, "chess-ai-win");
+      if (account.markDirty) account.markDirty();
+    } catch (error) {
+      console.error("发放对局奖励失败", error);
+      reward.status = "error";
+      toast("奖励发放失败，请稍后刷新重试");
+      renderStatus();
+      return;
+    }
+    accountPoints = Number(next.points) || 0;
+    refreshAccountPoints();
+    reward.status = "granted";
+    toast(`胜利奖励 +${reward.amount} 积分`, 2600);
+    renderStatus();
+  }
+
+  function maybeGrantWinReward(status) {
+    if (!status || !status.over || status.type !== "checkmate" || status.winner !== HUMAN) return;
+    const level = LEVELS[gameRewardLevel];
+    const amount = Number(level && level.reward) || 0;
+    if (!amount) return;
+    if (winReward) {
+      if (winReward.status === "pending" || winReward.status === "granted" || winReward.status === "login" || winReward.status === "error") return;
+    } else {
+      winReward = { amount, status: "idle" };
+    }
+    grantWinReward(winReward);
   }
 
   function pointsText(points = accountPoints) {
@@ -2604,6 +2670,7 @@
   }
 
   function performMove(move) {
+    if (!game.history.length) gameRewardLevel = difficulty;
     const san = game.san(move);
     move.san = san;
     game.makeMove(move, true);
@@ -2697,6 +2764,8 @@
     runSkills = [];
     skillUsed = {};
     activeSkill = null;
+    winReward = null;
+    gameRewardLevel = difficulty;
     game = mode === "catball" ? new CatballChess() : new Chess();
     selected = null;
     lastMove = null;
@@ -2735,9 +2804,15 @@
   }
 
   function updateDifficultyButtons() {
-    document.querySelectorAll(".level-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.level === difficulty));
-    el("topName").textContent = LEVELS[difficulty].name;
-    el("levelMeta").textContent = LEVELS[difficulty].label;
+    document.querySelectorAll(".level-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.level === difficulty);
+      const level = LEVELS[btn.dataset.level];
+      const small = btn.querySelector("small");
+      if (level && small) small.textContent = level.blurb;
+    });
+    const level = LEVELS[difficulty];
+    el("topName").textContent = level.name;
+    el("levelMeta").textContent = level.reward ? `${level.label} · 胜 +${level.reward} 积分` : level.label;
   }
 
   function init() {
@@ -2769,6 +2844,7 @@
     });
     window.addEventListener("catball:account-state", () => {
       refreshAccountPoints();
+      if (winReward && winReward.status === "login") grantWinReward(winReward);
       if (skillDraftOpen) renderSkillDraft();
     });
     setDifficulty(difficulty, true);
@@ -2800,6 +2876,8 @@
       selected = null;
       lastMove = null;
       gameOver = false;
+      winReward = null;
+      gameRewardLevel = difficulty;
       refreshLegal();
       renderAll();
       return game.status(legalMoves);
