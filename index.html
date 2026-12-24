@@ -2692,6 +2692,277 @@
         .game-open:hover span {
             transform: translateX(3px);
         }
+
+        /* ---------- 冰冻财神猫球 · 春节解冻 ---------- */
+        .fw-widget {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+            min-height: 50px;
+            padding: 4px 10px 4px 4px;
+            border: 1px solid #a9cbe3;
+            border-radius: 13px;
+            background:
+                radial-gradient(circle at 18% 20%, rgba(255,255,255,.95), rgba(255,255,255,0) 32%),
+                linear-gradient(135deg, #eefaff 0%, #d8effc 48%, #f8fdff 100%);
+            box-shadow: 0 4px 12px rgba(54, 113, 154, .14), inset 0 0 0 1px rgba(255,255,255,.7);
+            color: #2d5269;
+            overflow: visible;
+        }
+        .fw-widget::after {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border: 1px dashed rgba(118, 176, 208, .32);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        .fw-visual {
+            position: relative;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
+            display: grid;
+            place-items: end center;
+            isolation: isolate;
+        }
+        .fw-ice {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            border: 2px solid rgba(202, 241, 255, .92);
+            border-radius: 9px 12px 8px 10px;
+            background:
+                linear-gradient(120deg, rgba(255,255,255,.72), rgba(170,230,250,.38) 42%, rgba(255,255,255,.55) 60%, rgba(133,203,233,.32));
+            clip-path: polygon(5% 8%, 100% 0, 92% 47%, 100% 100%, 22% 92%, 0 100%, 8% 48%);
+            box-shadow: inset 0 0 12px rgba(255,255,255,.85), 0 0 10px rgba(132, 207, 236, .45);
+            opacity: .93;
+            pointer-events: none;
+            transition: opacity .9s ease, transform .9s ease;
+        }
+        .fw-ice::before,
+        .fw-ice::after {
+            content: "";
+            position: absolute;
+            background: rgba(255,255,255,.8);
+            border-radius: 999px;
+            transform: rotate(-35deg);
+        }
+        .fw-ice::before { width: 2px; height: 16px; left: 13px; top: 6px; }
+        .fw-ice::after { width: 2px; height: 11px; right: 12px; bottom: 8px; }
+        .fw-cat {
+            position: relative;
+            z-index: 2;
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            filter: grayscale(.5) sepia(.12) hue-rotate(158deg) saturate(.75) brightness(1.55);
+            opacity: .88;
+            transition: filter .9s ease, opacity .9s ease, transform .9s ease;
+        }
+        .fw-cap {
+            position: absolute;
+            z-index: 4;
+            top: -1px;
+            left: 50%;
+            width: 31px;
+            height: 14px;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, #f26a4b 0%, #d43a26 70%, #b72319 100%);
+            clip-path: polygon(0 100%, 0 38%, 17% 58%, 50% 0, 83% 58%, 100% 38%, 100% 100%);
+            border-radius: 5px 5px 3px 3px;
+            box-shadow: 0 2px 5px rgba(166, 38, 25, .28);
+            opacity: .72;
+            transition: opacity .9s ease, filter .9s ease;
+        }
+        .fw-cap::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f5cb68, #fff0b0, #e7b648);
+        }
+        .fw-shard {
+            position: absolute;
+            z-index: 5;
+            color: #e6fbff;
+            font-size: 11px;
+            line-height: 1;
+            text-shadow: 0 0 4px rgba(165, 232, 255, 1);
+            opacity: .9;
+            pointer-events: none;
+        }
+        .fw-shard.s1 { left: -2px; top: 7px; transform: rotate(-18deg); }
+        .fw-shard.s2 { right: 0; top: 2px; transform: rotate(22deg); }
+        .fw-shard.s3 { right: -3px; bottom: 9px; transform: rotate(48deg); }
+        .fw-shard.s4 { left: 3px; bottom: 2px; transform: rotate(-40deg); }
+        .fw-widget.is-thawed .fw-ice {
+            opacity: 0;
+            transform: scale(1.18) rotate(4deg);
+        }
+        .fw-widget.is-thawed .fw-cat {
+            filter: none;
+            opacity: 1;
+            transform: translateY(-2px) scale(1.04);
+        }
+        .fw-widget.is-thawed .fw-cap {
+            opacity: 1;
+            filter: drop-shadow(0 0 5px rgba(244, 177, 62, .55));
+        }
+        .fw-widget.is-thawed .fw-shard {
+            animation: fw-shard-fly .9s ease-out forwards;
+        }
+        .fw-widget.is-thawed {
+            border-color: #e8bf69;
+            background:
+                radial-gradient(circle at 16% 18%, rgba(255,255,255,.95), rgba(255,255,255,0) 34%),
+                linear-gradient(135deg, #fff7db 0%, #ffe4b2 48%, #fffaf0 100%);
+            box-shadow: 0 4px 16px rgba(218, 154, 30, .18), 0 0 0 3px rgba(255, 224, 145, .18);
+            color: #7f4b16;
+        }
+        .fw-widget.is-thawed .fw-count {
+            color: #b06f12;
+        }
+        .fw-widget.is-thawed .fw-visual::after {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            z-index: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 221, 121, .8), rgba(255, 193, 55, 0) 70%);
+            animation: fw-halo 2.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes fw-halo {
+            0%, 100% { transform: scale(.86); opacity: .55; }
+            50% { transform: scale(1.12); opacity: .95; }
+        }
+        @keyframes fw-shard-fly {
+            0% { opacity: .9; transform: translate(0, 0) rotate(0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--sx, 22px), var(--sy, -18px)) rotate(110deg) scale(.45); }
+        }
+        .fw-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            position: relative;
+            z-index: 6;
+            line-height: 1.25;
+        }
+        .fw-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .2px;
+            white-space: nowrap;
+        }
+        .fw-count {
+            font-size: 10px;
+            font-weight: 700;
+            color: #4c7d96;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            transition: color .4s ease;
+        }
+        .fw-note {
+            font-size: 9px;
+            font-weight: 600;
+            color: #6b8da1;
+            white-space: nowrap;
+        }
+        .fw-widget.is-thawed .fw-note { color: #a96c10; }
+        .fw-packet-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 99990;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .fw-packet {
+            position: fixed;
+            width: 17px;
+            height: 23px;
+            border: 1px solid #98170f;
+            border-radius: 3px;
+            background: linear-gradient(145deg, #f15542, #c52218 72%);
+            box-shadow: 0 4px 10px rgba(155, 28, 17, .25), inset 0 1px 0 rgba(255,255,255,.3);
+            animation: fw-packet-burst 1.6s cubic-bezier(.15,.8,.28,1) forwards;
+            will-change: transform, opacity;
+        }
+        .fw-packet::before {
+            content: "福";
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 12px; height: 12px;
+            display: grid;
+            place-items: center;
+            transform: translate(-50%, -44%);
+            border-radius: 50%;
+            border: 1px solid #f4cb63;
+            color: #ffe8a4;
+            font-size: 7px;
+            line-height: 1;
+            font-family: "Songti SC", "SimSun", serif;
+        }
+        .fw-packet::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; top: 3px;
+            height: 3px;
+            background: rgba(246, 202, 99, .62);
+        }
+        @keyframes fw-packet-burst {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(0deg); }
+            12% { opacity: 1; }
+            72% { opacity: 1; }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 120px)), calc(-50% + var(--dy, -80px))) scale(.9) rotate(var(--rot, 80deg)); }
+        }
+        @media (max-width: 700px) {
+            .fw-widget {
+                flex: 0 0 132px;
+                width: 132px;
+                gap: 4px;
+                padding: 4px 3px 4px 4px;
+                margin-right: auto;
+            }
+            .fw-visual { width: 38px; height: 38px; flex-basis: 38px; }
+            .fw-cat { width: 32px; height: 32px; }
+            .fw-cap { width: 25px; height: 11px; }
+            .fw-copy { min-width: 0; }
+            .fw-label { font-size: 10px; }
+            .fw-count { font-size: 9px; }
+            .fw-note { font-size: 8px; overflow: hidden; text-overflow: ellipsis; }
+        }
+        @media (max-width: 380px) {
+            .fw-widget {
+                flex: 0 0 120px;
+                width: 120px;
+                gap: 4px;
+                padding: 4px 3px;
+            }
+            .fw-visual { width: 36px; height: 36px; flex-basis: 36px; }
+            .fw-cat { width: 30px; height: 30px; }
+            .fw-cap { width: 24px; height: 11px; }
+            .fw-label { font-size: 9px; }
+            .fw-count { font-size: 8px; }
+            .fw-note { display: none; }
+        }
+        @media (max-width: 360px) {
+            .fw-widget { flex-basis: 108px; width: 108px; }
+            .fw-visual { width: 32px; height: 32px; flex-basis: 32px; }
+            .fw-cat { width: 27px; height: 27px; }
+        }
+        @media (max-width: 344px) {
+            .fw-widget {
+                flex-basis: 100%;
+                width: 100%;
+                margin-top: 2px;
+            }
+            .fw-copy { flex: 1; }
+            .fw-note { display: block; }
+        }
     </style>
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
@@ -2725,6 +2996,22 @@ window.catballIsSharedAccount = function () {
     <header>
         <div class="header-brand">
             <h1 id="siteTitle">猫球小站<span class="member-badge" id="memberBadge" hidden></span></h1>
+            <div class="fw-widget" id="frozenWealth" aria-label="冰冻财神猫球，2027年春节零点解冻并发射红包">
+                <div class="fw-visual" id="fwVisual" aria-hidden="true">
+                    <span class="fw-ice"></span>
+                    <img class="fw-cat" src="images/catball.png" alt="">
+                    <span class="fw-cap"></span>
+                    <span class="fw-shard s1">✦</span>
+                    <span class="fw-shard s2">✦</span>
+                    <span class="fw-shard s3">✦</span>
+                    <span class="fw-shard s4">✦</span>
+                </div>
+                <div class="fw-copy">
+                    <span class="fw-label" id="fwLabel">冰冻财神猫球</span>
+                    <span class="fw-count" id="fwCountdown">倒计时加载中</span>
+                    <span class="fw-note" id="fwNote">春节零点解冻</span>
+                </div>
+            </div>
             <div class="blackboard" id="blackboard" role="button" aria-label="小黑板" title="敲我 3 下召唤猫球">
                 <div class="bb-idle" id="bbIdle">
                     <div class="bb-title">📋 小黑板</div>
@@ -9351,6 +9638,106 @@ window.catballIsSharedAccount = function () {
 })();
 
 /* CHAT_SCRIPT_END */
+</script>
+
+<script>
+(function () {
+  var widget = document.getElementById('frozenWealth');
+  if (!widget) return;
+  var label = document.getElementById('fwLabel');
+  var countdown = document.getElementById('fwCountdown');
+  var note = document.getElementById('fwNote');
+  var layer = document.createElement('div');
+  layer.className = 'fw-packet-layer';
+  layer.id = 'fwPacketLayer';
+  document.body.appendChild(layer);
+  // 2027 年春节：2 月 6 日 00:00（正月初一零点）；测试可用全局时间戳覆盖。
+  var thawAt = Number(window.__CATBALL_WEALTH_THAW_AT);
+  if (!Number.isFinite(thawAt) || thawAt <= 0) {
+    thawAt = new Date('2027-02-06T00:00:00+08:00').getTime();
+  }
+  var thawed = false;
+  var celebrated = false;
+
+  function pad(value) { return String(value).padStart(2, '0'); }
+  function countdownText(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var days = Math.floor(total / 86400);
+    var hours = Math.floor((total % 86400) / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+    return (days > 0 ? days + '天 ' : '') + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+  }
+
+  function packetBurst(count) {
+    if (!thawed) return;
+    var rect = widget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var cx = rect.left + rect.width * 0.34;
+    var cy = rect.top + rect.height * 0.46;
+    for (var i = 0; i < count; i++) {
+      var packet = document.createElement('span');
+      packet.className = 'fw-packet';
+      var angle = Math.random() * Math.PI * 2;
+      var radius = 92 + Math.random() * 245;
+      packet.style.left = cx + 'px';
+      packet.style.top = cy + 'px';
+      packet.style.setProperty('--dx', Math.cos(angle) * radius + 'px');
+      packet.style.setProperty('--dy', Math.sin(angle) * radius + 'px');
+      packet.style.setProperty('--rot', (Math.random() * 260 - 130) + 'deg');
+      packet.style.animationDelay = (Math.random() * 0.18) + 's';
+      packet.style.animationDuration = (1.2 + Math.random() * 0.65) + 's';
+      layer.appendChild(packet);
+      (function (node) {
+        setTimeout(function () { node.remove(); }, 2200);
+      })(packet);
+    }
+  }
+
+  function celebrate() {
+    if (celebrated) return;
+    celebrated = true;
+    thawed = true;
+    widget.classList.add('is-thawed');
+    label.textContent = '财神猫球已解冻';
+    countdown.textContent = '新春快乐 · 红包发射中';
+    note.textContent = '点我撒红包';
+    packetBurst(24);
+    var waves = 0;
+    var timer = setInterval(function () {
+      waves++;
+      packetBurst(9);
+      if (waves >= 4) clearInterval(timer);
+    }, 2300);
+  }
+
+  function refresh() {
+    var left = thawAt - Date.now();
+    if (left > 0) {
+      thawed = false;
+      widget.classList.remove('is-thawed');
+      label.textContent = '冰冻财神猫球';
+      countdown.textContent = countdownText(left);
+      note.textContent = '春节零点解冻';
+      return;
+    }
+    celebrate();
+  }
+
+  widget.addEventListener('click', function () {
+    if (!thawed) return;
+    packetBurst(12);
+  });
+  widget.addEventListener('keydown', function (event) {
+    if (!thawed || event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    packetBurst(12);
+  });
+  widget.tabIndex = 0;
+  widget.setAttribute('role', 'button');
+  refresh();
+  setInterval(refresh, 1000);
+})();
 </script>
 <script>
 (function () {
