@@ -2059,8 +2059,8 @@
       }
       ui.activationCode.textContent = data.displayCode || data.code || "";
       ui.activationResult.hidden = false;
-      setActivationMessage(`激活码已生成，${activationDate(data.expiresAt)} 前有效，且只能使用一次。`);
       await loadActivationStatus();
+      setActivationMessage(`激活码已生成，${activationDate(data.expiresAt)} 前有效，且只能使用一次。`);
     } catch (error) {
       console.error("激活码生成失败", error);
       setActivationMessage(networkMessage(error), true);
