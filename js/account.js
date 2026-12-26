@@ -30,7 +30,12 @@
     brushOwned: false,
     equipped: "",
     pvpBag: [],
-    pvpProfessions: []
+    pvpProfessions: [],
+    catballFightLicense: false,
+    catballFightLicenseSince: 0,
+    catballFightTrialUsed: false,
+    catballFightTrialStartedAt: 0,
+    catballFightTrialUntil: 0
   };
 
   let session = readSession();

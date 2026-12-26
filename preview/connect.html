@@ -130,8 +130,8 @@ const GOEASY_HOST = "hangzhou.goeasy.io";
 const LOBBY_CHANNEL = "catball-lobby-syc111syc-githubio-v1";
 const INBOX_CHANNEL_PREFIX = "catball-inbox-";
 const ECONOMY_KEY = "catball_economy_v1";
-const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
 const CAT_NAME_KEY = "catball_pet_name_v1";
+const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
 const PET_VISIT_KEY = "catball_pet_visit_v1";
 const MATH_PRIZES = { 3: 4, 5: 6, 8: 11, 15: 18, 20: 22 };
 const MATH_QUESTION_SECONDS = 20;
@@ -1119,8 +1119,8 @@ function advanceMathQuestion() {
 }
 
 function awardMathPrize(gameId, prize) {
-  if (IS_PREVIEW) return false;
   if (paidMathGames.has(gameId)) return true;
+  if (IS_PREVIEW) return false;
   let economy;
   try {
     economy = JSON.parse(readStorage(ECONOMY_KEY) || "{}");
@@ -1281,6 +1281,21 @@ window.addEventListener("beforeunload", () => {
 function refreshAccountProfile() {
   loadCatName();
   syncCosmetic();
+  applySharedChatLock();
+}
+function applySharedChatLock() {
+  var user = window.CatballAccount && window.CatballAccount.getUser
+    ? window.CatballAccount.getUser()
+    : null;
+  var input = document.getElementById("chatInput");
+  if (!input) return;
+  if (user && user.shared) {
+    input.disabled = true;
+    input.placeholder = "共用账户不能使用聊天功能";
+  } else {
+    input.disabled = false;
+    input.placeholder = "输入消息";
+  }
 }
 window.addEventListener("catball:account-state", refreshAccountProfile);
 if (window.CatballAccount) window.CatballAccount.ready.then(refreshAccountProfile);

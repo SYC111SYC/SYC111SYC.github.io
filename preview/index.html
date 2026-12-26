@@ -2313,12 +2313,676 @@
         #ccFab{right:12px;bottom:14px;padding:10px 13px}
         #ccPanel{right:8px;bottom:64px;width:calc(100vw - 16px);height:calc(100vh - 84px);border-radius:13px}
       }
+
+        /* ---------- 三档会员：标题与商店 ---------- */
+        .header-brand.member-super-brand h1 {
+            color: #0aa9a0;
+            text-shadow: 0 1px 0 #d8fffb, 0 0 12px rgba(24, 205, 194, 0.22);
+        }
+
+        .header-brand.member-pro-brand h1 {
+            color: #7c4dff;
+            text-shadow: 0 1px 0 #efe8ff, 0 0 12px rgba(124, 77, 255, 0.2);
+        }
+
+        .header-brand.member-ultimate-brand h1 {
+            color: #b8860b;
+            text-shadow: 0 1px 0 #fff2b5, 0 0 14px rgba(212, 160, 23, 0.28);
+        }
+
+        .member-badge[hidden] { display: none; }
+
+        .member-badge {
+            display: none;
+            margin-left: 6px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: .5px;
+            vertical-align: middle;
+        }
+
+        .header-brand.member-super-brand .member-badge,
+        .header-brand.member-pro-brand .member-badge,
+        .header-brand.member-ultimate-brand .member-badge {
+            display: inline-block;
+        }
+
+        .header-brand.member-super-brand .member-badge {
+            border: 1px solid #5de0d8;
+            background: linear-gradient(135deg, #d7fffc, #36d6c9);
+            color: #075e59;
+        }
+
+        .header-brand.member-pro-brand .member-badge {
+            border: 1px solid #c8b4ff;
+            background: linear-gradient(135deg, #f0e9ff, #a98bff);
+            color: #4a248f;
+        }
+
+        .header-brand.member-ultimate-brand .member-badge {
+            border: 1px solid #ffe38a;
+            background: linear-gradient(135deg, #fff7cf, #e4b52d);
+            color: #6b4b00;
+        }
+
+        .membership-shop {
+            width: 100%;
+            margin: 0 0 14px;
+            padding: 12px;
+            border: 1px solid #dbe7f4;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f9fcff 0%, #f7f5ff 55%, #fffaf0 100%);
+        }
+
+        .membership-shop[hidden] {
+            display: none;
+        }
+
+        .membership-shop-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .membership-shop-head h3 {
+            margin: 0 0 3px;
+            color: #334155;
+            font-size: 15px;
+        }
+
+        .membership-shop-head p {
+            margin: 0;
+            color: #7b879b;
+            font-size: 11px;
+            line-height: 1.55;
+        }
+
+        .membership-current {
+            flex: 0 0 auto;
+            padding: 4px 9px;
+            border: 1px solid #e1e8f0;
+            border-radius: 999px;
+            background: #fff;
+            color: #637089;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .membership-current.active-super { border-color: #6de1da; color: #087d77; background: #edfffe; }
+        .membership-current.active-pro { border-color: #c8b4ff; color: #5c35b0; background: #f6f1ff; }
+        .membership-current.active-ultimate { border-color: #f0d078; color: #8a6500; background: #fff9df; }
+
+        .membership-trial {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px 10px;
+            border: 1px dashed #b9c9e8;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, .78);
+            color: #52627a;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .membership-trial[hidden] { display: none; }
+
+        .membership-trial button,
+        .membership-buy {
+            border: 0;
+            border-radius: 8px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .membership-trial button {
+            flex: 0 0 auto;
+            padding: 6px 10px;
+            background: #eef4ff;
+            color: #315bc4;
+            font-size: 11px;
+        }
+
+        .membership-trial button:disabled { opacity: .55; cursor: not-allowed; }
+
+        .membership-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        @media (max-width: 820px) {
+            .membership-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 700px) {
+            .membership-shop-head { flex-direction: column; }
+            .membership-current { align-self: flex-start; white-space: normal; }
+        }
+
+        .membership-tier-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 10px;
+            border: 1px solid #e1e8f2;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 2px 7px rgba(51, 65, 85, .05);
+        }
+
+        .membership-tier-card.super { border-top: 3px solid #25c9bc; }
+        .membership-tier-card.pro { border-top: 3px solid #8b5cf6; }
+        .membership-tier-card.ultimate { border-top: 3px solid #d4a017; background: linear-gradient(180deg, #fffdf5, #fff); }
+
+        .membership-tier-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+
+        .membership-tier-title strong {
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .membership-tier-card.super .membership-tier-title strong { color: #078a81; }
+        .membership-tier-card.pro .membership-tier-title strong { color: #6035c7; }
+        .membership-tier-card.ultimate .membership-tier-title strong { color: #9a7100; }
+
+        .membership-tier-price {
+            color: #a16207;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .membership-benefits {
+            flex: 1;
+            margin: 0 0 8px;
+            padding-left: 16px;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.55;
+        }
+
+        .membership-benefits li { margin: 2px 0; }
+
+        .membership-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 5px;
+        }
+
+        .membership-buy {
+            padding: 7px 8px;
+            background: #f1f5ff;
+            color: #3557b7;
+            font-size: 11px;
+        }
+
+        .membership-buy.six {
+            background: linear-gradient(135deg, #315bc4, #5578e0);
+            color: #fff;
+        }
+
+        .membership-buy:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .membership-note {
+            margin: 9px 0 0;
+            color: #94a3b8;
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .membership-bounty-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            padding: 12px 14px;
+            border: 1px solid #d9e6ff;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #f7faff, #fff9ec);
+            color: #44536b;
+            font-size: 11px;
+            line-height: 1.65;
+        }
+
+        .membership-bounty-note .bounty-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: #fff1c9;
+            color: #9a6a00;
+            border: 1px solid #ffe2a3;
+        }
+
+        .membership-bounty-note .bounty-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .membership-bounty-note .bounty-copy {
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+
+        .membership-bounty-note strong {
+            display: block;
+            margin-bottom: 2px;
+            color: #24446f;
+            font-size: 12px;
+        }
+
+        .membership-bounty-note p {
+            margin: 0;
+        }
+
+        .membership-bounty-note a {
+            align-self: center;
+            margin-left: auto;
+            color: #315ab5;
+            font-weight: 800;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .membership-bounty-note a:hover {
+            text-decoration: underline;
+        }
+
+        .member-price-note {
+            color: #b45309 !important;
+            font-weight: 800;
+        }
+
+        /* ---------- 顶级玩家彩虹帽 + 彩虹拖尾 ---------- */
+        .pet-topcat {
+            top: 4px;
+            left: 26px;
+            z-index: 3;
+            width: 38px;
+            height: 27px;
+            filter: drop-shadow(0 2px 2px rgba(15, 23, 42, .16));
+        }
+
+        .pet-topcat svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            shape-rendering: geometricPrecision;
+        }
+
+        .pet-rainbow-trail {
+            top: 10px;
+            left: -3px;
+            z-index: 2;
+            width: 96px;
+            height: 26px;
+            overflow: visible;
+            opacity: .72;
+            transform-origin: 48px 13px;
+            filter: drop-shadow(0 1px 2px rgba(73, 45, 120, .18));
+            will-change: opacity, transform;
+        }
+
+        .pet-rainbow-trail.active {
+            display: block;
+            animation: topcatTrailSway 2.2s ease-in-out infinite;
+        }
+
+        .pet-rainbow-trail .trail-left,
+        .pet-rainbow-trail .trail-right {
+            opacity: 0;
+            transition: opacity .16s ease;
+        }
+
+        .pet-rainbow-trail[data-dir="left"] .trail-left,
+        .pet-rainbow-trail[data-dir="both"] .trail-left,
+        .pet-rainbow-trail[data-dir="both"] .trail-right,
+        .pet-rainbow-trail[data-dir="right"] .trail-right {
+            opacity: 1;
+        }
+
+        @keyframes topcatTrailSway {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(2px) rotate(1deg); }
+        }
+
+    
+        /* 游戏中心：站内游戏入口 */
+        .game-open {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            background: #0969da;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .game-open:hover {
+            background: #0757b8;
+        }
+
+        .game-open span {
+            transition: transform .18s ease;
+        }
+
+        .game-open:hover span {
+            transform: translateX(3px);
+        }
+
+        /* ---------- 冰冻财神猫球 · 春节解冻 ---------- */
+        .fw-widget {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+            min-height: 50px;
+            padding: 4px 10px 4px 4px;
+            border: 1px solid #a9cbe3;
+            border-radius: 13px;
+            background:
+                radial-gradient(circle at 18% 20%, rgba(255,255,255,.95), rgba(255,255,255,0) 32%),
+                linear-gradient(135deg, #eefaff 0%, #d8effc 48%, #f8fdff 100%);
+            box-shadow: 0 4px 12px rgba(54, 113, 154, .14), inset 0 0 0 1px rgba(255,255,255,.7);
+            color: #2d5269;
+            overflow: visible;
+        }
+        .fw-widget::after {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border: 1px dashed rgba(118, 176, 208, .32);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        .fw-visual {
+            position: relative;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
+            display: grid;
+            place-items: end center;
+            isolation: isolate;
+        }
+        .fw-ice {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            border: 2px solid rgba(202, 241, 255, .92);
+            border-radius: 9px 12px 8px 10px;
+            background:
+                linear-gradient(120deg, rgba(255,255,255,.72), rgba(170,230,250,.38) 42%, rgba(255,255,255,.55) 60%, rgba(133,203,233,.32));
+            clip-path: polygon(5% 8%, 100% 0, 92% 47%, 100% 100%, 22% 92%, 0 100%, 8% 48%);
+            box-shadow: inset 0 0 12px rgba(255,255,255,.85), 0 0 10px rgba(132, 207, 236, .45);
+            opacity: .93;
+            pointer-events: none;
+            transition: opacity .9s ease, transform .9s ease;
+        }
+        .fw-ice::before,
+        .fw-ice::after {
+            content: "";
+            position: absolute;
+            background: rgba(255,255,255,.8);
+            border-radius: 999px;
+            transform: rotate(-35deg);
+        }
+        .fw-ice::before { width: 2px; height: 16px; left: 13px; top: 6px; }
+        .fw-ice::after { width: 2px; height: 11px; right: 12px; bottom: 8px; }
+        .fw-cat {
+            position: relative;
+            z-index: 2;
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            filter: grayscale(.5) sepia(.12) hue-rotate(158deg) saturate(.75) brightness(1.55);
+            opacity: .88;
+            transition: filter .9s ease, opacity .9s ease, transform .9s ease;
+        }
+        .fw-cap {
+            position: absolute;
+            z-index: 4;
+            top: -1px;
+            left: 50%;
+            width: 31px;
+            height: 14px;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, #f26a4b 0%, #d43a26 70%, #b72319 100%);
+            clip-path: polygon(0 100%, 0 38%, 17% 58%, 50% 0, 83% 58%, 100% 38%, 100% 100%);
+            border-radius: 5px 5px 3px 3px;
+            box-shadow: 0 2px 5px rgba(166, 38, 25, .28);
+            opacity: .72;
+            transition: opacity .9s ease, filter .9s ease;
+        }
+        .fw-cap::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f5cb68, #fff0b0, #e7b648);
+        }
+        .fw-shard {
+            position: absolute;
+            z-index: 5;
+            color: #e6fbff;
+            font-size: 11px;
+            line-height: 1;
+            text-shadow: 0 0 4px rgba(165, 232, 255, 1);
+            opacity: .9;
+            pointer-events: none;
+        }
+        .fw-shard.s1 { left: -2px; top: 7px; transform: rotate(-18deg); }
+        .fw-shard.s2 { right: 0; top: 2px; transform: rotate(22deg); }
+        .fw-shard.s3 { right: -3px; bottom: 9px; transform: rotate(48deg); }
+        .fw-shard.s4 { left: 3px; bottom: 2px; transform: rotate(-40deg); }
+        .fw-widget.is-thawed .fw-ice {
+            opacity: 0;
+            transform: scale(1.18) rotate(4deg);
+        }
+        .fw-widget.is-thawed .fw-cat {
+            filter: none;
+            opacity: 1;
+            transform: translateY(-2px) scale(1.04);
+        }
+        .fw-widget.is-thawed .fw-cap {
+            opacity: 1;
+            filter: drop-shadow(0 0 5px rgba(244, 177, 62, .55));
+        }
+        .fw-widget.is-thawed .fw-shard {
+            animation: fw-shard-fly .9s ease-out forwards;
+        }
+        .fw-widget.is-thawed {
+            border-color: #e8bf69;
+            background:
+                radial-gradient(circle at 16% 18%, rgba(255,255,255,.95), rgba(255,255,255,0) 34%),
+                linear-gradient(135deg, #fff7db 0%, #ffe4b2 48%, #fffaf0 100%);
+            box-shadow: 0 4px 16px rgba(218, 154, 30, .18), 0 0 0 3px rgba(255, 224, 145, .18);
+            color: #7f4b16;
+        }
+        .fw-widget.is-thawed .fw-count {
+            color: #b06f12;
+        }
+        .fw-widget.is-thawed .fw-visual::after {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            z-index: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 221, 121, .8), rgba(255, 193, 55, 0) 70%);
+            animation: fw-halo 2.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes fw-halo {
+            0%, 100% { transform: scale(.86); opacity: .55; }
+            50% { transform: scale(1.12); opacity: .95; }
+        }
+        @keyframes fw-shard-fly {
+            0% { opacity: .9; transform: translate(0, 0) rotate(0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--sx, 22px), var(--sy, -18px)) rotate(110deg) scale(.45); }
+        }
+        .fw-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            position: relative;
+            z-index: 6;
+            line-height: 1.25;
+        }
+        .fw-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .2px;
+            white-space: nowrap;
+        }
+        .fw-count {
+            font-size: 10px;
+            font-weight: 700;
+            color: #4c7d96;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            transition: color .4s ease;
+        }
+        .fw-note {
+            font-size: 9px;
+            font-weight: 600;
+            color: #6b8da1;
+            white-space: nowrap;
+        }
+        .fw-widget.is-thawed .fw-note { color: #a96c10; }
+        .fw-packet-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 99990;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .fw-packet {
+            position: fixed;
+            width: 17px;
+            height: 23px;
+            border: 1px solid #98170f;
+            border-radius: 3px;
+            background: linear-gradient(145deg, #f15542, #c52218 72%);
+            box-shadow: 0 4px 10px rgba(155, 28, 17, .25), inset 0 1px 0 rgba(255,255,255,.3);
+            animation: fw-packet-burst 1.6s cubic-bezier(.15,.8,.28,1) forwards;
+            will-change: transform, opacity;
+        }
+        .fw-packet::before {
+            content: "福";
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 12px; height: 12px;
+            display: grid;
+            place-items: center;
+            transform: translate(-50%, -44%);
+            border-radius: 50%;
+            border: 1px solid #f4cb63;
+            color: #ffe8a4;
+            font-size: 7px;
+            line-height: 1;
+            font-family: "Songti SC", "SimSun", serif;
+        }
+        .fw-packet::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; top: 3px;
+            height: 3px;
+            background: rgba(246, 202, 99, .62);
+        }
+        @keyframes fw-packet-burst {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(0deg); }
+            12% { opacity: 1; }
+            72% { opacity: 1; }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 120px)), calc(-50% + var(--dy, -80px))) scale(.9) rotate(var(--rot, 80deg)); }
+        }
+        @media (max-width: 700px) {
+            .fw-widget {
+                flex: 0 0 132px;
+                width: 132px;
+                gap: 4px;
+                padding: 4px 3px 4px 4px;
+                margin-right: auto;
+            }
+            .fw-visual { width: 38px; height: 38px; flex-basis: 38px; }
+            .fw-cat { width: 32px; height: 32px; }
+            .fw-cap { width: 25px; height: 11px; }
+            .fw-copy { min-width: 0; }
+            .fw-label { font-size: 10px; }
+            .fw-count { font-size: 9px; }
+            .fw-note { font-size: 8px; overflow: hidden; text-overflow: ellipsis; }
+        }
+        @media (max-width: 380px) {
+            .fw-widget {
+                flex: 0 0 120px;
+                width: 120px;
+                gap: 4px;
+                padding: 4px 3px;
+            }
+            .fw-visual { width: 36px; height: 36px; flex-basis: 36px; }
+            .fw-cat { width: 30px; height: 30px; }
+            .fw-cap { width: 24px; height: 11px; }
+            .fw-label { font-size: 9px; }
+            .fw-count { font-size: 8px; }
+            .fw-note { display: none; }
+        }
+        @media (max-width: 360px) {
+            .fw-widget { flex-basis: 108px; width: 108px; }
+            .fw-visual { width: 32px; height: 32px; flex-basis: 32px; }
+            .fw-cat { width: 27px; height: 27px; }
+        }
+        @media (max-width: 344px) {
+            .fw-widget {
+                flex-basis: 100%;
+                width: 100%;
+                margin-top: 2px;
+            }
+            .fw-copy { flex: 1; }
+            .fw-note { display: block; }
+        }
     </style>
     <link rel="stylesheet" href="css/account.css">
     <script src="js/account.js"></script>
 <style>html.pg-pending{visibility:hidden}</style>
 <script>document.documentElement.classList.add("pg-pending");</script>
-<script src="js/preview-guard.js" data-preview-guard></script></head>
+<script src="js/preview-guard.js" data-preview-guard></script>
+</head>
+<script>
+window.catballIsSharedAccount = function () {
+  try {
+    const acc = window.CatballAccount;
+    const user = acc && typeof acc.getUser === "function" ? acc.getUser() : null;
+    if (user) return Boolean(user.shared);
+    const raw = JSON.parse(localStorage.getItem("catball_account_session_v1") || "null");
+    return Boolean(raw && raw.shared);
+  } catch (error) { return false; }
+};
+</script>
 <body>
     <!-- 安全锁定层 -->
     <div id="lockScreen" class="lock-screen">
@@ -2336,7 +3000,23 @@
 
     <header>
         <div class="header-brand">
-            <h1 id="siteTitle">猫球小站<span class="vip-badge">VIP</span></h1>
+            <h1 id="siteTitle">猫球小站<span class="member-badge" id="memberBadge" hidden></span></h1>
+            <div class="fw-widget" id="frozenWealth" aria-label="冰冻财神猫球，2027年春节零点解冻并发射红包">
+                <div class="fw-visual" id="fwVisual" aria-hidden="true">
+                    <span class="fw-ice"></span>
+                    <img class="fw-cat" src="images/catball.png" alt="">
+                    <span class="fw-cap"></span>
+                    <span class="fw-shard s1">✦</span>
+                    <span class="fw-shard s2">✦</span>
+                    <span class="fw-shard s3">✦</span>
+                    <span class="fw-shard s4">✦</span>
+                </div>
+                <div class="fw-copy">
+                    <span class="fw-label" id="fwLabel">冰冻财神猫球</span>
+                    <span class="fw-count" id="fwCountdown">倒计时加载中</span>
+                    <span class="fw-note" id="fwNote">春节零点解冻</span>
+                </div>
+            </div>
             <div class="blackboard" id="blackboard" role="button" aria-label="小黑板" title="敲我 3 下召唤猫球">
                 <div class="bb-idle" id="bbIdle">
                     <div class="bb-title">📋 小黑板</div>
@@ -2395,7 +3075,7 @@
                         <button class="shop-category-tab" type="button" data-shop-category="dress" role="tab" aria-selected="false">装扮</button>
                         <button class="shop-category-tab" type="button" data-shop-category="utility" role="tab" aria-selected="false">道具</button>
                         <button class="shop-category-tab" type="button" data-shop-category="lottery" role="tab" aria-selected="false">抽奖</button>
-                        <button class="shop-category-tab" type="button" data-shop-category="vip" role="tab" aria-selected="false">会员</button>
+                        <button class="shop-category-tab" type="button" data-shop-category="membership" role="tab" aria-selected="false">会员</button>
                     </div>
                     <div class="shop-highlights" id="shopHighlights" aria-label="商店活动区域">
                         <article class="shop-highlight preview">
@@ -2539,10 +3219,91 @@
                             <p>暂无打折商品。</p>
                         </article>
                     </div>
+                    <section class="membership-shop" id="membershipShop" aria-label="猫球会员">
+                        <div class="membership-shop-head">
+                            <div>
+                                <h3>猫球会员</h3>
+                                <p>三档会员，可按 1 个月或 6 个月购买；续费从当前到期时间叠加，联机加成按自然月重置。</p>
+                            </div>
+                            <span class="membership-current" id="membershipCurrent">正在读取会员状态…</span>
+                        </div>
+                        <div class="membership-trial" id="membershipTrial" hidden>
+                            <span>首次使用会员可领取随机 Super / Pro 会员 3~7 天试用，每个账号仅一次。</span>
+                            <button type="button" id="membershipTrialBtn">领取免费试用</button>
+                        </div>
+                        <div class="membership-grid">
+                            <article class="membership-tier-card super">
+                                <div class="membership-tier-title"><strong>Catball Super</strong><span class="membership-tier-price">500 积分 / 6 个月</span></div>
+                                <ul class="membership-benefits">
+                                    <li>小黑板容错次数提高到 5 次</li>
+                                    <li>每月额外 10 秒联机额度</li>
+                                    <li>Insider 申请 8 折（120 积分）</li>
+                                    <li>会员期间站名亮蓝绿色并标注 PRO</li>
+                                </ul>
+                                <div class="membership-actions">
+                                    <button class="membership-buy" type="button" data-membership-tier="super" data-membership-months="1" data-membership-cost="100">1 个月 · 100 积分</button>
+                                    <button class="membership-buy six" type="button" data-membership-tier="super" data-membership-months="6" data-membership-cost="500">6 个月 · 500 积分</button>
+                                </div>
+                            </article>
+                            <article class="membership-tier-card pro">
+                                <div class="membership-tier-title"><strong>Catball Pro</strong><span class="membership-tier-price">1000 积分 / 6 个月</span></div>
+                                <ul class="membership-benefits">
+                                    <li>小黑板忽略错误惩罚</li>
+                                    <li>每月额外 50 秒联机额度</li>
+                                    <li>Insider 申请 3 折（45 积分）</li>
+                                    <li>站名紫罗兰色标识</li>
+                                    <li>全站商品 9 折</li>
+                                    <li>可发布题目悬赏</li>
+                                </ul>
+                                <div class="membership-actions">
+                                    <button class="membership-buy" type="button" data-membership-tier="pro" data-membership-months="1" data-membership-cost="200">1 个月 · 200 积分</button>
+                                    <button class="membership-buy six" type="button" data-membership-tier="pro" data-membership-months="6" data-membership-cost="1000">6 个月 · 1000 积分</button>
+                                </div>
+                            </article>
+                            <article class="membership-tier-card ultimate">
+                                <div class="membership-tier-title"><strong>Catball Ultimate</strong><span class="membership-tier-price">7500 积分 / 6 个月</span></div>
+                                <ul class="membership-benefits">
+                                    <li>免小黑板惩罚</li>
+                                    <li>每月额外 90 秒联机额度</li>
+                                    <li>Insider 申请 1 折（15 积分）</li>
+                                    <li>站名金色标识</li>
+                                    <li>全站商品 7 折</li>
+                                    <li>可发布题目悬赏</li>
+                                    <li>可装备专属「顶级玩家」彩虹渐变帽（含彩虹拖尾）</li>
+                                </ul>
+                                <div class="membership-actions">
+                                    <button class="membership-buy" type="button" data-membership-tier="ultimate" data-membership-months="1" data-membership-cost="1500">1 个月 · 1500 积分</button>
+                                    <button class="membership-buy six" type="button" data-membership-tier="ultimate" data-membership-months="6" data-membership-cost="7500">6 个月 · 7500 积分</button>
+                                </div>
+                            </article>
+                        </div>
+                        <p class="membership-note">购买成功后会向登录邮箱发送账单邮件；游客账户不能购买。会员商品本身不参与全站折扣。</p>
+                        <div class="membership-bounty-note">
+                            <span class="bounty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg>
+                            </span>
+                            <div class="bounty-copy">
+                                <strong>会员专属出题权</strong>
+                                <p>Pro / Ultimate 会员可在「题目悬赏」发布带积分悬赏的题目；Super 和普通账号也能答题赢积分，站长同样可出题。</p>
+                            </div>
+                            <a href="problems.html">去出题</a>
+                        </div>
+                    </section>
                     <div class="economy-products" id="shopProductGrid">
                         <button class="economy-product" type="button" data-product="food" data-category="utility" data-cost="15">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 24c0-7 6-12 13-12 6 0 11 4 11 10 0 7-6 11-14 11-6 0-10-3-10-9Z" fill="#f3a43b" stroke="#9a5720" stroke-width="2"/><path d="M14 18c2-2 4-2 6 0m5 0c2-2 4-2 6 0" fill="none" stroke="#ffe0a6" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="9" r="3" fill="#ffca66"/><circle cx="28" cy="7" r="2" fill="#ffca66"/></svg>
                             <span class="economy-product-copy"><strong>猫粮 · 15积分/份</strong><small>购买1份猫粮</small></span>
+                        </button>
+                        <button class="economy-product" type="button" data-product="catballFightLicense" data-category="utility" data-cost="950">
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <defs><linearGradient id="cbfLicenseGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5af0c7"/><stop offset=".55" stop-color="#56b5ff"/><stop offset="1" stop-color="#9b7bff"/></linearGradient></defs>
+                                <rect x="5" y="7" width="30" height="26" rx="5" fill="#0d2630" stroke="url(#cbfLicenseGradient)" stroke-width="2.4"/>
+                                <circle cx="20" cy="18" r="7" fill="url(#cbfLicenseGradient)"/>
+                                <path d="M16.5 17.2h.1m6.7 0h.1M17.2 21c1.8 1.4 3.8 1.4 5.6 0" fill="none" stroke="#0d2630" stroke-width="1.7" stroke-linecap="round"/>
+                                <path d="M10 12.2 7.8 9.5M30 12.2l2.2-2.7" stroke="#9fffe6" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M9 28h22" stroke="#6ce7ff" stroke-width="1.4" stroke-dasharray="3 2"/>
+                            </svg>
+                            <span class="economy-product-copy"><strong>Catball Fight 许可证 · 950积分</strong><small>永久解锁 Godot 3D 竞技场；未购买可先在游戏内领取 5 天试用</small></span>
                         </button>
                         <button class="economy-product" type="button" data-product="sign" data-category="dress" data-cost="25">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 9h24v20H8z" rx="4" fill="#ff6aa2" stroke="#6b4c91" stroke-width="2"/><path d="M10 11h20v16H10z" fill="url(#signGradient)"/><defs><linearGradient id="signGradient"><stop stop-color="#ff5c8a"/><stop offset=".25" stop-color="#ffbd4a"/><stop offset=".5" stop-color="#60cf7b"/><stop offset=".75" stop-color="#55b5ff"/><stop offset="1" stop-color="#bd70ff"/></linearGradient></defs><path d="M13 31v4m14-4v4" stroke="#6b4c91" stroke-width="2"/><path d="M12 17h16" stroke="#fff" stroke-width="2"/></svg>
@@ -2587,10 +3348,6 @@
                         <button class="economy-product" type="button" data-product="lotteryAdvanced" data-category="lottery" data-cost="45">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 24 14l11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1 4-10Z" fill="#ffcf54" stroke="#b77716" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="#fff6bb"/></svg>
                             <span class="economy-product-copy"><strong>高级抽奖 · 45积分/次</strong><small>2%+400 · 8%+120 · 15%+60 · 60%+30 · 15%未中奖</small></span>
-                        </button>
-                        <button class="economy-product" type="button" data-product="vip" data-category="vip" data-cost="120">
-                            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m5 13 9 7 6-13 6 13 9-7-3 21H8L5 13Z" fill="#f5c542" stroke="#a87810" stroke-width="2" stroke-linejoin="round"/><path d="M12 28h16" stroke="#fff4b2" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="12" r="3" fill="#e99c26"/><circle cx="20" cy="6" r="3" fill="#e99c26"/><circle cx="35" cy="12" r="3" fill="#e99c26"/></svg>
-                            <span class="economy-product-copy"><strong>VIP会员 · 120积分/周</strong><small>无限猫粮、免黑板惩罚、金色站名</small></span>
                         </button>
                     </div>
                     <div class="economy-section">
@@ -2661,7 +3418,9 @@
             <a href="clock.html">世界时间</a>
             <a href="connect.html">联机</a>
             <a href="giftcard.html">礼品卡</a>
+            <a href="problems.html">题目悬赏</a>
             <a href="pvpgame.html">对战游戏~</a>
+            <a href="chess.html">猫球象棋</a>
         </nav>
     </header>
 
@@ -2747,6 +3506,11 @@
                     </iframe>
                 </div>
             </div>
+            <div class="game-item">
+                <h4>♟️ 猫球国际象棋</h4>
+                <p class="game-tip">经典国际象棋 + 猫球象棋双模式，四档 AI，手机可直接下棋。</p>
+                <a class="game-open" href="chess.html">进入棋盘 <span aria-hidden="true">→</span></a>
+            </div>
         </div>
     </div>
 
@@ -2789,6 +3553,36 @@
             <path d="M13 23h43l-13-14H31m12 0h15l10 14m-10-14V3" fill="none" stroke="#65a8d7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M31 9h12" stroke="#ff9d55" stroke-width="4" stroke-linecap="round"/>
         </svg>
+        <svg class="pet-cosmetic pet-rainbow-trail" id="petRainbowTrail" viewBox="0 0 96 26" data-dir="left" aria-hidden="true">
+            <defs>
+                <linearGradient id="topcatTrailLeft" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="-40" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+                <linearGradient id="topcatTrailRight" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="136" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+            </defs>
+            <g class="trail-left">
+                <path d="M26 13C18 4 10 22 0 13S-22 5 -40 15" fill="none" stroke="url(#topcatTrailLeft)" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+                <path d="M25 17C17 8 9 26 -1 17S-21 9 -36 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>
+                <path d="M28 8C20 0 12 15 2 7S-22 2 -38 9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+            </g>
+            <g class="trail-right">
+                <path d="M70 13C78 4 86 22 96 13S118 5 136 15" fill="none" stroke="url(#topcatTrailRight)" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+                <path d="M71 17C79 8 87 26 97 17S117 9 132 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>
+                <path d="M68 8C76 0 84 15 94 7S118 2 134 9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+            </g>
+        </svg>
         <div id="pet" class="pet"></div>
         <svg class="pet-cosmetic pet-brush" id="petBrush" viewBox="0 0 18 54" aria-hidden="true">
             <rect x="5" y="3" width="8" height="4" rx="2" fill="#f29aa7" stroke="#9d4c5b" stroke-width="1.2"/>
@@ -2796,6 +3590,31 @@
             <path d="M5 40.5h8l-4 7-4-7Z" fill="#f1d2a0" stroke="#9a6630" stroke-width="1.2"/>
             <path d="M7.5 44.5h3l-1.5 3-1.5-3Z" fill="#3f4650"/>
             <path d="M7 9.5v27" stroke="#ffe58f" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <svg class="pet-cosmetic pet-topcat" id="petTopcat" viewBox="0 0 48 34" aria-hidden="true">
+            <defs>
+                <linearGradient id="topcatRainbowHat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="0">
+                    <stop offset="0" stop-color="#ff4d6d"/>
+                    <stop offset=".2" stop-color="#ff9f1c"/>
+                    <stop offset=".4" stop-color="#ffd166"/>
+                    <stop offset=".6" stop-color="#5ee6a8"/>
+                    <stop offset=".8" stop-color="#4bb8ff"/>
+                    <stop offset="1" stop-color="#9b7bff"/>
+                </linearGradient>
+                <linearGradient id="topcatRainbowBrim" gradientUnits="userSpaceOnUse" x1="48" y1="0" x2="0" y2="0">
+                    <stop offset="0" stop-color="#9b7bff"/>
+                    <stop offset=".2" stop-color="#4bb8ff"/>
+                    <stop offset=".4" stop-color="#5ee6a8"/>
+                    <stop offset=".6" stop-color="#ffd166"/>
+                    <stop offset=".8" stop-color="#ff9f1c"/>
+                    <stop offset="1" stop-color="#ff4d6d"/>
+                </linearGradient>
+            </defs>
+            <path d="M9 24 11 8Q11 4 15 4H33Q37 4 37 8L39 24Z" fill="url(#topcatRainbowHat)" stroke="#2f2b26" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M3 23H45Q48 23 48 26Q48 30 44 30H4Q0 30 0 26Q0 23 3 23Z" fill="url(#topcatRainbowBrim)" stroke="#2f2b26" stroke-width="1.2" stroke-linejoin="round"/>
+            <rect x="10" y="18" width="28" height="5" rx="1.5" fill="#fff" opacity=".55"/>
+            <path d="M35 10h2v2h2v2h-2v2h-2v-2h-2v-2h2z" fill="#fff" opacity=".92"/>
+            <path d="M11 9h3v2h-3z" fill="#fff" opacity=".7"/>
         </svg>
         <div class="pet-cosmetic pet-glasses" id="petGlasses" title="拖走眼镜，猫球会追着要回来">
             <svg viewBox="0 0 70 30" aria-hidden="true">
@@ -3445,12 +4264,22 @@
             petState.idleTimer = randomRange(60, 170);
         }
 
+        function updateTopcatTrail() {
+            const trail = document.getElementById('petRainbowTrail');
+            if (!trail || !trail.classList.contains('active')) return;
+            const vx = petState.vx || 0;
+            const dir = vx > 0.06 ? 'left' : vx < -0.06 ? 'right' : (trail.dataset.dir || 'left');
+            if (trail.dataset.dir !== dir) trail.dataset.dir = dir;
+            trail.style.opacity = String(Math.min(.94, .58 + Math.abs(vx) * .32));
+        }
+
         function setPetPosition() {
             const maxX = Math.max(8, document.body.scrollWidth - petWrap.offsetWidth - 8);
             const maxY = Math.max(8, document.body.scrollHeight - petWrap.offsetHeight - 8);
             petState.x = clamp(petState.x, 8, maxX);
             petState.y = clamp(petState.y, 8, maxY);
             petWrap.style.transform = `translate3d(${petState.x}px, ${petState.y}px, 0)`;
+            updateTopcatTrail();
         }
 
         function syncDoodleLayer() {
@@ -3845,7 +4674,6 @@
         const READ_POSTS_KEY  = 'catball_read_posts_v1';
         const ECONOMY_KEY     = 'catball_economy_v1';
         const SALE_KEY        = 'catball_food_sale_v1';
-        const IS_PREVIEW      = /^\/preview(?:\/|$)/.test(location.pathname);
 
         const MIN_FOOD        = 4;
 
@@ -3876,7 +4704,6 @@
         const MAGNIFIER_KEY = 'catball_magnifier_v1';
 
         function readMagnifierFallback() {
-            if (IS_PREVIEW) return { until: 0, equipped: false };
             try {
                 const raw = JSON.parse(safeGet(MAGNIFIER_KEY) || '{}');
                 return {
@@ -3926,14 +4753,19 @@
                         brushOwned: Boolean(inventory.brushOwned),
                         equipped,
                         pvpBag: Array.isArray(inventory.pvpBag) ? inventory.pvpBag : [],
-                        pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : []
+                        pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : [],
+                        catballFightLicense: Boolean(inventory.catballFightLicense),
+                        catballFightLicenseSince: Number.isFinite(inventory.catballFightLicenseSince) ? inventory.catballFightLicenseSince : 0,
+                        catballFightTrialUsed: Boolean(inventory.catballFightTrialUsed),
+                        catballFightTrialStartedAt: Number.isFinite(inventory.catballFightTrialStartedAt) ? inventory.catballFightTrialStartedAt : 0,
+                        catballFightTrialUntil: Number.isFinite(inventory.catballFightTrialUntil) ? inventory.catballFightTrialUntil : 0
                     }
                 };
             } catch (e) {
                 console.error('无法读取积分和商店库存：', e);
                 return {
                     points: 0,
-                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, brushOwned: false, equipped: '', pvpBag: [], pvpProfessions: [] }
+                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, brushOwned: false, equipped: '', pvpBag: [], pvpProfessions: [], catballFightLicense: false, catballFightLicenseSince: 0, catballFightTrialUsed: false, catballFightTrialStartedAt: 0, catballFightTrialUntil: 0 }
                 };
             }
         }
@@ -3942,8 +4774,229 @@
         let pointsBalance = economyData.points;
         let storeInventory = economyData.inventory;
 
+        const MEMBERSHIP_META = {
+            super: {
+                label: 'Catball Super',
+                short: 'SUPER',
+                badge: 'PRO',
+                discount: 1,
+                className: 'member-super-brand',
+                pvpBonus: 10
+            },
+            pro: {
+                label: 'Catball Pro',
+                short: 'PRO',
+                badge: 'PRO',
+                discount: 0.9,
+                className: 'member-pro-brand',
+                pvpBonus: 50
+            },
+            ultimate: {
+                label: 'Catball Ultimate',
+                short: 'ULTIMATE',
+                badge: 'ULTIMATE',
+                discount: 0.7,
+                className: 'member-ultimate-brand',
+                pvpBonus: 90
+            }
+        };
+        let membershipPurchasePending = false;
+        let membershipState = {
+            active: false,
+            tier: '',
+            expiresAt: '',
+            trialUsed: false,
+            trialAvailable: false,
+            pvpBonusSeconds: 0
+        };
+
+        function normalizeMembershipState(value) {
+            const source = value && typeof value === 'object' ? value : {};
+            const tier = MEMBERSHIP_META[source.tier] ? source.tier : '';
+            const expiry = typeof source.expiresAt === 'string' ? Date.parse(source.expiresAt) : 0;
+            const active = Boolean(source.active && tier && Number.isFinite(expiry) && expiry > Date.now());
+            return {
+                active,
+                tier: active ? tier : '',
+                expiresAt: active ? String(source.expiresAt) : '',
+                trialUsed: Boolean(source.trialUsed),
+                trialAvailable: Boolean(source.trialAvailable),
+                pvpBonusSeconds: Number(source.pvpBonusSeconds) || (active ? MEMBERSHIP_META[tier].pvpBonus : 0)
+            };
+        }
+
+        function applyMembershipState(value) {
+            membershipState = normalizeMembershipState(value);
+            updateMembershipBrand();
+            renderMembershipShop();
+        }
+
+        function syncMembershipFromAccount() {
+            const acc = window.CatballAccount;
+            if (!acc || typeof acc.getMembership !== 'function') {
+                applyMembershipState(null);
+                return;
+            }
+            applyMembershipState(acc.getMembership());
+        }
+
+        function activeMembershipTier() {
+            if (!membershipState.active || !membershipState.tier) return '';
+            const expiry = Date.parse(membershipState.expiresAt || '');
+            if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+                membershipState.active = false;
+                membershipState.tier = '';
+                return '';
+            }
+            return membershipState.tier;
+        }
+
+        function membershipMeta() {
+            const tier = activeMembershipTier();
+            return tier ? MEMBERSHIP_META[tier] : null;
+        }
+
+        function membershipDiscount() {
+            const meta = membershipMeta();
+            return meta ? meta.discount : 1;
+        }
+
+        function blackboardTolerance() {
+            const tier = activeMembershipTier();
+            if (tier === 'pro' || tier === 'ultimate') return 0;
+            if (tier === 'super') return 5;
+            if (isVipActive()) return 0;
+            return 3;
+        }
+
+        function effectiveShopCost(cost) {
+            const base = Math.max(0, Math.floor(Number(cost) || 0));
+            const discount = membershipDiscount();
+            return discount < 1 ? Math.max(1, Math.ceil(base * discount)) : base;
+        }
+
+        function membershipExpiryText() {
+            if (!membershipState.expiresAt) return '';
+            const date = new Date(membershipState.expiresAt);
+            if (!Number.isFinite(date.getTime())) return '';
+            return new Intl.DateTimeFormat('zh-CN', {
+                timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
+            }).format(date);
+        }
+
+        function updateMembershipBrand() {
+            const brand = document.querySelector('.header-brand');
+            const badge = document.getElementById('memberBadge');
+            if (!brand || !badge) return;
+            brand.classList.remove('member-super-brand', 'member-pro-brand', 'member-ultimate-brand');
+            badge.hidden = true;
+            badge.textContent = '';
+            const tier = activeMembershipTier();
+            if (!tier) return;
+            const meta = MEMBERSHIP_META[tier];
+            brand.classList.add(meta.className);
+            badge.textContent = meta.badge;
+            badge.hidden = false;
+        }
+
+        function renderMembershipShop() {
+            const panel = document.getElementById('membershipShop');
+            if (!panel) return;
+            const current = document.getElementById('membershipCurrent');
+            const trial = document.getElementById('membershipTrial');
+            const trialBtn = document.getElementById('membershipTrialBtn');
+            const tier = activeMembershipTier();
+            if (current) {
+                current.classList.remove('active-super', 'active-pro', 'active-ultimate');
+                if (tier) {
+                    current.classList.add(`active-${tier}`);
+                    current.textContent = `${MEMBERSHIP_META[tier].label} · 至 ${membershipExpiryText()}`;
+                } else if (!window.CatballAccount || !window.CatballAccount.hasSession()) {
+                    current.textContent = '未登录 · 游客不可购买';
+                } else {
+                    current.textContent = '未开通会员';
+                }
+            }
+            if (trial) {
+                const canTrial = !tier && !membershipState.trialUsed;
+                trial.hidden = !canTrial;
+            }
+            if (trialBtn) {
+                trialBtn.disabled = Boolean(tier || membershipState.trialUsed);
+                trialBtn.textContent = membershipState.trialUsed && !tier ? '试用已领取' : '领取免费试用';
+            }
+            const hasSession = Boolean(window.CatballAccount && window.CatballAccount.hasSession());
+            panel.querySelectorAll('.membership-buy').forEach(function(button) {
+                const cost = Number(button.dataset.membershipCost) || 0;
+                button.disabled = membershipPurchasePending || (hasSession && cost > pointsBalance);
+                button.title = membershipPurchasePending ? '正在处理上一笔购买' : (!hasSession ? '登录后才能购买' : (cost > pointsBalance ? '积分不足' : ''));
+            });
+        }
+
+        async function claimMembershipTrial() {
+            const acc = window.CatballAccount;
+            if (!acc || typeof acc.ensureLogin !== 'function') {
+                setEconomyMessage('会员试用需要登录猫球账号。', true);
+                return;
+            }
+            const logged = await acc.ensureLogin('登录后才能领取会员试用喵~');
+            if (!logged) return;
+            if (typeof acc.startMembershipTrial !== 'function') {
+                setEconomyMessage('会员服务尚未加载，请刷新页面后重试。', true);
+                return;
+            }
+            const data = await acc.startMembershipTrial();
+            if (!data || !data.ok) {
+                setEconomyMessage((data && data.msg) || '领取会员试用失败。', true);
+                return;
+            }
+            syncMembershipFromAccount();
+            setEconomyMessage(`领取成功：${data.days || '随机'} 天 ${MEMBERSHIP_META[data.tier] ? MEMBERSHIP_META[data.tier].label : '会员'}试用。`);
+        }
+
+        async function purchaseMembership(tier, months) {
+            if (membershipPurchasePending) return;
+            const meta = MEMBERSHIP_META[tier];
+            const monthCount = months === 6 ? 6 : 1;
+            if (!meta) {
+                setEconomyMessage('无法识别该会员档位。', true);
+                return;
+            }
+            const acc = window.CatballAccount;
+            if (!acc || typeof acc.ensureLogin !== 'function') {
+                setEconomyMessage('游客账户无法购买会员，请先登录。', true);
+                return;
+            }
+            const logged = await acc.ensureLogin('登录后才能购买猫球会员；游客账户无法购买。');
+            if (!logged) {
+                setEconomyMessage('游客账户无法购买会员，请先登录。', true);
+                return;
+            }
+            if (typeof acc.buyMembership !== 'function') {
+                setEconomyMessage('会员服务尚未加载，请刷新页面后重试。', true);
+                return;
+            }
+            membershipPurchasePending = true;
+            renderMembershipShop();
+            setEconomyMessage('正在购买会员并写入云端…');
+            let data;
+            try {
+                data = await acc.buyMembership(tier, monthCount);
+            } finally {
+                membershipPurchasePending = false;
+            }
+            syncMembershipFromAccount();
+            refreshCatballAccountView();
+            if (!data || !data.ok) {
+                setEconomyMessage((data && data.msg) || '会员购买失败。', true);
+                return;
+            }
+            setEconomyMessage(data.mailSent === false
+                ? `${meta.label} 已开通，但账单邮件发送失败，请联系站长补发。`
+                : `${meta.label} 已开通 ${monthCount} 个月，账单已发送到登录邮箱。`);
+        }
+
         function persistEconomy(nextPoints, nextInventory) {
-            if (IS_PREVIEW) return false;
             if (!Number.isSafeInteger(nextPoints) || nextPoints < 0) return false;
             const nextData = { points: nextPoints, inventory: nextInventory };
             if (!safeSet(ECONOMY_KEY, JSON.stringify(nextData))) return false;
@@ -3999,7 +5052,6 @@
         // 云端存档可能不认新装扮字段（或被其它页面旧逻辑洗掉 equipped），
         // 这里用独立备份键把它们补回来，保证刷新/来回切页后放大镜不会消失。
         function syncMagnifierFromFallback() {
-            if (IS_PREVIEW) return;
             const fallback = readMagnifierFallback();
             if (!(fallback.until > Date.now())) return;
             const nextInventory = { ...storeInventory };
@@ -4044,7 +5096,6 @@
         }
 
         function setFoodCount(n) {
-            if (IS_PREVIEW) return false;
             const safe = Math.max(0, Math.floor(Number(n) || 0));
             if (safeSet(FOOD_KEY, String(safe)) && window.CatballAccount) {
                 window.CatballAccount.markDirty();
@@ -4053,7 +5104,6 @@
         }
 
         function addFood(n = 1) {
-            if (IS_PREVIEW) return false;
             setFoodCount(getFoodCount() + n);
             flashFoodCount();
         }
@@ -4265,25 +5315,7 @@
             startEating();
         }
 
-        async function startEating() {
-            if (startEating.pending || petState.eating) return;
-            startEating.pending = true;
-            if (IS_PREVIEW) {
-                try {
-                    if (!window.CatballAccount ||
-                        typeof window.CatballAccount.previewEconomyAction !== 'function') {
-                        throw new Error('预览经济服务尚未就绪，请刷新后重试');
-                    }
-                    const response = await window.CatballAccount.previewEconomyAction('feed');
-                    safeSet(FEED_DATE_KEY, response.result && response.result.vipFree ? '' : todayStr());
-                } catch (error) {
-                    startEating.pending = false;
-                    resetFoodToSlot();
-                    say(error.message || '喂食失败，请稍后重试。', 2200);
-                    return;
-                }
-            }
-            startEating.pending = false;
+        function startEating() {
             petState.eating = true;
             petState.vx = 0;
             petState.vy = 0;
@@ -4318,7 +5350,7 @@
             foodDrag.moved = false;
 
             const vip = isVipActive();
-            if (!vip && !IS_PREVIEW) {
+            if (!vip) {
                 const count = getFoodCount();
                 setFoodCount(Math.max(0, count - MIN_FOOD));
                 safeSet(FEED_DATE_KEY, todayStr());
@@ -4417,7 +5449,7 @@
             }
         }
 
-        document.getElementById('postList').addEventListener('click', async function(e) {
+        document.getElementById('postList').addEventListener('click', function(e) {
             const link = e.target.closest('a[href*="post.html"]');
             if (!link) return;
 
@@ -4430,22 +5462,6 @@
                 if (m) id = decodeURIComponent(m[1]);
             }
             if (!id) return;
-            if (IS_PREVIEW) {
-                if (getReadPostsToday().ids.indexOf(id) >= 0) return;
-                try {
-                    if (!window.CatballAccount ||
-                        typeof window.CatballAccount.previewEconomyAction !== 'function') {
-                        throw new Error('预览经济服务尚未就绪，请刷新后重试');
-                    }
-                    await window.CatballAccount.previewEconomyAction('post-food');
-                    markPostReadOnce(id);
-                    flashFoodCount();
-                    say('阅读文章奖励：猫粮 +1。', 1800);
-                } catch (error) {
-                    say(error.message || '文章奖励领取失败。', 2000);
-                }
-                return;
-            }
             if (!markPostReadOnce(id)) return;
             addFood(1);
         });
@@ -4776,7 +5792,8 @@
         const shopCategoryTabs = document.getElementById('shopCategoryTabs');
         const shopProductGrid = document.getElementById('shopProductGrid');
         const shopHighlights = document.getElementById('shopHighlights');
-        const SHOP_CATEGORIES = ['all', 'dress', 'utility', 'lottery', 'vip'];
+        const SHOP_CATEGORIES = ['all', 'dress', 'utility', 'lottery', 'membership'];
+        const membershipShopPanel = document.getElementById('membershipShop');
 
         function setShopCategory(category) {
             const nextCategory = SHOP_CATEGORIES.includes(category) ? category : 'all';
@@ -4788,7 +5805,11 @@
             shopProductGrid.querySelectorAll('.economy-product').forEach(function(product) {
                 product.hidden = nextCategory !== 'all' && product.dataset.category !== nextCategory;
             });
+            if (membershipShopPanel) {
+                membershipShopPanel.hidden = nextCategory !== 'all' && nextCategory !== 'membership';
+            }
             shopHighlights.hidden = nextCategory !== 'all';
+            if (nextCategory === 'membership') renderMembershipShop();
         }
 
         shopCategoryTabs.addEventListener('click', function(e) {
@@ -4843,8 +5864,15 @@
             const brushActive = isBrushActive();
             petBrush.classList.toggle('active', brushActive);
             petWrap.classList.toggle('brush-mode', brushActive);
+            const topcatActive = storeInventory.equipped === 'topcat' && activeMembershipTier() === 'ultimate';
+            const petTopcat = document.getElementById('petTopcat');
+            const petTrail = document.getElementById('petRainbowTrail');
+            if (petTopcat) petTopcat.classList.toggle('active', topcatActive);
+            if (petTrail) {
+                petTrail.classList.toggle('active', topcatActive);
+                if (topcatActive) updateTopcatTrail();
+            }
             if (!isMagnifierActive() && petState.tour) endMagnifierTour();
-            siteBrand.classList.toggle('vip-brand', isVipActive());
         }
 
         function saveInventory(nextInventory) {
@@ -4868,6 +5896,9 @@
             } else if ((storeInventory.luckyUntil || 0) > Date.now()) {
                 available.push({ id: 'lucky', name: '幸运灯牌', until: storeInventory.luckyUntil });
             }
+            if (activeMembershipTier() === 'ultimate') {
+                available.push({ id: 'topcat', name: '顶级玩家 · 彩虹渐变帽', membership: true });
+            }
             choices.innerHTML = '';
             const none = document.createElement('button');
             none.type = 'button';
@@ -4880,9 +5911,11 @@
                 button.type = 'button';
                 button.className = 'wardrobe-choice' + (storeInventory.equipped === item.id ? ' active' : '');
                 button.dataset.equip = item.id;
-                button.textContent = item.permanent
-                    ? `${item.name}（永久）`
-                    : `${item.name}（剩余${remainingDays(item.until)}天）`;
+                button.textContent = item.membership
+                    ? `${item.name}（会员有效期内）`
+                    : item.permanent
+                        ? `${item.name}（永久）`
+                        : `${item.name}（剩余${remainingDays(item.until)}天）`;
                 choices.appendChild(button);
             });
         }
@@ -4901,22 +5934,50 @@
             if (nextInventory.magnifierUntil <= now) nextInventory.magnifierUntil = 0;
             if (nextInventory.vipUntil <= now) nextInventory.vipUntil = 0;
             if (nextInventory.luckyUntil <= now && !nextInventory.luckyPermanent) nextInventory.luckyUntil = 0;
+            if (nextInventory.equipped === 'topcat' && activeMembershipTier() !== 'ultimate') nextInventory.equipped = '';
             if (nextInventory.equipped === 'brush') {
                 if (!nextInventory.brushOwned) nextInventory.equipped = '';
             } else if (nextInventory.equipped === 'lucky') {
                 if (!nextInventory.luckyPermanent && nextInventory.luckyUntil <= now) nextInventory.equipped = '';
-            } else if (!nextInventory[`${nextInventory.equipped}Until`]) {
+            } else if (nextInventory.equipped && nextInventory.equipped !== 'topcat' && !nextInventory[`${nextInventory.equipped}Until`]) {
                 nextInventory.equipped = '';
             }
-            if (!IS_PREVIEW && JSON.stringify(nextInventory) !== JSON.stringify(storeInventory)) {
+            if (JSON.stringify(nextInventory) !== JSON.stringify(storeInventory)) {
                 if (!saveInventory(nextInventory)) {
                     setEconomyMessage('限时物品状态保存失败，请检查浏览器存储空间。', true);
                 }
             }
 
+            const discount = membershipDiscount();
             document.querySelectorAll('.economy-product').forEach(function(button) {
-                button.disabled = Number(button.dataset.cost) > pointsBalance;
+                const baseCost = Number(button.dataset.cost) || 0;
+                const isLicense = button.dataset.product === 'catballFightLicense';
+                const cost = isLicense ? baseCost : effectiveShopCost(baseCost);
+                const owned = isLicense && storeInventory.catballFightLicense === true;
+                button.disabled = owned || cost > pointsBalance;
+                button.dataset.effectiveCost = String(cost);
+                const copy = button.querySelector('.economy-product-copy');
+                let note = button.querySelector('.member-price-note');
+                if (discount < 1 && baseCost > 0 && !isLicense && copy) {
+                    if (!note) {
+                        note = document.createElement('small');
+                        note.className = 'member-price-note';
+                        copy.appendChild(note);
+                    }
+                    note.textContent = `会员价 ${cost} 积分（原价 ${baseCost}）`;
+                } else if (note) {
+                    note.remove();
+                }
             });
+            const licenseButton = document.querySelector('.economy-product[data-product="catballFightLicense"]');
+            if (licenseButton) {
+                const licenseTitle = licenseButton.querySelector('strong');
+                if (licenseTitle) {
+                    licenseTitle.textContent = storeInventory.catballFightLicense === true
+                        ? 'Catball Fight 许可证 · 已拥有'
+                        : 'Catball Fight 许可证 · 950积分';
+                }
+            }
             const brushButton = document.querySelector('.economy-product[data-product="brush"]');
             if (brushButton) {
                 const brushTitle = brushButton.querySelector('strong');
@@ -4927,6 +5988,8 @@
                 : '当前未生效';
             renderPetCosmetics();
             renderWardrobe();
+            updateMembershipBrand();
+            renderMembershipShop();
 
             const sale = getSaleData();
             const remainingSales = Math.max(0, 3 - sale.count);
@@ -4955,22 +6018,9 @@
         }
 
         function changePoints(delta) {
-            if (IS_PREVIEW) return false;
             if (!Number.isSafeInteger(delta) || !Number.isSafeInteger(pointsBalance + delta) ||
                 pointsBalance + delta < 0) return false;
             return persistEconomy(pointsBalance + delta, storeInventory);
-        }
-
-        async function previewEconomyRequest(action, payload) {
-            const account = window.CatballAccount;
-            if (!account || typeof account.ensureLogin !== 'function' ||
-                typeof account.previewEconomyAction !== 'function') {
-                throw new Error('预览经济服务尚未就绪，请刷新后重试');
-            }
-            if (!await account.ensureLogin('登录后才能使用预览积分。')) {
-                throw new Error('请先登录并完成预览存档加载');
-            }
-            return account.previewEconomyAction(action, payload);
         }
 
         let purchaseLoginResolve = null;
@@ -5013,10 +6063,7 @@
             let loggedIn = false;
             try {
                 const acc = window.CatballAccount;
-                if (IS_PREVIEW) {
-                    loggedIn = Boolean(acc && typeof acc.ensureLogin === "function" &&
-                        await acc.ensureLogin("登录后才能使用预览积分购买商品。"));
-                } else if (!acc || typeof acc.ensureLogin !== "function") {
+                if (!acc || typeof acc.ensureLogin !== "function") {
                     loggedIn = true;
                 } else {
                     let hasSession = false;
@@ -5040,32 +6087,16 @@
                 return;
             }
             if (product === 'brush' && storeInventory.brushOwned) {
-                if (IS_PREVIEW) {
-                    try {
-                        const response = await previewEconomyRequest('equip', { item: 'brush' });
-                        setEconomyMessage(response.result.message || '你已拥有画笔，已自动装备。');
-                    } catch (error) {
-                        setEconomyMessage(error.message || '装扮保存失败。', true);
-                    }
-                    return;
-                }
                 if (saveInventory({ ...storeInventory, equipped: 'brush' })) {
                     setEconomyMessage('你已拥有画笔，已自动装备。');
                 }
                 return;
             }
-            if (IS_PREVIEW) {
-                try {
-                    const action = product === 'lotteryBasic' || product === 'lotteryAdvanced'
-                        ? 'shop-draw'
-                        : 'shop-buy';
-                    const response = await previewEconomyRequest(action, { product });
-                    setEconomyMessage(response.result.message || '预览商店操作完成。');
-                } catch (error) {
-                    setEconomyMessage(error.message || '预览商店操作失败。', true);
-                }
+            if (product === 'catballFightLicense' && storeInventory.catballFightLicense === true) {
+                setEconomyMessage('该账号已经拥有 Catball Fight 永久许可证。');
                 return;
             }
+            cost = product === 'catballFightLicense' ? 950 : effectiveShopCost(cost);
             if (cost > pointsBalance) {
                 setEconomyMessage('积分不足，完成任务获取积分吧。', true);
                 return;
@@ -5134,8 +6165,9 @@
             } else if (product === 'brush') {
                 nextInventory.brushOwned = true;
                 nextInventory.equipped = 'brush';
-            } else if (product === 'vip') {
-                nextInventory.vipUntil = Math.max(now, nextInventory.vipUntil) + 7 * 86400000;
+            } else if (product === 'catballFightLicense') {
+                nextInventory.catballFightLicense = true;
+                nextInventory.catballFightLicenseSince = now;
             } else {
                 setEconomyMessage('无法识别该商品。', true);
                 return;
@@ -5149,16 +6181,25 @@
                 writeMagnifierFallback(nextInventory.magnifierUntil, true);
                 syncMagnifierFromFallback();
             }
-            setEconomyMessage(product === 'vip'
-                ? `VIP已开通，剩余 ${remainingDays(nextInventory.vipUntil)} 天。`
-                : product === 'speedPotion'
-                    ? `速度药水已生效，速度提升150%，剩余 ${Math.ceil((nextInventory.speedPotionUntil - now) / 1000)} 秒。`
-                    : product === 'brush'
-                        ? '购买成功：画笔已装备，按住猫球拖动就能画画。'
+            setEconomyMessage(product === 'speedPotion'
+                ? `速度药水已生效，速度提升150%，剩余 ${Math.ceil((nextInventory.speedPotionUntil - now) / 1000)} 秒。`
+                : product === 'brush'
+                    ? '购买成功：画笔已装备，按住猫球拖动就能画画。'
+                    : product === 'catballFightLicense'
+                        ? '购买成功：Catball Fight 永久许可证已写入当前账号，重新登录游戏即可进入。'
                         : '购买成功，饰品已自动装备。');
         }
 
-        document.getElementById('economyPanel').addEventListener('click', async function(e) {
+        document.getElementById('economyPanel').addEventListener('click', function(e) {
+            const membershipButton = e.target.closest('[data-membership-tier]');
+            if (membershipButton) {
+                purchaseMembership(membershipButton.dataset.membershipTier, Number(membershipButton.dataset.membershipMonths));
+                return;
+            }
+            if (e.target.closest('#membershipTrialBtn')) {
+                claimMembershipTrial();
+                return;
+            }
             const productButton = e.target.closest('.economy-product');
             if (productButton) {
                 buyProduct(productButton.dataset.product, Number(productButton.dataset.cost));
@@ -5166,18 +6207,14 @@
             }
             const equipButton = e.target.closest('[data-equip]');
             if (equipButton) {
-                if (IS_PREVIEW) {
-                    try {
-                        const response = await previewEconomyRequest('equip', { item: equipButton.dataset.equip });
-                        setEconomyMessage(response.result.message || '装扮已更换。');
-                    } catch (error) {
-                        setEconomyMessage(error.message || '装扮保存失败。', true);
-                    }
+                const equipId = equipButton.dataset.equip;
+                if (equipId === 'topcat' && activeMembershipTier() !== 'ultimate') {
+                    setEconomyMessage('「顶级玩家」彩虹渐变帽仅 Ultimate 会员有效期内可装备。', true);
                     return;
                 }
-                const nextInventory = { ...storeInventory, equipped: equipButton.dataset.equip };
+                const nextInventory = { ...storeInventory, equipped: equipId };
                 if (saveInventory(nextInventory)) {
-                    setEconomyMessage(equipButton.dataset.equip ? '装扮已更换。' : '已卸下饰品。');
+                    setEconomyMessage(equipId ? '装扮已更换。' : '已卸下饰品。');
                 } else {
                     setEconomyMessage('装扮保存失败。', true);
                 }
@@ -5185,24 +6222,6 @@
         });
 
         document.getElementById('sellFoodBtn').addEventListener('click', function() {
-            if (IS_PREVIEW) {
-                const amount = Number(sellFoodAmount.value);
-                if (!Number.isInteger(amount) || amount < 1 || amount > 3) {
-                    setEconomyMessage('请输入 1 到 3 之间的出售数量。', true);
-                    return;
-                }
-                previewEconomyRequest('sell-food', { amount }).then(function(response) {
-                    setEconomyMessage(response.result.message || '猫粮出售成功。');
-                    safeSet(SALE_KEY, JSON.stringify({
-                        date: response.result.soldDate || todayStr(),
-                        count: Number(response.result.soldCount) || 0
-                    }));
-                    renderEconomy();
-                }).catch(function(error) {
-                    setEconomyMessage(error.message || '猫粮出售失败。', true);
-                });
-                return;
-            }
             const sale = getSaleData();
             const amount = Number(sellFoodAmount.value);
             const maxSell = Math.min(getFoodCount(), 3 - sale.count);
@@ -5247,17 +6266,27 @@
 
         renderEconomy();
         setInterval(renderEconomy, 60 * 1000);
+        try {
+            const shopParam = new URLSearchParams(location.search).get('shop');
+            if (shopParam === 'catballFightLicense') {
+                setEconomyPanel('shop');
+                setTimeout(function() {
+                    const target = document.querySelector('.economy-product[data-product="catballFightLicense"]');
+                    if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }, 260);
+            }
+        } catch (e) { /* 深链接参数异常时仍正常显示首页 */ }
 
         /* =========================================================
            每月大抽奖
            ========================================================= */
         const LOTTERY_COST = 100;
         const LOTTERY_KEY_PREFIX = 'catball_monthly_lottery_v1_';
-        const PREVIEW_LOTTERY_PENDING_PREFIX = 'catball_monthly_lottery_pending_v1_';
+        const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
         const ACCOUNT_API_URL = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code';
-        const LOTTERY_TEST_START = Date.parse('2026-12-19T10:00:00+08:00');
-        const LOTTERY_TEST_DRAW_AT = Date.parse('2026-12-19T11:15:00+08:00');
-        const LOTTERY_TEST_VISIBLE_END = LOTTERY_TEST_DRAW_AT;
+        const LOTTERY_TEST_START = Date.parse('2026-12-07T00:00:00+08:00');
+        const LOTTERY_TEST_DRAW_AT = Date.parse('2026-12-07T21:30:00+08:00');
+        const LOTTERY_TEST_VISIBLE_END = Date.parse('2026-12-08T00:00:00+08:00');
         const LOTTERY_TIERS = {
             special: { name: '特等奖', reward: 400, lampDays: 0, permanent: true },
             first: { name: '一等奖', reward: 350, lampDays: 10 },
@@ -5327,7 +6356,7 @@
 
         function lotteryTestRound() {
             return {
-                id: 'test-2026-12-19',
+                id: 'test-2026-12-07',
                 kind: 'test',
                 year: 2026,
                 month: 12,
@@ -5351,14 +6380,14 @@
                 label: `${month}月场`,
                 title: `${month}月大抽奖`,
                 startAt: year === 2026 && month === 12
-                    ? Math.max(startAt, LOTTERY_TEST_DRAW_AT)
+                    ? Math.max(startAt, Date.parse('2026-12-08T00:00:00+08:00'))
                     : startAt,
                 drawAt
             };
         }
 
         function activeLotteryRound(now = Date.now()) {
-            // 12月19日11:15测试场开奖后立即切换到正式场。
+            // 测试场当天一直保留，21:30 截止后展示开奖结果；第二天开始 12 月正式场。
             if (now < LOTTERY_TEST_VISIBLE_END) return lotteryTestRound();
             const p = beijingParts(now);
             return lotteryMonthlyRound(p.year, p.month);
@@ -5455,51 +6484,6 @@
             lotteryMessage.classList.toggle('good', kind === 'good');
         }
 
-        function createPreviewLotteryRequestId() {
-            if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
-                throw new Error('当前浏览器无法安全生成抽奖请求编号。');
-            }
-            const bytes = new Uint8Array(16);
-            window.crypto.getRandomValues(bytes);
-            bytes[6] = (bytes[6] & 0x0f) | 0x40;
-            bytes[8] = (bytes[8] & 0x3f) | 0x80;
-            const hex = Array.prototype.map.call(bytes, function(byte) {
-                return byte.toString(16).padStart(2, '0');
-            });
-            return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10).join('')}`;
-        }
-
-        function previewLotteryRequestId(roundId, number) {
-            const key = `${PREVIEW_LOTTERY_PENDING_PREFIX}${roundId}_${number}`;
-            try {
-                const pending = JSON.parse(localStorage.getItem(key) || 'null');
-                if (pending && pending.roundId === roundId && pending.number === number &&
-                    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending.requestId)) {
-                    return pending.requestId;
-                }
-                const requestId = createPreviewLotteryRequestId();
-                localStorage.setItem(key, JSON.stringify({
-                    roundId: roundId,
-                    number: number,
-                    requestId: requestId
-                }));
-                return requestId;
-            } catch (error) {
-                console.error('预览抽奖请求编号保存失败：', error);
-                throw new Error('无法保存抽奖请求编号，请检查浏览器存储设置后重试。');
-            }
-        }
-
-        function clearPreviewLotteryRequestId(roundId, number) {
-            try {
-                localStorage.removeItem(`${PREVIEW_LOTTERY_PENDING_PREFIX}${roundId}_${number}`);
-                return true;
-            } catch (error) {
-                console.error('预览抽奖请求编号清理失败：', error);
-                return false;
-            }
-        }
-
         async function previewLotteryRequest(type, payload = {}) {
             const acc = window.CatballAccount;
             const token = acc && typeof acc.getToken === 'function' ? acc.getToken() : '';
@@ -5524,12 +6508,6 @@
             }
         }
 
-        function previewLotteryRoundMatchesServer(data) {
-            const serverNow = Number(data && data.serverNow);
-            const expected = activeLotteryRound(Number.isFinite(serverNow) && serverNow > 0 ? serverNow : Date.now());
-            return expected.kind !== 'test' || Boolean(data && data.round && data.round.id === expected.id);
-        }
-
         function applyPreviewLotteryAccountState(data) {
             const acc = window.CatballAccount;
             if (!data || !data.state || !acc || typeof acc.applyState !== 'function') return;
@@ -5550,11 +6528,6 @@
                 const data = await previewLotteryRequest('preview-lottery-state');
                 if (!data || data.ok !== true) {
                     if (showError) setLotteryMessage((data && data.msg) || '预览抽奖读取失败', 'error');
-                    return false;
-                }
-                if (!previewLotteryRoundMatchesServer(data)) {
-                    previewLotteryState = null;
-                    setLotteryMessage('测试场服务端配置尚未更新，暂不可投注；请先部署最新抽奖服务。', 'error');
                     return false;
                 }
                 previewLotteryState = data;
@@ -5681,8 +6654,8 @@
 
             lotteryTitle.textContent = round.title;
             if (round.kind === 'test') {
-                lotterySubtitle.textContent = `测试场：${beijingDateLabel(round.drawAt, true)} 截止开奖；随后开放12月正式场，12月31日19:00开奖。每次 ${LOTTERY_COST} 积分，可重复参与。`;
-                lotteryEntryLabel.textContent = now >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:15截止';
+                lotterySubtitle.textContent = `测试场：${beijingDateLabel(round.drawAt, true)} 截止开奖，奖励照发；12月8日 00:00 开启12月正式场。每次 ${LOTTERY_COST} 积分，可重复参与。`;
+                lotteryEntryLabel.textContent = now >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 21:30截止';
             } else {
                 lotterySubtitle.textContent = `${round.year}年${round.month}月场 · ${beijingDateLabel(round.startAt)} 开始，${beijingDateLabel(round.drawAt, true)} 开奖。每次 ${LOTTERY_COST} 积分，可重复参与。`;
                 lotteryEntryLabel.textContent = `${round.month}月大抽奖`;
@@ -5798,28 +6771,14 @@
                 setLotteryMessage('请选择三位 0~5 的数字。', 'error');
                 return;
             }
-            let requestId;
-            try {
-                requestId = previewLotteryRequestId(round.id, number);
-            } catch (error) {
-                setLotteryMessage(error.message || '无法保存抽奖请求编号。', 'error');
-                return;
-            }
-            const data = await previewLotteryRequest('preview-lottery-buy', {
-                number: number,
-                requestId: requestId
-            });
+            const data = await previewLotteryRequest('preview-lottery-buy', { number: number });
             if (!data || data.ok !== true) {
                 applyPreviewLotteryAccountState(data);
                 setLotteryMessage((data && data.msg) || '投注失败，请稍后重试。', 'error');
                 return;
             }
             applyPreviewLotteryAccountState(data);
-            const requestCleared = clearPreviewLotteryRequestId(round.id, number);
-            setLotteryMessage(requestCleared
-                ? `投注成功：${number}，预览积分已单独扣除。开奖后由服务器自动结算。`
-                : `投注成功：${number}，服务器已记账；本地请求编号暂未清除，重试不会重复扣分。`,
-            requestCleared ? 'good' : 'error');
+            setLotteryMessage(`投注成功：${number}，预览积分已单独扣除。开奖后由服务器自动结算。`, 'good');
             const refreshed = await refreshPreviewLotteryState();
             if (!refreshed) renderLottery();
         }
@@ -5914,7 +6873,7 @@
             else {
                 const round = activeLotteryRound();
                 lotteryEntryLabel.textContent = round.kind === 'test'
-                    ? (Date.now() >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 11:15截止')
+                    ? (Date.now() >= round.drawAt ? '测试场 · 已开奖' : '测试场 · 21:30截止')
                     : `${round.month}月大抽奖`;
             }
         });
@@ -5968,9 +6927,10 @@
         const BB_LABELS = { easy: '简单', medium: '中等', hard: '困难' };
 
         function boardProgressText() {
-            const wrong = quizState.wrongStreak > 0 && !isVipActive()
-                ? ` · 连错 ${quizState.wrongStreak}/3`
-                : '';
+            const tolerance = blackboardTolerance();
+            const wrong = quizState.wrongStreak > 0 && tolerance > 0
+                ? ` · 连错 ${quizState.wrongStreak}/${tolerance}`
+                : (tolerance === 0 ? ' · 会员护体：错误不惩罚' : '');
             return `答对 ${quizState.correctCount} 题 · 连击 ${quizState.combo}${wrong} · 每题按难度给分（简单 ${BB_POINTS.easy} / 中等 ${BB_POINTS.medium} / 困难 ${BB_POINTS.hard}）`;
         }
 
@@ -6454,25 +7414,17 @@
             if (quizState.combo > 0 && quizState.combo % 5 === 0) bonus = 12;
             gain += bonus;
 
-            const ok = !IS_PREVIEW && changePoints(gain);
+            const ok = changePoints(gain);
             if (!ok) {
-                setEconomyMessage(IS_PREVIEW
-                    ? '预览空间暂不发放黑板答题积分。'
-                    : '积分保存失败，本题奖励未能保存。', !IS_PREVIEW);
+                setEconomyMessage('积分保存失败，本题奖励未能保存。', true);
             }
             bbProgress.textContent = boardProgressText();
-            say(IS_PREVIEW
-                ? '答对啦喵！预览空间暂不发放答题奖励。'
-                : bonus
-                    ? `答对啦！+${base}，连击 ${quizState.combo} 再加 ${bonus}！喵！`
-                    : `答对啦喵！+${base} 积分！`, 1500);
+            say(bonus ? `答对啦！+${base}，连击 ${quizState.combo} 再加 ${bonus}！喵！` : `答对啦喵！+${base} 积分！`, 1500);
 
             if (quizState.correctCount >= quizState.totalForReward) {
                 quizState.correctCount = 0;
-                if (!IS_PREVIEW) addFood(1);
-                say(IS_PREVIEW
-                    ? '连对 5 题！预览空间暂不发放猫粮奖励。'
-                    : '连对 5 题！奖励 1 个猫粮！喵呜~', 2000);
+                addFood(1);
+                say('连对 5 题！奖励 1 个猫粮！喵呜~', 2000);
                 bbProgress.textContent = boardProgressText();
             }
 
@@ -6486,10 +7438,15 @@
             if (!quizState.active || quizState.locked) return;
             quizState.locked = true;
             quizState.combo = 0;
-            quizState.wrongStreak = isVipActive() ? 0 : quizState.wrongStreak + 1;
+            const tolerance = blackboardTolerance();
+            quizState.wrongStreak = tolerance === 0 ? 0 : quizState.wrongStreak + 1;
             bbProgress.textContent = boardProgressText();
 
-            if (quizState.wrongStreak >= 3 && !isVipActive()) {
+            if (tolerance === 0) {
+                say('会员护体，这道错题不扣容错喵~', 1200);
+            }
+
+            if (tolerance > 0 && quizState.wrongStreak >= tolerance) {
                 say(`连错 ${quizState.wrongStreak} 次啦，先休息一下喵~`, 1800);
                 setTimeout(function() {
                     if (!quizState.active) return;
@@ -6813,34 +7770,6 @@
             return safeSet(FORTUNE_STREAK_KEY, JSON.stringify(s));
         }
 
-        function syncPreviewActivity(activity) {
-            if (!IS_PREVIEW) return;
-            activity = activity || {};
-            const today = todayStr();
-            safeSet(FEED_DATE_KEY, activity.feedDate === today ? today : '');
-            const soldCount = activity.soldDate === today &&
-                Number.isSafeInteger(Number(activity.soldCount))
-                ? Math.max(0, Math.min(3, Number(activity.soldCount)))
-                : 0;
-            safeSet(SALE_KEY, JSON.stringify({ date: today, count: soldCount }));
-
-            const streak = Number(activity.checkinStreak);
-            if (Number.isSafeInteger(streak) && streak >= 0) {
-                setStreak({
-                    last: typeof activity.checkinDate === 'string' ? activity.checkinDate : '',
-                    count: streak
-                });
-                if (activity.checkinDate === today && !getTodayFortune()) {
-                    setTodayFortune(generateFortune(today));
-                } else if (activity.checkinDate !== today && getTodayFortune()) {
-                    try { localStorage.removeItem(FORTUNE_KEY); } catch (e) { /* 忽略 */ }
-                }
-            }
-            updateFoodUI();
-            renderEconomy();
-            renderFortune();
-        }
-
         function currentStreakDisplay() {
             const s = getStreak();
             const today = todayStr();
@@ -6914,26 +7843,25 @@
 
         function renderFortuneGift(f) {
             if (!fortuneGiftEl) return;
-            if (IS_PREVIEW) {
-                fortuneGiftEl.hidden = true;
-                return;
-            }
             const rule = f && FORTUNE_GIFT_RULES[f.level];
             if (!rule) {
                 fortuneGiftEl.hidden = true;
                 return;
             }
+            const shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
 
             fortuneGiftEl.hidden = false;
-            fortuneGiftTitle.textContent = '🎁 今日吉运奖励 · ' + f.level;
+            fortuneGiftTitle.textContent = (shared ? '🎁 今日吉运积分 · ' : '🎁 今日吉运奖励 · ') + f.level;
             fortuneGiftBtn.disabled = false;
             fortuneGiftBtn.hidden = false;
-            fortuneGiftBtn.textContent = '领取礼品码';
+            fortuneGiftBtn.textContent = shared ? '领取积分' : '领取礼品码';
 
             const st = readFortuneGiftState(todayStr());
             if (st && st.level === f.level) {
                 if (st.status === 'sent') {
-                    fortuneGiftText.textContent = `已发送至 ${st.email || '你的登录邮箱'}，价值 ${st.points} 积分，去邮箱查收喵~`;
+                    fortuneGiftText.textContent = shared
+                        ? `已直接到账 ${st.points || 0} 积分，没有生成礼品码喵~`
+                        : `已发送至 ${st.email || '你的登录邮箱'}，价值 ${st.points} 积分，去邮箱查收喵~`;
                 } else if (st.status === 'missed') {
                     fortuneGiftText.textContent = st.msg || '今天已经摇过了，这次没中喵……明天再来~';
                 } else {
@@ -6943,12 +7871,12 @@
                 return;
             }
 
-            fortuneGiftText.textContent =
-                `今日【${f.level}】有 ${rule.rate}% 概率获得 ${rule.range} 积分的 QIUQIU 礼品码，本喵会发到你的登录邮箱喵~`;
+            fortuneGiftText.textContent = shared
+                ? `今日【${f.level}】有 ${rule.rate}% 概率直接到账 ${rule.range} 积分；共用账户不生成礼品码喵~`
+                : `今日【${f.level}】有 ${rule.rate}% 概率获得 ${rule.range} 积分的 QIUQIU 礼品码，本喵会发到你的登录邮箱喵~`;
         }
 
         async function claimFortuneGift() {
-            if (IS_PREVIEW) return;
             const f = getTodayFortune();
             if (!f || !FORTUNE_GIFT_RULES[f.level]) {
                 renderFortuneGift(f);
@@ -6961,6 +7889,39 @@
 
             fortuneGiftBtn.disabled = true;
             fortuneGiftBtn.textContent = '领取中...';
+
+            if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                try {
+                    if (!window.CatballAccount || typeof window.CatballAccount.claimSharedGift !== 'function') {
+                        say('账号组件还没加载好，请稍后再试喵~', 2200);
+                        return;
+                    }
+                    const result = await window.CatballAccount.claimSharedGift('fortune', f.level);
+                    if (!result.ok) {
+                        say(result.msg || '领取失败，请稍后再试喵~', 2200);
+                    } else if (result.awarded) {
+                        writeFortuneGiftState({
+                            date: todayStr(), level: f.level, status: 'sent',
+                            points: result.points, email: 'PUBLIC', msg: result.msg
+                        });
+                        say(`喵！${result.points} 积分已直接到账，没有生成礼品码~`, 3000);
+                    } else {
+                        writeFortuneGiftState({
+                            date: todayStr(), level: f.level, status: 'missed', msg: result.msg
+                        });
+                        say(result.msg || '这次没摇中喵……', 2600);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    say('网络请求失败，稍后再试喵~', 2200);
+                } finally {
+                    fortuneGiftBtn.disabled = false;
+                    fortuneGiftBtn.textContent = '领取积分';
+                    renderFortuneGift(getTodayFortune());
+                }
+                return;
+            }
+
             try {
                 let token = getAccountToken();
                 if (!token && window.CatballAccount && typeof window.CatballAccount.ensureLogin === 'function') {
@@ -7037,24 +7998,10 @@
             renderFortuneGift(f);
         }
 
-        async function signFortune() {
+        function signFortune() {
             if (getTodayFortune()) return;
 
             const today = todayStr();
-            if (IS_PREVIEW) {
-                try {
-                    const response = await previewEconomyRequest('daily-checkin', {});
-                    const streak = Number(response.result.streak);
-                    setStreak({ last: today, count: Number.isSafeInteger(streak) ? streak : 1 });
-                    setTodayFortune(generateFortune(today));
-                    setEconomyMessage(response.result.message || '签到成功！');
-                    renderFortune();
-                    say(`${response.result.message || '签到成功！'}喵~ 🔮`, 1800);
-                } catch (error) {
-                    setEconomyMessage(error.message || '签到失败，请稍后重试。', true);
-                }
-                return;
-            }
             const yesterday = yesterdayStr();
             const s = getStreak();
 
@@ -7137,16 +8084,6 @@
             const mode = (params.get('reset') || '1').toLowerCase();
             let didReset = false;
 
-            if (IS_PREVIEW) {
-                params.delete('reset');
-                const query = params.toString();
-                history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
-                setTimeout(function() {
-                    say('预览资产由服务端管理，不能通过本地重置。', 2400);
-                }, 800);
-                return;
-            }
-
             if (mode === 'all') {
                 try {
                     const keys = [];
@@ -7210,6 +8147,7 @@
             storeInventory = latest.inventory;
             updatePetName(safeGet(CAT_NAME_KEY) || '猫球');
             updateFoodUI();
+            syncMembershipFromAccount();
             renderEconomy();
         syncMagnifierFromFallback();
         if (window.CatballAccount && window.CatballAccount.ready &&
@@ -7229,23 +8167,16 @@
         }
 
         window.addEventListener('catball:account-state', refreshCatballAccountView);
-        window.addEventListener('catball:preview-activity', function(event) {
-            syncPreviewActivity(event.detail);
+        window.addEventListener('catball:account-state', function () {
+            if (typeof renderFortuneGift === 'function') renderFortuneGift(getTodayFortune());
         });
-        if (window.CatballAccount) window.CatballAccount.ready.then(function() {
-            refreshCatballAccountView();
-            if (IS_PREVIEW && typeof window.CatballAccount.getPreviewActivity === 'function') {
-                syncPreviewActivity(window.CatballAccount.getPreviewActivity());
-            }
-        });
+        if (window.CatballAccount) window.CatballAccount.ready.then(refreshCatballAccountView);
 
         (function handleNewPointsParam() {
             const params = new URLSearchParams(location.search);
             if (!params.has('newpoints')) return;
 
-            if (IS_PREVIEW) {
-                setEconomyMessage('预览空间不支持 newpoints 调试加分。', true);
-            } else if (window.CatballAccount && window.CatballAccount.hasSession()) {
+            if (window.CatballAccount && window.CatballAccount.hasSession()) {
                 setEconomyMessage('已登录账号不能使用 newpoints 调试加分。', true);
             } else {
                 const amount = Number(params.get('newpoints'));
@@ -7355,15 +8286,18 @@
                 var totalDays = readStreak();
                 var pending = getPending();
                 var inTier = totalDays % DAYS_PER_CODE;
+                var shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
 
                 progressEl.textContent = inTier + ' / ' + DAYS_PER_CODE;
                 barFill.style.width = Math.round((inTier / DAYS_PER_CODE) * 100) + '%';
                 claimBtn.disabled = pending <= 0;
 
                 if (pending > 0) {
-                    claimBtn.textContent = '领取礼品码（剩 ' + pending + ' 档）';
+                    claimBtn.textContent = shared
+                        ? '领取积分（剩 ' + pending + ' 档）'
+                        : '领取礼品码（剩 ' + pending + ' 档）';
                 } else {
-                    claimBtn.textContent = '领取礼品码';
+                    claimBtn.textContent = shared ? '领取积分' : '领取礼品码';
                 }
                 renderCodes();
             }
@@ -7458,6 +8392,11 @@
             }
 
             function renderCodes() {
+                if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                    listEl.hidden = true;
+                    toolbarEl.hidden = true;
+                    return;
+                }
                 var codes = readCodes();
                 listEl.innerHTML = '';
                 if (!codes.length) {
@@ -7541,10 +8480,6 @@
             }
 
             claimBtn.addEventListener('click', async function () {
-                if (IS_PREVIEW) {
-                    setStatus('err', '预览空间暂不支持礼品码奖励。');
-                    return;
-                }
                 // 双重校验：没有可领档位就直接返回，不发请求
                 if (getPending() <= 0) {
                     setStatus('err', '还没有可领取的档位。');
@@ -7558,6 +8493,22 @@
                 var remark = '连续签到礼包（第 ' + (claimed + 1) + ' 档）';
 
                 claimBtn.disabled = true;
+
+                if (window.catballIsSharedAccount && window.catballIsSharedAccount()) {
+                    setStatus('', '正在直接入账积分…');
+                    try {
+                        var sharedResult = await window.CatballAccount.claimSharedGift('sign');
+                        if (!sharedResult.ok) throw new Error(sharedResult.msg || '入账失败');
+                        safeSet(CLAIMED_KEY, String(Math.min(claimed + 1, Math.floor(totalDays / DAYS_PER_CODE))));
+                        setStatus('ok', (sharedResult.msg || '积分已直接到账') + '，没有生成礼品码。');
+                    } catch (e) {
+                        console.error('共用账户签到积分入账失败：', e);
+                        setStatus('err', e.message || '入账失败，请检查网络后重试。');
+                    }
+                    refresh();
+                    return;
+                }
+
                 setStatus('', '正在生成礼品码…');
 
                 try {
@@ -7601,6 +8552,7 @@
 
             // 进入页面只渲染，不发请求
             refresh();
+            window.addEventListener('catball:account-state', refresh);
             // 签到/返回时刷新一次进度
             window.addEventListener('focus', refresh);
         })();
@@ -7676,7 +8628,6 @@
 /* CHAT_SCRIPT_START */
 (function () {
   'use strict';
-  const CHAT_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
   const STATE_KEY = 'catball_chat_state_v1';
   const AUTO_KEY = 'catball_chat_auto_sync_v1';
   const CHAT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/chat-api';
@@ -7691,6 +8642,12 @@
   const friendsEl = $('ccFriends'), requestsEl = $('ccRequests'), msgsEl = $('ccMsgs');
   const inputEl = $('ccInput'), sendBtn = $('ccSend'), statusEl = $('ccStatus');
   const badgeEl = $('ccFabBadge'), toastEl = $('ccToast');
+
+  function applySharedChatRestriction() {
+    const shared = Boolean(window.catballIsSharedAccount && window.catballIsSharedAccount());
+    fab.style.display = shared ? 'none' : '';
+    if (shared && !panel.hidden) closePanel();
+  }
 
   let state = loadState();
   let activeFriend = null;
@@ -7838,7 +8795,6 @@
   }
 
   function setEconomy(points, inventory) {
-    if (CHAT_PREVIEW) return false;
     if (typeof persistEconomy === 'function') return Boolean(persistEconomy(points, inventory));
     if (!Number.isSafeInteger(points) || points < 0) return false;
     localStorage.setItem('catball_economy_v1', JSON.stringify({ points, inventory }));
@@ -8157,7 +9113,7 @@
         stateLine.textContent = '积分已退回';
       } else {
         amount.textContent = (msg.amount || 0) + ' 积分';
-        if (msg.to === state.id && !msg.claimed && !CHAT_PREVIEW) {
+        if (msg.to === state.id && !msg.claimed) {
           const btn = document.createElement('button');
           btn.type = 'button'; btn.textContent = '领取红包';
           btn.addEventListener('click', () => claimRedPacket(msg));
@@ -8165,8 +9121,7 @@
           wrap.appendChild(title); wrap.appendChild(greet); wrap.appendChild(amount); wrap.appendChild(btn);
           wrap.appendChild(stateLine); return wrap;
         }
-        if (CHAT_PREVIEW) stateLine.textContent = '预览空间暂不支持积分红包';
-        else if (msg.claimed) stateLine.textContent = '已被领取';
+        if (msg.claimed) stateLine.textContent = '已被领取';
         else if (msg.from === state.id && !msg.delivered) stateLine.textContent = '正在存入数据库';
         else stateLine.textContent = '等待对方领取';
       }
@@ -8225,7 +9180,6 @@
   }
 
   function openRedForm() {
-    if (CHAT_PREVIEW) { toast('预览空间暂不支持积分红包'); return; }
     if (!activeFriend) return;
     $('ccRedAmount').value = '';
     $('ccRedGreet').value = '';
@@ -8234,7 +9188,6 @@
   }
 
   function sendRedPacket() {
-    if (CHAT_PREVIEW) { toast('预览空间暂不支持积分红包'); return; }
     if (!activeFriend) return;
     const friend = friendById(activeFriend);
     if (!friend) return;
@@ -8258,7 +9211,6 @@
   }
 
   async function claimRedPacket(msg) {
-    if (CHAT_PREVIEW) { toast('预览空间暂不支持积分红包'); return; }
     if (!msg || msg.to !== state.id || msg.claimed || msg.claiming) return;
     if (!msg.serverId) { toast('这条红包还没同步到服务器，请先点同步'); return; }
     const token = getCatballToken();
@@ -8712,6 +9664,7 @@
   });
 
   window.addEventListener('catball:account-state', (event) => {
+    applySharedChatRestriction();
     profileReady = false;
     if (hasLogin()) {
       if (!panel.hidden) applyAutoSync();
@@ -8730,11 +9683,112 @@
 
   state.name = petName();
   save();
+  applySharedChatRestriction();
   renderHome();
   $('ccAutoSync').checked = autoEnabled();
 })();
 
 /* CHAT_SCRIPT_END */
+</script>
+
+<script>
+(function () {
+  var widget = document.getElementById('frozenWealth');
+  if (!widget) return;
+  var label = document.getElementById('fwLabel');
+  var countdown = document.getElementById('fwCountdown');
+  var note = document.getElementById('fwNote');
+  var layer = document.createElement('div');
+  layer.className = 'fw-packet-layer';
+  layer.id = 'fwPacketLayer';
+  document.body.appendChild(layer);
+  // 2027 年春节：2 月 6 日 00:00（正月初一零点）；测试可用全局时间戳覆盖。
+  var thawAt = Number(window.__CATBALL_WEALTH_THAW_AT);
+  if (!Number.isFinite(thawAt) || thawAt <= 0) {
+    thawAt = new Date('2027-02-06T00:00:00+08:00').getTime();
+  }
+  var thawed = false;
+  var celebrated = false;
+
+  function pad(value) { return String(value).padStart(2, '0'); }
+  function countdownText(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var days = Math.floor(total / 86400);
+    var hours = Math.floor((total % 86400) / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+    return (days > 0 ? days + '天 ' : '') + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+  }
+
+  function packetBurst(count) {
+    if (!thawed) return;
+    var rect = widget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var cx = rect.left + rect.width * 0.34;
+    var cy = rect.top + rect.height * 0.46;
+    for (var i = 0; i < count; i++) {
+      var packet = document.createElement('span');
+      packet.className = 'fw-packet';
+      var angle = Math.random() * Math.PI * 2;
+      var radius = 92 + Math.random() * 245;
+      packet.style.left = cx + 'px';
+      packet.style.top = cy + 'px';
+      packet.style.setProperty('--dx', Math.cos(angle) * radius + 'px');
+      packet.style.setProperty('--dy', Math.sin(angle) * radius + 'px');
+      packet.style.setProperty('--rot', (Math.random() * 260 - 130) + 'deg');
+      packet.style.animationDelay = (Math.random() * 0.18) + 's';
+      packet.style.animationDuration = (1.2 + Math.random() * 0.65) + 's';
+      layer.appendChild(packet);
+      (function (node) {
+        setTimeout(function () { node.remove(); }, 2200);
+      })(packet);
+    }
+  }
+
+  function celebrate() {
+    if (celebrated) return;
+    celebrated = true;
+    thawed = true;
+    widget.classList.add('is-thawed');
+    label.textContent = '财神猫球已解冻';
+    countdown.textContent = '新春快乐 · 红包发射中';
+    note.textContent = '点我撒红包';
+    packetBurst(24);
+    var waves = 0;
+    var timer = setInterval(function () {
+      waves++;
+      packetBurst(9);
+      if (waves >= 4) clearInterval(timer);
+    }, 2300);
+  }
+
+  function refresh() {
+    var left = thawAt - Date.now();
+    if (left > 0) {
+      thawed = false;
+      widget.classList.remove('is-thawed');
+      label.textContent = '冰冻财神猫球';
+      countdown.textContent = countdownText(left);
+      note.textContent = '春节零点解冻';
+      return;
+    }
+    celebrate();
+  }
+
+  widget.addEventListener('click', function () {
+    if (!thawed) return;
+    packetBurst(12);
+  });
+  widget.addEventListener('keydown', function (event) {
+    if (!thawed || event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    packetBurst(12);
+  });
+  widget.tabIndex = 0;
+  widget.setAttribute('role', 'button');
+  refresh();
+  setInterval(refresh, 1000);
+})();
 </script>
 <script>
 (function () {

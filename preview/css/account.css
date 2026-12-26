@@ -775,3 +775,96 @@
 .cb-insider-actions button[hidden] {
   display: none;
 }
+
+/* PVP 联机月度额度 */
+.cb-pvp-quota-card {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #fbfdff, #f4f7fb);
+}
+
+.cb-pvp-quota-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cb-pvp-quota-title {
+  display: block;
+  color: #332a4f;
+  font-size: 15px;
+}
+
+.cb-pvp-quota-desc {
+  margin: 5px 0 0;
+  color: #657184;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cb-pvp-quota-percent {
+  flex: 0 0 auto;
+  min-width: 42px;
+  padding: 4px 8px;
+  border: 1px solid #b9cff9;
+  border-radius: 999px;
+  background: #eaf2ff;
+  color: #315fae;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cb-pvp-quota-track {
+  position: relative;
+  height: 9px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5ebf4;
+}
+
+.cb-pvp-quota-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5b8dff, #78c8ff);
+  transition: width .25s ease, background .25s ease;
+}
+
+.cb-pvp-quota-fill.over {
+  background: linear-gradient(90deg, #f07a7a, #e14b4b);
+}
+
+.cb-pvp-quota-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cb-pvp-quota-copy {
+  color: #52627a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cb-pvp-quota-refresh {
+  flex: 0 0 auto;
+}
+
+.cb-pvp-quota-message {
+  margin: 8px 0 0;
+  color: #657184;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cb-pvp-quota-message.error {
+  color: #b42318;
+}

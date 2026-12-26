@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="js/preview-storage.js" data-preview-storage></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f9">
+<title>猫球战争 · Catball War</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f6f9;
+  --panel: #ffffff;
+  --line: #d8dfe9;
+  --line-strong: #bdc8d7;
+  --ink: #293344;
+  --muted: #68758a;
+  --soft: #f7f9fc;
+  --green: #5b8a70;
+  --green-soft: #edf6f0;
+  --blue: #6e8fd4;
+  --blue-soft: #edf2ff;
+  --gold: #a97c34;
+  --gold-soft: #fbf4e4;
+  --red: #bd5d68;
+  --red-soft: #fff0f1;
+  --shadow: 0 18px 50px rgba(32, 48, 70, .09);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 12% -12%, rgba(119, 153, 210, .16), transparent 38%),
+    radial-gradient(ellipse at 94% 8%, rgba(122, 164, 134, .12), transparent 32%),
+    var(--bg);
+  font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.page { width: min(1240px, calc(100% - 28px)); margin: 0 auto; padding: 18px 0 28px; }
+.topbar, .heading, .hud, .hud-main, .hud-side, .actions, .map-head, .card-head, .row, .mini-row { display: flex; align-items: center; }
+.topbar, .heading, .map-head, .card-head, .row { justify-content: space-between; gap: 12px; }
+.topbar { margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 11px; font-weight: 900; letter-spacing: .14em; color: #4c6076; }
+.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #b9c9c0; border-radius: 10px; color: var(--green); background: #f2f7f4; }
+.brand-mark svg { width: 20px; height: 20px; }
+.actions { flex-wrap: wrap; gap: 7px; }
+.btn, .tab, .pill, .icon-btn {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #35445b;
+  background: #fff;
+  transition: border-color .15s, background .15s, transform .15s, color .15s;
+}
+.btn { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.btn:hover, .tab:hover, .icon-btn:hover { border-color: #9db5db; background: #f3f7ff; }
+.btn.primary { border-color: #7697dc; color: #fff; background: #7595d8; }
+.btn.primary:hover { background: #6385cd; transform: translateY(-1px); }
+.btn.good { border-color: #a9cbb9; color: #35634e; background: var(--green-soft); }
+.btn.good:hover { background: #e3f3e9; }
+.btn.danger { border-color: #e2b7bd; color: #9d4853; background: var(--red-soft); }
+.btn.danger:hover { background: #ffe3e6; }
+.btn.warn { border-color: #e3c995; color: #856321; background: var(--gold-soft); }
+.btn:disabled, .tab:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+.quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.quiet:hover { border-color: var(--line); background: #fff; }
+.heading { align-items: end; margin-bottom: 16px; }
+.eyebrow { margin: 0 0 7px; color: #5d836d; font-size: 10px; font-weight: 900; letter-spacing: .18em; }
+h1 { margin: 0; font-size: clamp(30px, 4.3vw, 48px); letter-spacing: -.045em; }
+.subtitle { max-width: 700px; margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.seal { padding: 9px 13px; border: 1px solid var(--line); border-radius: 9px; background: #fff; text-align: right; }
+.seal small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; }
+.seal strong { color: var(--gold); font-size: 18px; }
+.resource-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.res-chip { min-height: 55px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.res-chip-label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
+.res-chip strong { display: block; margin-top: 4px; color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
+.res-chip .delta { margin-left: 4px; color: var(--green); font-size: 10px; font-weight: 700; }
+.game-card { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+.hud { justify-content: space-between; gap: 14px; min-height: 86px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #fff, #fbfcfe); }
+.hud-main { flex: 1; min-width: 0; gap: 11px; }
+.camp-badge { display: grid; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; border: 1px solid #c2d5c8; border-radius: 10px; color: var(--green); background: #f0f7f2; }
+.camp-badge svg { width: 23px; height: 23px; }
+.camp-name { overflow: hidden; font-size: 15px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.camp-meta { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.bar { height: 7px; margin-top: 7px; overflow: hidden; border-radius: 9px; background: #e7ecf2; }
+.bar span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #84bd98, #5b9873); transition: width .2s; }
+.bar.red span { background: linear-gradient(90deg, #df969b, #bd5d68); }
+.hud-side { flex: 0 0 auto; gap: 10px; }
+.day-box { min-width: 150px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.day-box .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.day-box small { color: var(--muted); font-size: 9px; }
+.day-box strong { color: #4b6078; font-size: 15px; }
+.progress { height: 4px; margin: 7px 0 6px; overflow: hidden; border-radius: 8px; background: #e7ecf2; }
+.progress span { display: block; width: 0%; height: 100%; background: #87a4dd; }
+.speed-row { display: flex; gap: 3px; }
+.speed-row button { flex: 1; min-height: 22px; padding: 0 5px; border: 1px solid #d9e1ec; border-radius: 5px; color: #62738b; background: #f7f9fc; font-size: 9px; }
+.speed-row button.active { border-color: #9db7e8; color: #4569ad; background: #edf3ff; }
+.war-layout { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(340px, .82fr); }
+.map-panel { min-width: 0; padding: 12px; border-right: 1px solid var(--line); background: #f7f9fc; }
+.side-panel { min-width: 0; padding: 12px; background: #fff; }
+.map-head { margin-bottom: 8px; }
+.map-head strong { font-size: 12px; }
+.map-head span { color: var(--muted); font-size: 10px; }
+.map-tools { display: flex; align-items: center; gap: 5px; }
+.map-tools .mini-btn { display: grid; width: 25px; min-height: 24px; place-items: center; padding: 0; border: 1px solid #d8e1eb; border-radius: 5px; color: #5b6e85; background: #fff; font-size: 13px; }
+.map-tools .mini-btn:hover { border-color: #9db5db; background: #f2f6ff; }
+.map-svg { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 620; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 8px; background: #dfe8e3; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.map-svg, .map-svg * { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.map-svg image { pointer-events: none; }
+.map-svg.placing { cursor: crosshair; }
+.map-svg.dragging { cursor: grabbing; }
+.map-svg .scene-label { fill: #35475c; font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(255,255,255,.82); stroke-width: 2.5px; }
+.map-svg .scene-small { fill: #6b7869; font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 8px; text-anchor: middle; paint-order: stroke; stroke: rgba(255,255,255,.72); stroke-width: 2px; }
+.map-svg .scene-camp-name { fill: #2f4c3b; font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 3px; }
+.map-svg .scene-cell { stroke: #9eac99; stroke-width: 1; }
+.map-svg .scene-building { cursor: pointer; }
+.map-svg .resident-cat { cursor: pointer; }
+.map-svg .battle-flash { animation: battlePulse .65s ease-in-out infinite alternate; }
+@keyframes battlePulse { from { opacity: .35; } to { opacity: .9; } }
+.map-svg .marker { cursor: pointer; }
+.map-svg .marker:hover .marker-ring { stroke-width: 2.5; }
+.map-svg .marker-ring { fill: rgba(255,255,255,.72); stroke: #9db0c5; stroke-width: 1.4; }
+.map-svg .marker.selected .marker-ring { stroke: #263e63; stroke-width: 2.6; }
+.map-svg .marker-label { fill: #26364d; font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 10px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgba(255,255,255,.88); stroke-width: 3px; }
+.map-svg .map-title { fill: rgba(45,64,82,.72); font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+.map-svg .zone-sub { fill: rgba(45,64,82,.48); font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 9px; text-anchor: middle; }
+.map-svg .grid-line { stroke: rgba(255,255,255,.22); stroke-width: 1; }
+.map-info { min-height: 58px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 11px; line-height: 1.65; }
+.map-info .empty { color: var(--muted); }
+.map-info strong { font-size: 12px; }
+.map-info .mini-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.map-info .mini-actions .btn { min-height: 28px; padding: 0 8px; font-size: 10px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 8px 13px; margin-top: 8px; color: #67778b; font-size: 9px; }
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.tabs { display: flex; gap: 4px; padding-bottom: 9px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { flex: 0 0 auto; min-height: 31px; padding: 0 10px; border-color: #dce3ec; border-radius: 6px; color: #617188; background: #f7f9fc; font-size: 11px; }
+.tab.active { border-color: #a8bce0; color: #375b9b; background: #edf3ff; }
+.tab-content { padding-top: 10px; }
+.section { margin-bottom: 13px; }
+.section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 7px; color: #4c5e74; font-size: 11px; font-weight: 800; }
+.section-title small { color: var(--muted); font-weight: 500; }
+.card { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.card + .card { margin-top: 7px; }
+.card.soft { background: #f8fafc; }
+.card-head { align-items: flex-start; }
+.card-title { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 800; }
+.card-title .icon-box { display: grid; flex: 0 0 auto; width: 28px; height: 28px; place-items: center; border: 1px solid #d5dfeb; border-radius: 7px; color: #577494; background: #f3f7fb; }
+.card-title .icon-box svg { width: 17px; height: 17px; }
+.card-sub { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.card-actions .btn { min-height: 28px; padding: 0 8px; font-size: 10px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 1px 6px; border: 1px solid #dbe3ee; border-radius: 5px; color: #63738a; background: #f8fafc; font-size: 9px; white-space: nowrap; }
+.tag.good { border-color: #bfd7c7; color: #47775c; background: #f0f8f3; }
+.tag.warn { border-color: #e4ce9f; color: #876528; background: #fff8e9; }
+.tag.bad { border-color: #e2bfc4; color: #a24d58; background: #fff2f4; }
+.tag.blue { border-color: #c4d4f1; color: #49679e; background: #f1f5ff; }
+.cost-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; color: #5f7087; font-size: 10px; }
+.cost { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border: 1px solid #e2e8f0; border-radius: 4px; background: #fafcfe; }
+.cost svg { width: 11px; height: 11px; }
+.cost.need { color: #b34b57; border-color: #f0cbd0; background: #fff7f8; }
+.meter { height: 5px; margin-top: 6px; overflow: hidden; border-radius: 8px; background: #e7ecf2; }
+.meter span { display: block; height: 100%; background: #7e9fd9; }
+.role-row { display: grid; grid-template-columns: minmax(92px, 1fr) auto auto; align-items: center; gap: 7px; padding: 6px 0; border-bottom: 1px solid #edf1f6; font-size: 10px; }
+.role-row:last-child { border-bottom: 0; }
+.role-name { display: flex; align-items: center; gap: 5px; color: #4b5e73; }
+.role-count { min-width: 44px; text-align: right; color: #41536a; font-weight: 800; font-variant-numeric: tabular-nums; }
+.role-buttons { display: flex; gap: 3px; }
+.role-buttons button { min-width: 23px; height: 23px; padding: 0; border: 1px solid #d6dfe9; border-radius: 5px; color: #5e7088; background: #fff; font-size: 13px; line-height: 1; }
+.role-buttons button:hover { border-color: #9fb6dc; background: #f1f6ff; }
+.role-buttons button:disabled { opacity: .4; cursor: not-allowed; }
+.role-rate { color: var(--green); font-size: 9px; }
+.special-row { color: #8b97a8; }
+.tribe-card .card-head { align-items: center; }
+.tribe-actions input, .num-input { width: 48px; min-height: 27px; padding: 2px 5px; border: 1px solid #d6dfe9; border-radius: 5px; color: #43556b; background: #fff; font-size: 10px; }
+.num-input { width: 42px; min-height: 28px; }
+.log-list { max-height: 360px; overflow: auto; padding-right: 2px; }
+.log-entry { padding: 6px 0; border-bottom: 1px solid #edf1f6; color: #596b82; font-size: 10px; line-height: 1.55; }
+.log-entry strong { color: #34475f; }
+.log-entry:last-child { border-bottom: 0; }
+.empty-state { padding: 14px 10px; border: 1px dashed #d7e0ea; border-radius: 8px; color: #7b8899; background: #fafcfe; font-size: 10px; line-height: 1.7; text-align: center; }
+.footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: #748196; font-size: 9px; }
+.toast { position: fixed; z-index: 30; right: 18px; bottom: 18px; max-width: min(340px, calc(100% - 32px)); padding: 9px 12px; border: 1px solid #c6d1df; border-radius: 8px; color: #34465c; background: #fff; box-shadow: 0 8px 30px rgba(30, 45, 66, .15); font-size: 11px; line-height: 1.5; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.modal { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(36, 49, 68, .42); backdrop-filter: blur(3px); }
+.modal-card { width: min(620px, 100%); max-height: min(84vh, 760px); overflow: auto; padding: 18px; border: 1px solid #cbd6e3; border-radius: 10px; background: #fff; box-shadow: 0 20px 60px rgba(20, 34, 53, .25); }
+.modal-card h2 { margin: 0 0 8px; font-size: 18px; }
+.modal-card p, .modal-card li { color: #5d6e83; font-size: 11px; line-height: 1.75; }
+.modal-card ul { margin: 6px 0 0; padding-left: 18px; }
+.modal-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 1050px) {
+  .war-layout { grid-template-columns: 1fr; }
+  .map-panel { border-right: 0; border-bottom: 1px solid var(--line); }
+  .resource-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 660px) {
+  html, body { overflow-x: hidden; }
+  .page { width: 100%; max-width: 100%; padding: 10px 9px 22px; }
+  .topbar { flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; }
+  .topbar .actions { width: 100%; justify-content: flex-end; padding-top: 2px; }
+  .heading { align-items: flex-start; }
+  .heading .seal { display: none; }
+  .resource-strip { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .res-chip { min-width: 0; min-height: 47px; padding: 7px 8px; overflow: hidden; }
+  .res-chip-label { white-space: nowrap; }
+  .res-chip strong { font-size: 14px; }
+  .hud { align-items: stretch; flex-direction: column; gap: 8px; padding: 10px; }
+  .hud-main { width: 100%; }
+  .hud-side { width: 100%; justify-content: space-between; }
+  .day-box { flex: 1; min-width: 0; width: 100%; }
+  .war-layout, .map-panel, .side-panel { width: 100%; max-width: 100%; display: block; }
+  .map-panel, .side-panel { padding: 8px; }
+  .map-svg { width: 100%; max-width: 100%; }
+  .map-head { flex-wrap: wrap; gap: 6px; }
+  .map-tools span { display: none; }
+  .actions .btn { min-height: 31px; }
+  .section-title { margin-bottom: 5px; }
+  .card { padding: 8px; }
+  .card-sub { font-size: 9px; }
+  .role-row { grid-template-columns: minmax(75px, 1fr) auto auto; font-size: 9px; }
+  .log-list { max-height: 260px; }
+}
+@media (max-width: 390px) {
+  .brand { font-size: 10px; }
+  .topbar .btn { padding: 0 8px; font-size: 10px; }
+  .resource-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .res-chip-label { font-size: 9px; }
+  .res-chip strong { font-size: 13px; }
+  .tabs { gap: 3px; }
+  .tab { padding: 0 7px; font-size: 10px; }
+}
+</style>
+<style>html.pg-pending{visibility:hidden}</style>
+<script>document.documentElement.classList.add("pg-pending");</script>
+<script src="js/preview-guard.js" data-preview-guard></script>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" id="brandMark"></span><span>CATBALL&nbsp; / &nbsp;WAR</span></div>
+    <div class="actions">
+      <button class="btn quiet" data-action="help" type="button">规则</button>
+      <button class="btn quiet" data-action="save" type="button">保存</button>
+      <button class="btn" data-action="new-game" type="button">新开局</button>
+    </div>
+  </header>
+  <section class="heading">
+    <div>
+      <p class="eyebrow">CATBALL WAR · 长期发育 · 自动存档</p>
+      <h1>猫球战争</h1>
+      <p class="subtitle">从一座简陋围栏开始，采集、建屋、训练、结盟与征服。周围荒野里的野猫球部落也会自己发育，时间不会等你。</p>
+    </div>
+    <div class="seal"><small>当前研究点</small><strong id="researchSeal">0</strong></div>
+  </section>
+  <div class="resource-strip" id="resourceStrip"></div>
+  <section class="game-card" aria-label="猫球战争游戏">
+    <div class="hud">
+      <div class="hud-main">
+        <div class="camp-badge" id="campBadge"></div>
+        <div style="min-width:0;flex:1">
+          <div class="camp-name" id="campName">营地</div>
+          <div class="camp-meta" id="campMeta">正在读取存档</div>
+          <div class="bar" id="fenceBarWrap"><span id="fenceBar"></span></div>
+        </div>
+      </div>
+      <div class="hud-side">
+        <div class="day-box">
+          <div class="top"><small>生存天数</small><strong id="dayValue">1</strong></div>
+          <div class="progress"><span id="dayProgress"></span></div>
+          <div class="speed-row" id="speedRow">
+            <button data-action="pause" id="pauseBtn" type="button">暂停</button>
+            <button data-action="speed" data-speed="1" type="button">1x</button>
+            <button data-action="speed" data-speed="2" type="button">2x</button>
+            <button data-action="speed" data-speed="4" type="button">4x</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="war-layout">
+      <section class="map-panel">
+        <div class="map-head"><strong>营地细节 · 50× 荒野</strong><div class="map-tools"><span id="mapHint">拖动探索 50× 荒野 · 滚轮缩放</span><button class="mini-btn" data-action="camera-out" type="button" aria-label="缩小">−</button><button class="mini-btn" data-action="camera-in" type="button" aria-label="放大">＋</button><button class="mini-btn" data-action="camera-home" type="button" aria-label="回到当前营地">回</button></div></div>
+        <svg id="mapSvg" class="map-svg" viewBox="0 0 1000 620" role="img" aria-label="营地细节视图"></svg>
+        <div class="map-info" id="mapInfo"><span class="empty">拖动荒原寻找远方资源；敌方部落不在地图上显示，可在右侧「部落」页查看势力。</span></div>
+        <div class="map-legend" id="mapLegend"></div>
+      </section>
+      <aside class="side-panel">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-action="tab" data-tab="overview" type="button">营地</button>
+          <button class="tab" data-action="tab" data-tab="buildings" type="button">建筑</button>
+          <button class="tab" data-action="tab" data-tab="research" type="button">研究</button>
+          <button class="tab" data-action="tab" data-tab="tribes" type="button">部落</button>
+          <button class="tab" data-action="tab" data-tab="log" type="button">日志</button>
+        </div>
+        <div class="tab-content" id="tabContent"></div>
+      </aside>
+    </div>
+  </section>
+  <footer class="footer"><span>存档保存在本机浏览器；长期游戏会自动推进天数。</span><span id="saveStatus">尚未保存</span></footer>
+</main>
+<div class="toast" id="toast"></div>
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <div class="row"><h2>猫球战争 · 生存手册</h2><button class="btn quiet" data-action="close-help" type="button">关闭</button></div>
+    <p>你被随机投放到一片生物群系，带着少量居民和一座小围栏。目标不是一场战斗，而是让部落持续活下去，直到能征服整片大陆。</p>
+    <ul>
+      <li><strong>资源：</strong>木材、石料、纤维、食物、水和研究点。每天居民会按照分工自动产出；采集会消耗周围资源点，资源点每天缓慢恢复。</li>
+      <li><strong>生存：</strong>居民每天消耗食物和水。短缺会进入饥荒或干渴，连续两天可能失去居民。</li>
+      <li><strong>繁殖：</strong>食物和水充足、且有居民楼空位时，部落会自然繁殖。</li>
+      <li><strong>研究：</strong>先建研究所，研究点用于解锁建筑和升级。研究所等级越高，每日研究越快。</li>
+      <li><strong>军事：</strong>兵营把居民训练成士兵；职业训练营训练工人、农民和猎人；建工所工人会维修受损设施。</li>
+      <li><strong>部落：</strong>野猫球部落会发育、互相征战、结盟或袭击你。你可以送礼结盟，也可以派兵征服；胜利后会接管对方营地和财产。</li>
+      <li><strong>新手保护：</strong>开局前 15 天敌人不会主动攻击，适合先采集、建研究所和训练第一批士兵。</li>
+      <li><strong>扩张：</strong>资源足够时可在别处建立额外营地，升级围栏与空间，并在营地间调动居民。移动队伍可能被敌对部落拦截。</li>
+      <li><strong>存档：</strong>每次行动和每天结束都会自动保存。关闭页面后，重新打开会按离线天数补算有限进度。</li>
+    </ul>
+    <p style="margin-top:10px;color:#8a6b2e"><strong>提示：</strong>先保证食物和水，再建研究所。不要把所有居民都派去采石，围栏和士兵同样重要。</p>
+    <div class="modal-actions"><button class="btn primary" data-action="close-help" type="button">开始经营</button></div>
+  </div>
+</div>
+<script>
+(function () {
+"use strict";
+
+const SAVE_KEY = "catball_war_save_v1";
+const DAY_MS = 7000;
+const NEWBIE_PROTECT_DAYS = 15;
+const MAP_W = 7000;
+const MAP_H = 4340;
+const MAP_SCALE = 7;
+const MAX_LOGS = 70;
+
+const BIOMES = {
+  snow: { name: "雪山", fill: "#dce9f1", accent: "#8ca9bc", sub: "寒风与石料", rates: { wood: .8, stone: 1.3, fiber: .5, water: .8, food: .9 } },
+  forest: { name: "森林", fill: "#d3e5d6", accent: "#759b7c", sub: "木材与纤维", rates: { wood: 1.45, stone: .8, fiber: 1.3, water: 1.0, food: 1.15 } },
+  plains: { name: "平原", fill: "#eadfc4", accent: "#a58f60", sub: "麦田与猎物", rates: { wood: 1.0, stone: .9, fiber: 1.1, water: 1.0, food: 1.3 } },
+  desert: { name: "沙漠", fill: "#efdcb9", accent: "#bd9a65", sub: "石料与稀缺水源", rates: { wood: .5, stone: 1.25, fiber: .7, water: .5, food: .8 } },
+  island: { name: "海岛", fill: "#d1e8e8", accent: "#70a4a4", sub: "水源与海产", rates: { wood: .9, stone: .8, fiber: 1.0, water: 1.4, food: 1.2 } }
+};
+const BIOME_KEYS = Object.keys(BIOMES);
+const ZONES = {
+  snow: "M0,0 L220,0 L260,620 L0,620 Z",
+  forest: "M220,0 L440,0 L480,620 L260,620 Z",
+  plains: "M440,0 L620,0 L660,620 L480,620 Z",
+  desert: "M620,0 L800,0 L840,620 L660,620 Z",
+  island: "M800,0 L1000,0 L1000,620 L840,620 Z"
+};
+const ZONE_BOX = {
+  snow: [245, 1225, 490, 3780], forest: [1715, 2870, 490, 3780], plains: [3255, 4375, 490, 3780], desert: [4795, 5530, 490, 3780], island: [6125, 6825, 560, 3780]
+};
+
+const RES_META = {
+  wood: { name: "木材", color: "#9b7545" },
+  stone: { name: "石料", color: "#7f8996" },
+  fiber: { name: "纤维", color: "#779b62" },
+  food: { name: "食物", color: "#b26955" },
+  water: { name: "水", color: "#5d91b8" },
+  research: { name: "研究点", color: "#6a7fb8" }
+};
+const NODE_TYPES = ["wood", "stone", "fiber", "food", "water"];
+const NODE_NAMES = { wood: "树林", stone: "岩脉", fiber: "草丛", food: "兽群", water: "水源" };
+
+const ROLE_META = {
+  idle: { name: "空闲", icon: "cat" },
+  wood: { name: "采木", icon: "wood" },
+  stone: { name: "采石", icon: "stone" },
+  fiber: { name: "采纤维", icon: "fiber" },
+  water: { name: "取水", icon: "water" },
+  hunt: { name: "捕猎", icon: "food" },
+  worker: { name: "工人", icon: "builder" },
+  farmer: { name: "农民", icon: "farmer" },
+  hunter: { name: "猎人", icon: "hunter" },
+  soldier: { name: "士兵", icon: "soldier" },
+  training: { name: "训练中", icon: "hourglass" }
+};
+const BASE_ROLES = ["idle", "wood", "stone", "fiber", "water", "hunt"];
+const SPECIAL_ROLES = ["worker", "farmer", "hunter", "soldier", "training"];
+
+const CAT_NAMES = ["阿木", "石芽", "灰尾", "小穗", "苔爪", "铁豆", "露耳", "沙铃", "松团", "河灯", "雾掌", "麦粒", "盐尾", "风铃", "炭团", "豆沙", "白果", "夜壶", "草鞋", "岩心", "海盐", "木屐", "小铲", "旧绳"];
+const TRIBE_NAMES = ["断角部", "灰火部", "河牙部", "铁尾部", "荒爪部", "风穴部", "沙喉部", "苔背部", "盐骨部", "夜叉部"];
+
+const BUILD_ORDER = ["lab", "barracks", "profession", "builder", "tower", "ballista", "house", "hunter", "farm"];
+const BUILDINGS = {
+  lab: {
+    name: "研究所", icon: "lab", slots: 3, max: 5, unlock: 0,
+    build: { wood: 40, stone: 25, fiber: 10 },
+    desc: "每天产出研究点。等级越高，研究越快。",
+    effect: l => "每日 +" + labRate(l) + " 研究点",
+    upgrade: l => ({ wood: 10 + l * 8, stone: 8 + l * 5, research: 58 })
+  },
+  barracks: {
+    name: "兵营", icon: "sword", slots: 2, max: 4, unlock: 15,
+    build: { wood: 28, stone: 12, research: 30 },
+    desc: "把居民训练成士兵。每次最多训练的人数随等级提升。",
+    effect: l => "单批最多 " + barracksMax(l) + " 人 · 训练 " + barracksDays(l) + " 天",
+    upgrade: l => ({ wood: 12 + l * 5, stone: 6 + l * 3, research: 35 })
+  },
+  profession: {
+    name: "职业训练营", icon: "profession", slots: 1, max: 4, unlock: 15,
+    build: { wood: 22, stone: 8, research: 15 },
+    desc: "把居民训练成工人、农民或猎人。占用空间很小。",
+    effect: l => "单批最多 " + professionMax(l) + " 人 · 训练 2 天",
+    upgrade: l => ({ wood: 10 + l * 4, research: 35 })
+  },
+  builder: {
+    name: "建工所", icon: "builder", slots: 1, max: 6, unlock: 15,
+    build: { wood: 30, stone: 10, research: 40 },
+    desc: "工人会维修受损设施，施工时偶尔产出研究点。",
+    effect: l => "可容纳 " + builderCap(l) + " 名工人",
+    upgrade: l => ({ wood: 12 + l * 5, research: 45 })
+  },
+  tower: {
+    name: "瞭望台", icon: "tower", slots: 1, max: 5, unlock: 15,
+    build: { wood: 22, stone: 6, research: 10 },
+    desc: "安排士兵后可预警来袭，提升围栏防御。",
+    effect: l => "预警范围 " + towerRange(l) + " · 防御加成",
+    upgrade: l => ({ wood: 10 + l * 4, stone: 5 + l * 2, research: 30 })
+  },
+  ballista: {
+    name: "弓弩台", icon: "ballista", slots: 1, max: 8, unlock: 15,
+    build: { wood: 30, stone: 12, research: 38 },
+    desc: "向附近敌人射击。有士兵驻守时可自动反击，也可手动试射。",
+    effect: l => "每轮伤害 " + ballistaDamage(l),
+    upgrade: l => ({ wood: 12 + l * 5, stone: 6 + l * 3, research: 60 })
+  },
+  house: {
+    name: "居民楼", icon: "house", slots: 2, max: 5, unlock: 2,
+    build: { wood: 25, stone: 5, research: 25 },
+    desc: "提供繁殖所需的居住空间。食物和水充足时会自然繁殖。",
+    effect: l => "可住 " + houseCap(l) + " 名居民",
+    upgrade: l => ({ wood: 10 + l * 5, stone: 5 + l * 2, research: 15 })
+  },
+  hunter: {
+    name: "猎人营", icon: "hunter", slots: 2, max: 6, unlock: 0,
+    build: { wood: 18, stone: 4, research: 20 },
+    desc: "猎人每天外出打猎，把食物带回最近的营地仓库。",
+    effect: l => "可容纳 " + hunterCap(l) + " 名猎人 · +" + hunterRate(l) + " 食物/天",
+    upgrade: l => ({ wood: 8 + l * 4, research: 25 })
+  },
+  farm: {
+    name: "农田", icon: "farm", slots: 3, max: 8, unlock: 2,
+    build: { wood: 15, stone: 2, research: 2 },
+    desc: "农民在这里种植，稳定产出食物和水。",
+    effect: l => "可容纳 " + farmCap(l) + " 名农民 · +" + farmRate(l) + " 食物/天",
+    upgrade: l => ({ wood: 8 + l * 4, research: 40 })
+  }
+};
+
+const ICON_PATHS = {
+  wood: '<path d="M12 2v20M12 7l-5-4M12 12l5-4M12 17l-5-4"/>',
+  stone: '<path d="M4 17l4-10h8l4 10zM8 7l2-3 2 3M6 13h12"/>',
+  fiber: '<path d="M12 21V6M12 12C8 12 6 10 5 7C9 7 11 9 12 12M12 16C16 16 18 14 19 11C15 11 13 13 12 16"/>',
+  food: '<path d="M5 12c3-4 7-5 11-2 2 1 3 4 2 7-2 4-8 4-13 1M17 8l4-4M19 6l2-2"/>',
+  water: '<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/>',
+  research: '<path d="M9 3h6M10 3v6l-4 7a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-7V3M7 15h10"/>',
+  cat: '<path d="M5 9l2-5 3 3h4l3-3 2 5v8a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
+  sword: '<path d="M5 19L19 5M14 5h5v5M4 15l5 5M7 12l5 5"/>',
+  profession: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  builder: '<path d="M5 19l8-8M9 7l5-5 8 8-5 5M12 10l6 6"/>',
+  tower: '<path d="M8 21h8M10 21V9h4v12M12 3l3 6H9zM6 9h12"/>',
+  ballista: '<circle cx="12" cy="12" r="8"/><path d="M4 4l16 16M4 20L20 4"/>',
+  house: '<path d="M3 11l9-8 9 8M5 10v11h14V10M9 21v-6h6v6"/>',
+  hunter: '<path d="M12 3c3 0 5 2 5 5 0 4-5 7-5 9-4-3-7-6-7-9 0-3 3-5 7-5z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>',
+  farm: '<path d="M12 21V8M12 12c-4 0-6-2-7-5 4 0 6 2 7 5M12 16c4 0 6-2 7-5-4 0-6 2-7 5"/>',
+  flag: '<path d="M6 21V3h10l-2 4 2 4H6"/>',
+  fence: '<path d="M4 21V7h4v14M10 21V7h4v14M16 21V7h4v14M3 9h18M8 9V5M14 9V5"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 6 5 6 5 9s-5 3-5 9M17 3c0 6-5 6-5 9s5 3 5 9"/>',
+  pause: '<path d="M7 5v14M17 5v14"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>',
+  save: '<path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 14h8v6H8z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 3M12 18v1"/>',
+  map: '<path d="M4 6l6-3 5 3 5-3v15l-5 3-5-3-6 3zM10 3v15M15 6v15"/>',
+  close: '<path d="M5 5l14 14M19 5L5 19"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 21c0-4 2-6 6-6s6 2 6 6M14 21c0-3 1-5 3-5s3 2 3 5"/>'
+};
+
+function icon(name, size) {
+  size = size || 16;
+  const p = ICON_PATHS[name] || ICON_PATHS.cat;
+  return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+}
+function n(v) { return Math.max(0, Math.floor(Number(v) || 0)); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function fmt(v) { return n(v).toLocaleString("zh-CN"); }
+function uid(prefix) { return prefix + "-" + Math.random().toString(36).slice(2, 8); }
+function nowIso() { return new Date().toISOString(); }
+
+function labRate(l) { return 3 + Math.round((l - 1) * 9 / 4); }
+function barracksMax(l) { return [2, 4, 7, 10][clamp(l, 1, 4) - 1]; }
+function barracksDays(l) { return [5, 4, 3, 2][clamp(l, 1, 4) - 1]; }
+function professionMax(l) { return [2, 4, 7, 10][clamp(l, 1, 4) - 1]; }
+function builderCap(l) { return 4 + Math.round((l - 1) * 21 / 5); }
+function towerRange(l) { return 140 + Math.round((l - 1) * 280 / 4); }
+function ballistaDamage(l) { return 12 + Math.round((l - 1) * 48 / 7); }
+function houseCap(l) { return 10 + Math.round((l - 1) * 10 / 4); }
+function hunterCap(l) { return 4 + Math.round((l - 1) * 12 / 5); }
+function hunterRate(l) { return 4 + Math.round((l - 1) * 8 / 5); }
+function farmCap(l) { return 4 + Math.round((l - 1) * 12 / 7); }
+function farmRate(l) { return 4 + Math.round((l - 1) * 8 / 7); }
+function fenceCost(l) { return 40 + Math.round((l - 1) * 110 / 29); }
+function fenceMax(l) { return 80 + l * 52; }
+function spaceCost(l) { return 25 + Math.round((l - 1) * 85 / 39); }
+function spaceCap(l) { return 8 + Math.round((l - 1) * 47 / 39); }
+function extraSpaceCap(l) { return 5 + Math.round((l - 1) * 20 / 29); }
+function buildingMaxHp(type, level) { return 100 + level * 34; }
+
+function zonePoint(key) {
+  const z = ZONE_BOX[key];
+  return { x: rand(z[0], z[1]), y: rand(z[2], z[3]) };
+}
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function costHtml(cost, available) {
+  available = available || null;
+  return Object.keys(cost).filter(k => cost[k]).map(k => {
+    const short = available && n(available[k]) < n(cost[k]);
+    return '<span class="cost' + (short ? ' need' : '') + '">' + icon(k, 11) + fmt(cost[k]) + '</span>';
+  }).join('');
+}
+
+function defaultState() {
+  return {
+    version: 1,
+    day: 1,
+    resources: { wood: 48, stone: 30, fiber: 18, food: 30, water: 28, research: 0 },
+    unlocked: { lab: true, hunter: true },
+    camps: [],
+    residents: [],
+    tribes: [],
+    nodes: [],
+    jobs: [],
+    logs: [],
+    activeCampId: "main",
+    selected: null,
+    tab: "overview",
+    speed: 1,
+    paused: false,
+    placingCamp: false,
+    starve: 0,
+    thirst: 0,
+    breedProgress: 0,
+    mapScale: MAP_SCALE,
+    lastSavedAt: nowIso(),
+    createdAt: nowIso()
+  };
+}
+
+function newCamp(id, name, biome, x, y, isMain) {
+  const level = 1;
+  return {
+    id: id,
+    name: name,
+    biome: biome,
+    x: x,
+    y: y,
+    isMain: !!isMain,
+    fenceLevel: level,
+    fenceHp: fenceMax(level),
+    spaceLevel: level,
+    buildings: [],
+    breedProgress: 0
+  };
+}
+
+function newResident(campId, role) {
+  return { id: uid("cat"), name: pick(CAT_NAMES), role: role || "idle", campId: campId, trainTarget: null, trainJob: null };
+}
+
+function newTribe(id, name, biome, x, y, power) {
+  const types = ["house", "farm", "hunter", "tower", "barracks"];
+  const count = randInt(2, 3);
+  const buildings = [];
+  for (let i = 0; i < count; i++) buildings.push({ type: pick(types), level: randInt(1, 2) });
+  return {
+    id: id,
+    name: name,
+    biome: biome,
+    x: x,
+    y: y,
+    power: power,
+    soldiers: randInt(4, 10),
+    fenceLevel: randInt(2, 6),
+    buildings: buildings,
+    resources: { wood: randInt(20, 70), stone: randInt(10, 50), fiber: randInt(8, 30), food: randInt(20, 80), water: randInt(15, 60), research: randInt(2, 12) },
+    attitude: "neutral",
+    nextAttackDay: Math.max(NEWBIE_PROTECT_DAYS + 1, randInt(9, 16)),
+    allies: []
+  };
+}
+
+function seedLocalNodes(targetState, campRef, count) {
+  const nCount = count || 5;
+  for (let i = 0; i < nCount; i += 1) {
+    const ang = i / nCount * Math.PI * 2 + rand(-0.2, 0.2);
+    const radius = rand(120, 250);
+    const type = NODE_TYPES[i % NODE_TYPES.length];
+    const max = randInt(34, 82);
+    targetState.nodes.push({
+      id: uid("node"), type: type, biome: campRef.biome, local: true,
+      x: clamp(campRef.x + Math.cos(ang) * radius, 40, MAP_W - 40),
+      y: clamp(campRef.y + Math.sin(ang) * radius * 0.8, 40, MAP_H - 40),
+      amount: max, max: max
+    });
+  }
+}
+
+function makeState() {
+  const s = defaultState();
+  const biome = pick(BIOME_KEYS);
+  const zone = ZONE_BOX[biome];
+  const camp = newCamp("main", "初生营地", biome, rand(zone[0] + 20, zone[1] - 20), rand(zone[2] + 40, zone[3] - 40), true);
+  s.camps.push(camp);
+  const residentCount = randInt(3, 8);
+  for (let i = 0; i < residentCount; i++) s.residents.push(newResident("main", i < 2 ? "idle" : pick(["idle", "wood", "water", "hunt"])));
+  // 营地近郊的野生资源，保证居民出城采集时始终在视野附近
+  for (let i = 0; i < 6; i++) {
+    const ang = i / 6 * Math.PI * 2 + rand(-0.22, 0.22);
+    const radius = rand(120, 250);
+    const type = NODE_TYPES[i % NODE_TYPES.length];
+    const max = randInt(34, 82);
+    s.nodes.push({
+      id: uid("node"), type: type, biome: biome, local: true,
+      x: clamp(camp.x + Math.cos(ang) * radius, 40, MAP_W - 40),
+      y: clamp(camp.y + Math.sin(ang) * radius * 0.8, 40, MAP_H - 40),
+      amount: max, max: max
+    });
+  }
+  // 远方资源：世界很大，但大部分只是远方地貌；部落不再画在地图上
+  for (let i = 0; i < 60; i++) {
+    const b = i < 18 ? biome : pick(BIOME_KEYS);
+    const p = zonePoint(b);
+    const type = NODE_TYPES[i % NODE_TYPES.length];
+    const max = randInt(26, 78);
+    s.nodes.push({ id: uid("node"), type: type, biome: b, x: p.x, y: p.y, amount: max, max: max });
+  }
+  // 敌部落生成得远而稀疏：彼此、以及与玩家营地都保持大段空白
+  const tribePoints = [];
+  for (let i = 0; i < 5; i++) {
+    const b = BIOME_KEYS[i];
+    let p = null;
+    for (let tries = 0; tries < 48; tries++) {
+      const q = zonePoint(b);
+      if (dist(q, camp) < 1500) continue;
+      if (tribePoints.some(t => dist(q, t) < 700)) continue;
+      p = q;
+      break;
+    }
+    if (!p) p = zonePoint(b);
+    tribePoints.push(p);
+    s.tribes.push(newTribe(uid("tribe"), TRIBE_NAMES[i], b, p.x, p.y, randInt(35, 75)));
+  }
+  const hostileTribe = s.tribes.reduce((far, t) => dist(t, camp) > dist(far, camp) ? t : far, s.tribes[0]);
+  hostileTribe.attitude = "hostile";
+  hostileTribe.nextAttackDay = NEWBIE_PROTECT_DAYS + 1;
+  s.logs.push({ day: 1, text: "你被随机投放到「" + BIOMES[biome].name + "」。围栏很简陋，先让居民活下去。", kind: "good" });
+  s.logs.push({ day: 1, text: "周围荒野里还有 5 个野猫球部落，他们也在发育。", kind: "" });
+  s.logs.push({ day: 1, text: "新手保护期：前 " + NEWBIE_PROTECT_DAYS + " 天敌方部落不会主动来袭。", kind: "good" });
+  return s;
+}
+
+function normalizeState(s) {
+  const d = defaultState();
+  if (!s || typeof s !== "object") return makeState();
+  if (!Array.isArray(s.camps) || !s.camps.length) return makeState();
+  s.version = 1;
+  if (n(s.mapScale || 0) !== MAP_SCALE) {
+    for (const c of (s.camps || [])) { c.x = n(c.x) * MAP_SCALE; c.y = n(c.y) * MAP_SCALE; }
+    for (const t of (s.tribes || [])) { t.x = n(t.x) * MAP_SCALE; t.y = n(t.y) * MAP_SCALE; }
+    for (const node of (s.nodes || [])) { node.x = n(node.x) * MAP_SCALE; node.y = n(node.y) * MAP_SCALE; }
+    s.mapScale = MAP_SCALE;
+  }
+  s.day = Math.max(1, n(s.day || 1));
+  s.resources = Object.assign({}, d.resources, s.resources || {});
+  for (const k of Object.keys(s.resources)) s.resources[k] = n(s.resources[k]);
+  s.unlocked = Object.assign({}, d.unlocked, s.unlocked || {});
+  s.camps = Array.isArray(s.camps) && s.camps.length ? s.camps : d.camps;
+  s.residents = Array.isArray(s.residents) ? s.residents : [];
+  s.tribes = Array.isArray(s.tribes) ? s.tribes : [];
+  s.nodes = Array.isArray(s.nodes) ? s.nodes : [];
+  s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
+  s.logs = Array.isArray(s.logs) ? s.logs.slice(-MAX_LOGS) : [];
+  s.speed = clamp(n(s.speed || 1), 1, 4);
+  s.paused = Boolean(s.paused);
+  s.selected = s.selected && typeof s.selected === "object" ? s.selected : null;
+  s.tab = ["overview", "buildings", "research", "tribes", "log"].includes(s.tab) ? s.tab : "overview";
+  s.activeCampId = s.camps.some(c => c.id === s.activeCampId) ? s.activeCampId : s.camps[0].id;
+  for (const c of s.camps) {
+    c.fenceLevel = clamp(n(c.fenceLevel || 1), 1, 30);
+    c.spaceLevel = clamp(n(c.spaceLevel || 1), 1, 40);
+    c.fenceHp = clamp(n(c.fenceHp == null ? fenceMax(c.fenceLevel) : c.fenceHp), 0, fenceMax(c.fenceLevel));
+    c.buildings = Array.isArray(c.buildings) ? c.buildings : [];
+    c.breedProgress = n(c.breedProgress || 0);
+    for (const b of c.buildings) b.crew = clamp(n(b.crew || 0), 0, 1);
+    c.isMain = Boolean(c.isMain);
+  }
+  for (const r of s.residents) {
+    if (!ROLE_META[r.role]) r.role = "idle";
+    if (!r.campId || !s.camps.some(c => c.id === r.campId)) r.campId = s.camps[0].id;
+  }
+  for (const t of s.tribes) {
+    t.soldiers = Math.max(0, n(t.soldiers));
+    t.power = Math.max(0, n(t.power));
+    t.fenceLevel = clamp(n(t.fenceLevel || 1), 1, 30);
+    t.buildings = Array.isArray(t.buildings) ? t.buildings : [];
+    t.resources = Object.assign({}, d.resources, t.resources || {});
+    t.attitude = ["neutral", "hostile", "ally"].includes(t.attitude) ? t.attitude : "neutral";
+    t.allies = Array.isArray(t.allies) ? t.allies.filter(id => s.tribes.some(x => x.id === id)) : [];
+  }
+  for (const node of s.nodes) {
+    node.amount = clamp(n(node.amount), 0, n(node.max || 50));
+    node.max = Math.max(node.amount, n(node.max || 50));
+  }
+  // 旧存档或新营地如果没有近处资源，补一圈本地资源，保证采集动画在视野内
+  for (const c of s.camps) {
+    if (!s.nodes.some(node => dist(node, c) < 500)) seedLocalNodes(s, c, 5);
+  }
+  return s;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return makeState();
+    return normalizeState(JSON.parse(raw));
+  } catch (error) {
+    return makeState();
+  }
+}
+
+let state = loadState();
+let selected = state.selected;
+let tickStart = Date.now();
+let toastTimer = 0;
+let lastRender = 0;
+
+function camp(id) { return state.camps.find(c => c.id === (id || state.activeCampId)) || state.camps[0]; }
+function activeCamp() { return camp(state.activeCampId); }
+function residentsIn(role, campId) { return state.residents.filter(r => r.role === role && r.campId === (campId || state.activeCampId)); }
+function roleCount(role, campId) { return residentsIn(role, campId).length; }
+function totalResidents() { return state.residents.length; }
+function totalSoldiers() { return state.residents.filter(r => r.role === "soldier").length; }
+function buildingsIn(campId, type) {
+  const c = camp(campId);
+  return c ? c.buildings.filter(b => b.type === type && b.hp > 0) : [];
+}
+function buildingLevel(campId, type) {
+  const list = buildingsIn(campId, type);
+  return list.length ? Math.max.apply(null, list.map(b => b.level)) : 0;
+}
+function hasBuilding(type, campId) { return buildingLevel(campId, type) > 0; }
+function capacityOf(c) {
+  return c.isMain ? spaceCap(c.spaceLevel) : extraSpaceCap(c.spaceLevel);
+}
+function usedSlots(c) {
+  return c.buildings.reduce((sum, b) => sum + (BUILDINGS[b.type] ? BUILDINGS[b.type].slots : 0), 0);
+}
+function freeSlots(c) { return Math.max(0, capacityOf(c) - usedSlots(c)); }
+function fenceBar(c) { return Math.max(0, Math.min(1, c.fenceHp / fenceMax(c.fenceLevel))); }
+function houseTotal(campId) {
+  return buildingsIn(campId, "house").reduce((sum, b) => sum + houseCap(b.level), 0);
+}
+function builderTotal(campId) {
+  return buildingsIn(campId, "builder").reduce((sum, b) => sum + builderCap(b.level), 0);
+}
+function hunterTotal(campId) {
+  return buildingsIn(campId, "hunter").reduce((sum, b) => sum + hunterCap(b.level), 0);
+}
+function farmTotal(campId) {
+  return buildingsIn(campId, "farm").reduce((sum, b) => sum + farmCap(b.level), 0);
+}
+function towerLevel(campId) { return buildingLevel(campId, "tower"); }
+function ballistaLevel(campId) { return buildingLevel(campId, "ballista"); }
+function crewedTowerLevel(campId) {
+  const list = buildingsIn(campId, "tower").filter(b => b.crew > 0);
+  return list.length ? Math.max.apply(null, list.map(b => b.level)) : 0;
+}
+function autoBallistaDamage(campId) {
+  return buildingsIn(campId, "ballista").filter(b => b.crew > 0).reduce((sum, b) => sum + ballistaDamage(b.level), 0);
+}
+function totalCrew(campId) {
+  return camp(campId).buildings.reduce((sum, b) => sum + (b.type === "tower" || b.type === "ballista" ? n(b.crew) : 0), 0);
+}
+function syncCrew(campId) {
+  let available = roleCount("soldier", campId);
+  for (const b of camp(campId).buildings) {
+    if (b.type !== "tower" && b.type !== "ballista") continue;
+    if (n(b.crew) > 0) {
+      if (available > 0) available -= 1;
+      else b.crew = 0;
+    }
+  }
+}
+function stationSoldier(id) {
+  const c = activeCamp();
+  const b = c.buildings.find(x => x.id === id);
+  if (!b || b.type !== "tower" && b.type !== "ballista") return;
+  if (n(b.crew) > 0) { toast("这个设施已经有士兵驻守"); return; }
+  if (roleCount("soldier", c.id) <= totalCrew(c.id)) { toast("没有空闲士兵可以派驻"); return; }
+  b.crew = 1;
+  addLog(BUILDINGS[b.type].name + "派驻了 1 名士兵。", "good");
+  save(true); renderAll();
+}
+function unstationSoldier(id) {
+  const c = activeCamp();
+  const b = c.buildings.find(x => x.id === id);
+  if (!b) return;
+  b.crew = 0;
+  addLog(BUILDINGS[b.type].name + "撤回了驻守士兵。", "");
+  save(true); renderAll();
+}
+function totalResearchRate(campId) {
+  return buildingsIn(campId, "lab").reduce((sum, b) => sum + labRate(b.level), 0);
+}
+function nearestNode(campRef, type) {
+  return state.nodes.filter(node => node.type === type && node.amount > 0).sort((a, b) => dist(campRef, a) - dist(campRef, b))[0] || null;
+}
+function consumeNode(campRef, type, amount) {
+  let left = n(amount);
+  let got = 0;
+  const nodes = state.nodes.filter(node => node.type === type && node.amount > 0).sort((a, b) => dist(campRef, a) - dist(campRef, b));
+  for (const node of nodes) {
+    if (left <= 0) break;
+    const take = Math.min(left, n(node.amount));
+    node.amount -= take;
+    left -= take;
+    got += take;
+  }
+  return got;
+}
+
+function addLog(text, kind) {
+  state.logs.push({ day: state.day, text: text, kind: kind || "" });
+  if (state.logs.length > MAX_LOGS) state.logs = state.logs.slice(-MAX_LOGS);
+}
+function toast(message) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+}
+function setSaveStatus(text) {
+  const el = document.getElementById("saveStatus");
+  if (el) el.textContent = text;
+}
+function save(silent) {
+  state.lastSavedAt = nowIso();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    setSaveStatus("已保存 · 第 " + state.day + " 天");
+    if (!silent) toast("存档已保存");
+  } catch (error) {
+    setSaveStatus("浏览器存储不可用");
+    if (!silent) toast("保存失败：浏览器存储不可用");
+  }
+}
+function canPay(cost) {
+  return Object.keys(cost).every(k => n(state.resources[k]) >= n(cost[k]));
+}
+function pay(cost) {
+  if (!canPay(cost)) return false;
+  Object.keys(cost).forEach(k => state.resources[k] -= n(cost[k]));
+  return true;
+}
+function affordable(cost) { return costHtml(cost, state.resources); }
+function changeRole(role, delta) {
+  if (!BASE_ROLES.includes(role)) return;
+  const c = activeCamp();
+  if (delta > 0) {
+    const idle = residentsIn("idle", c.id)[0];
+    if (!idle) { toast("没有空闲居民了"); return; }
+    idle.role = role;
+    addLog("一名居民被安排去" + ROLE_META[role].name + "。", "");
+  } else {
+    const r = residentsIn(role, c.id)[0];
+    if (!r) return;
+    r.role = "idle";
+  }
+  save(true);
+  renderAll();
+}
+function completeJobs() {
+  for (const job of state.jobs.slice()) {
+    if (state.day < job.doneDay) continue;
+    const people = state.residents.filter(r => r.trainJob === job.id);
+    for (const r of people) {
+      r.role = job.role;
+      r.trainTarget = null;
+      r.trainJob = null;
+    }
+    state.jobs = state.jobs.filter(j => j.id !== job.id);
+    if (people.length) addLog("训练完成：" + people.length + " 名居民成为" + ROLE_META[job.role].name + "。", "good");
+  }
+}
+function trainRole(kind, role, want) {
+  const c = activeCamp();
+  const building = kind === "soldier" ? "barracks" : "profession";
+  const bLevel = buildingLevel(c.id, building);
+  if (!bLevel) { toast(kind === "soldier" ? "先建造兵营" : "先建造职业训练营"); return; }
+  const max = kind === "soldier" ? barracksMax(bLevel) : professionMax(bLevel);
+  const idle = residentsIn("idle", c.id);
+  const count = Math.max(1, Math.min(n(want), max, idle.length));
+  if (!idle.length) { toast("没有可训练的居民"); return; }
+  const days = kind === "soldier" ? barracksDays(bLevel) : 2;
+  if (kind === "worker" || kind === "farmer" || kind === "hunter") {
+    const cap = kind === "worker" ? builderTotal(c.id) : kind === "farmer" ? farmTotal(c.id) : hunterTotal(c.id);
+    if (roleCount(role, c.id) + count > cap) { toast("对应建筑容量不足，先升级或建造"); return; }
+  }
+  const job = { id: uid("job"), role: role, count: count, doneDay: state.day + days, building: building };
+  state.jobs.push(job);
+  for (let i = 0; i < count; i++) {
+    idle[i].role = "training";
+    idle[i].trainTarget = role;
+    idle[i].trainJob = job.id;
+  }
+  addLog("开始训练 " + count + " 名" + ROLE_META[role].name + "，需要 " + days + " 天。", "");
+  save(true);
+  renderAll();
+}
+function trainFromInput(kind, role, buildingId) {
+  const input = document.querySelector('[data-train-input="' + buildingId + '"]');
+  trainRole(kind, role, input ? n(input.value) : 1);
+}
+function unlockBuilding(type) {
+  const def = BUILDINGS[type];
+  if (!def || state.unlocked[type]) return;
+  if (!canPay({ research: n(def.unlock) })) { toast("研究点不足，需要 " + def.unlock + " 点"); return; }
+  pay({ research: n(def.unlock) });
+  state.unlocked[type] = true;
+  addLog("解锁建筑：「" + def.name + "」。", "good");
+  save(true);
+  renderAll();
+}
+function buildBuilding(type, campId) {
+  const def = BUILDINGS[type];
+  const c = camp(campId);
+  if (!def || !state.unlocked[type]) return;
+  if (freeSlots(c) < def.slots) { toast("空间不足，还需要 " + def.slots + " 格"); return; }
+  if (!canPay(def.build)) { toast("材料或研究点不足"); return; }
+  pay(def.build);
+  const b = { id: uid("b"), type: type, level: 1, hp: buildingMaxHp(type, 1), maxHp: buildingMaxHp(type, 1), campId: c.id, crew: 0 };
+  c.buildings.push(b);
+  addLog("在「" + c.name + "」建成" + def.name + "。", "good");
+  save(true);
+  renderAll();
+}
+function upgradeBuilding(id) {
+  const c = activeCamp();
+  const b = c.buildings.find(x => x.id === id);
+  if (!b) return;
+  const def = BUILDINGS[b.type];
+  if (!def || b.level >= def.max) return;
+  const cost = def.upgrade(b.level);
+  if (usedSlots(c) > capacityOf(c)) { toast("空间已满，无法扩建"); return; }
+  if (!canPay(cost)) { toast("升级材料或研究点不足"); return; }
+  pay(cost);
+  b.level += 1;
+  b.maxHp = buildingMaxHp(b.type, b.level);
+  b.hp = b.maxHp;
+  addLog(def.name + "升级到 Lv" + b.level + "。", "good");
+  save(true);
+  renderAll();
+}
+function repairFence() {
+  const c = activeCamp();
+  if (c.fenceHp >= fenceMax(c.fenceLevel)) { toast("围栏没有受损"); return; }
+  const need = { wood: 8, stone: 4 };
+  if (!canPay(need)) { toast("维修围栏需要少量木材和石料"); return; }
+  pay(need);
+  c.fenceHp = clamp(c.fenceHp + Math.round(fenceMax(c.fenceLevel) * .35), 0, fenceMax(c.fenceLevel));
+  addLog("围栏完成了一次维修。", "good");
+  save(true); renderAll();
+}
+function upgradeFence() {
+  const c = activeCamp();
+  if (c.fenceLevel >= 30) { toast("围栏已到最高等级"); return; }
+  const cost = { research: fenceCost(c.fenceLevel) };
+  if (!canPay(cost)) { toast("研究点不足，需要 " + cost.research); return; }
+  pay(cost);
+  c.fenceLevel += 1;
+  c.fenceHp = fenceMax(c.fenceLevel);
+  addLog("围栏升级到 Lv" + c.fenceLevel + "，耐久恢复。", "good");
+  save(true); renderAll();
+}
+function upgradeSpace() {
+  const c = activeCamp();
+  if (c.spaceLevel >= 40) { toast("空间已到最高等级"); return; }
+  const cost = { research: spaceCost(c.spaceLevel) };
+  if (!canPay(cost)) { toast("研究点不足，需要 " + cost.research); return; }
+  pay(cost);
+  c.spaceLevel += 1;
+  focusCamp(c);
+  addLog("营地空间升级到 Lv" + c.spaceLevel + "。", "good");
+  save(true); renderAll();
+}
+function enterCampPlacement() {
+  if (state.camps.length >= 6) { toast("营地数量已经很多了"); return; }
+  const cost = { wood: 80, stone: 40, fiber: 20, research: 50 };
+  if (!canPay(cost)) { toast("建立新营地需要大量材料和研究点"); return; }
+  state.placingCamp = true;
+  state.tab = "overview";
+  toast("拖动画面找到合适位置，再点击空地建立新营地");
+  renderAll();
+}
+function placeCampAt(x, y) {
+  const cost = { wood: 80, stone: 40, fiber: 20, research: 50 };
+  if (!canPay(cost)) { toast("材料不足，无法建立营地"); state.placingCamp = false; renderAll(); return; }
+  const minDist = state.camps.reduce((m, c) => Math.min(m, dist({ x: x, y: y }, c)), 9999);
+  if (minDist < 80) { toast("离已有营地太近了"); return; }
+  const safeX = clamp(x, 50, MAP_W - 50);
+  const safeY = clamp(y, 45, MAP_H - 45);
+  pay(cost);
+  const c = newCamp(uid("camp"), "新营地 " + (state.camps.length + 1), nearestBiome(safeX), safeX, safeY, false);
+  state.camps.push(c);
+  seedLocalNodes(state, c, 5);
+  state.activeCampId = c.id;
+  state.placingCamp = false;
+  focusCamp(c);
+  addLog("在荒野建立新营地「" + c.name + "」，围栏与 5 格空间已就位。", "good");
+  save(true); renderAll();
+}
+function nearestBiome(x) {
+  for (const key of BIOME_KEYS) {
+    const box = ZONE_BOX[key];
+    if (x >= box[0] - 30 && x <= box[1] + 30) return key;
+  }
+  return "plains";
+}
+function transferResidents(targetId, escort) {
+  const from = activeCamp();
+  const to = camp(targetId);
+  if (!to || to.id === from.id) return;
+  const idle = residentsIn("idle", from.id);
+  if (!idle.length) { toast("没有空闲居民可以调动"); return; }
+  const count = Math.min(3, idle.length);
+  if (escort && roleCount("soldier", from.id) < 2) { toast("至少需要 2 名士兵护送"); return; }
+  const hostile = state.tribes.filter(t => t.attitude === "hostile").length;
+  let lost = 0;
+  if (!escort && hostile && state.day > NEWBIE_PROTECT_DAYS && Math.random() < .3) lost = Math.min(count, randInt(1, count));
+  for (let i = 0; i < count; i++) {
+    const r = idle[i];
+    if (r && i < count - lost) {
+      r.campId = to.id;
+      r.role = "idle";
+    } else if (r) {
+      state.residents = state.residents.filter(x => x.id !== r.id);
+    }
+  }
+  addLog("向「" + to.name + "」调动 " + count + " 名居民" + (lost ? "，途中损失 " + lost + " 人。" : "。"), lost ? "bad" : "good");
+  save(true); renderAll();
+}
+function fireBallista() {
+  const c = activeCamp();
+  const level = ballistaLevel(c.id);
+  if (!level) { toast("还没有弓弩台"); return; }
+  const enemy = state.tribes.filter(t => t.attitude !== "ally").sort((a, b) => dist(c, a) - dist(c, b))[0];
+  if (!enemy) { toast("附近没有可射击的目标"); return; }
+  const damage = ballistaDamage(level);
+  enemy.soldiers = Math.max(0, enemy.soldiers - Math.max(1, Math.round(damage / 5)));
+  addLog("弓弩台向「" + enemy.name + "」试射，压制了部分守军。", "good");
+  save(true); renderAll();
+}
+function allyTribe(id) {
+  const t = state.tribes.find(x => x.id === id);
+  if (!t || t.attitude === "ally") return;
+  const cost = { food: 20, research: 5 };
+  if (!canPay(cost)) { toast("结盟需要 20 食物和 5 研究点"); return; }
+  pay(cost);
+  t.attitude = "ally";
+  addLog("你向「" + t.name + "」送出礼物，双方结盟。", "good");
+  save(true); renderAll();
+}
+function attackTribe(id) {
+  const t = state.tribes.find(x => x.id === id);
+  if (!t) return;
+  const input = document.querySelector('[data-attack-input="' + id + '"]');
+  const c = activeCamp();
+  const max = roleCount("soldier", c.id);
+  if (!max) { toast("至少先训练 1 名士兵"); return; }
+  const count = clamp(n(input ? input.value : max), 1, max);
+  const barracks = buildingLevel(c.id, "barracks");
+  const offense = count * (5 + barracks * 2) + ballistaLevel(c.id) * 3 + Math.max(0, roleCount("soldier", c.id) - count) * .5;
+  const defense = t.soldiers * 3.6 + t.fenceLevel * 9 + t.buildings.length * 8 + t.power * .4;
+  const chance = clamp(offense / Math.max(1, offense + defense), .08, .92);
+  const win = Math.random() < chance;
+  if (win) {
+    const casualties = Math.min(count, Math.max(0, Math.round(count * .14)));
+    removeResidents("soldier", casualties, c.id);
+    const captured = newCamp(uid("camp"), "征服营地 " + (state.camps.length + 1), t.biome, t.x, t.y, false);
+    captured.fenceLevel = Math.max(1, t.fenceLevel - 2);
+    captured.fenceHp = fenceMax(captured.fenceLevel);
+    captured.spaceLevel = 1;
+    const room = extraSpaceCap(1);
+    let used = 0;
+    for (const eb of t.buildings) {
+      const def = BUILDINGS[eb.type];
+      if (!def || used + def.slots > room) continue;
+      captured.buildings.push({ id: uid("b"), type: eb.type, level: eb.level, hp: buildingMaxHp(eb.type, eb.level), maxHp: buildingMaxHp(eb.type, eb.level), campId: captured.id, crew: 0 });
+      used += def.slots;
+    }
+    state.camps.push(captured);
+    state.activeCampId = captured.id;
+    Object.keys(t.resources).forEach(k => state.resources[k] += n(t.resources[k]));
+    state.tribes = state.tribes.filter(x => x.id !== id);
+    for (const other of state.tribes) other.allies = other.allies.filter(x => x !== id);
+    if (selected && selected.kind === "tribe" && selected.id === id) selected = null;
+    addLog("你攻破「" + t.name + "」，接管了营地和全部财产" + (casualties ? "；损失 " + casualties + " 名士兵。" : "。"), "good");
+  } else {
+    const casualties = Math.min(count, Math.max(1, Math.round(count * .55)));
+    removeResidents("soldier", casualties, c.id);
+    c.fenceHp = Math.max(0, c.fenceHp - Math.round(fenceMax(c.fenceLevel) * .18));
+    t.attitude = "hostile";
+    t.nextAttackDay = Math.max(NEWBIE_PROTECT_DAYS + 1, Math.min(t.nextAttackDay, state.day + 3));
+    addLog("对「" + t.name + "」的进攻失败，损失 " + casualties + " 名士兵，围栏也受到波及。", "bad");
+  }
+  save(true); renderAll();
+}
+function removeResidents(role, count, campId) {
+  let left = n(count);
+  for (const r of state.residents.slice()) {
+    if (left <= 0) break;
+    if (r.role === role && r.campId === (campId || state.activeCampId)) {
+      state.residents = state.residents.filter(x => x.id !== r.id);
+      left--;
+    }
+  }
+  syncCrew(campId || state.activeCampId);
+}
+function settleCamp(c) {
+  const biomeRate = BIOMES[c.biome].rates;
+  const woodWorkers = roleCount("wood", c.id);
+  const stoneWorkers = roleCount("stone", c.id);
+  const fiberWorkers = roleCount("fiber", c.id);
+  const waterWorkers = roleCount("water", c.id);
+  const hunters = roleCount("hunt", c.id);
+  const farmers = Math.min(roleCount("farmer", c.id), farmTotal(c.id));
+  const campHunters = Math.min(roleCount("hunter", c.id), hunterTotal(c.id));
+  const workers = Math.min(roleCount("worker", c.id), builderTotal(c.id));
+  const woodYield = woodWorkers ? consumeNode(c, "wood", Math.round(woodWorkers * 2 * biomeRate.wood)) : 0;
+  const stoneYield = stoneWorkers ? consumeNode(c, "stone", Math.round(stoneWorkers * 1.1 * biomeRate.stone)) : 0;
+  const fiberYield = fiberWorkers ? consumeNode(c, "fiber", Math.round(fiberWorkers * 1.2 * biomeRate.fiber)) : 0;
+  const waterYield = waterWorkers ? consumeNode(c, "water", Math.round(waterWorkers * 1.8 * biomeRate.water)) : 0;
+  const huntYield = hunters ? consumeNode(c, "food", Math.round(hunters * 2.5 * biomeRate.food)) : 0;
+  state.resources.wood += woodYield;
+  state.resources.stone += stoneYield;
+  state.resources.fiber += fiberYield;
+  state.resources.water += waterYield;
+  state.resources.food += huntYield;
+  for (const b of buildingsIn(c.id, "lab")) state.resources.research += labRate(b.level);
+  if (farmers) {
+    state.resources.food += farmers * farmRate(Math.max(1, buildingLevel(c.id, "farm")));
+    state.resources.water += Math.round(farmers * 1.4);
+  }
+  if (campHunters) state.resources.food += campHunters * hunterRate(Math.max(1, buildingLevel(c.id, "hunter")));
+  if (workers) {
+    let repair = workers * 12;
+    for (const b of c.buildings.slice()) {
+      if (repair <= 0) break;
+      if (b.hp < b.maxHp) {
+        const amount = Math.min(repair, b.maxHp - b.hp);
+        b.hp += amount; repair -= amount;
+      }
+    }
+    if (Math.random() < .18) state.resources.research += Math.max(1, Math.round(workers * .5));
+  }
+  if (state.resources.research < 0) state.resources.research = 0;
+}
+
+function advanceDay(silent) {
+  state.day += 1;
+  completeJobs();
+  const before = Object.assign({}, state.resources);
+  for (const c of state.camps) settleCamp(c);
+
+  // 生存消耗
+  const soldiers = totalSoldiers();
+  const needFood = Math.ceil(totalResidents() * .8 + soldiers * .3);
+  const needWater = Math.ceil(totalResidents() * .6);
+  const foodBefore = state.resources.food;
+  const waterBefore = state.resources.water;
+  state.resources.food = Math.max(0, state.resources.food - needFood);
+  state.resources.water = Math.max(0, state.resources.water - needWater);
+  if (foodBefore < needFood) {
+    state.starve += 1;
+    addLog("食物不足，部落开始挨饿。", "bad");
+  } else state.starve = 0;
+  if (waterBefore < needWater) {
+    state.thirst += 1;
+    addLog("水源不足，居民口干舌燥。", "bad");
+  } else state.thirst = 0;
+  if (state.starve >= 2 || state.thirst >= 2) {
+    const victim = state.residents.find(r => r.role !== "training");
+    if (victim) {
+      state.residents = state.residents.filter(r => r.id !== victim.id);
+      syncCrew(victim.campId);
+      addLog("长期缺粮缺水，一名居民离开了部落。", "bad");
+    }
+    state.starve = 0; state.thirst = 0;
+  }
+
+  // 繁殖：每个有居民楼的营地独立计算
+  for (const c of state.camps) {
+    const house = houseTotal(c.id);
+    const local = state.residents.filter(r => r.campId === c.id).length;
+    if (house > local && state.resources.food > 16 && state.resources.water > 12) {
+      c.breedProgress = n(c.breedProgress) + 1;
+      if (c.breedProgress >= 4) {
+        const baby = newResident(c.id, "idle");
+        state.residents.push(baby);
+        c.breedProgress = 0;
+        addLog("「" + c.name + "」迎来一名新居民「" + baby.name + "」。", "good");
+      }
+    } else c.breedProgress = 0;
+  }
+
+  // 资源点缓慢恢复
+  for (const node of state.nodes) node.amount = Math.min(node.max, node.amount + 2);
+
+  growTribes();
+  maybeEnemyAttack(state.camps[0], silent);
+  if (state.resources.wood < 0) state.resources.wood = 0;
+  if (!silent) {
+    const delta = {
+      wood: state.resources.wood - before.wood,
+      stone: state.resources.stone - before.stone,
+      fiber: state.resources.fiber - before.fiber,
+      food: state.resources.food - before.food,
+      water: state.resources.water - before.water,
+      research: state.resources.research - before.research
+    };
+    const parts = [];
+    if (delta.wood) parts.push("木材 " + (delta.wood > 0 ? "+" : "") + delta.wood);
+    if (delta.stone) parts.push("石料 " + (delta.stone > 0 ? "+" : "") + delta.stone);
+    if (delta.food) parts.push("食物 " + (delta.food > 0 ? "+" : "") + delta.food);
+    if (delta.water) parts.push("水 " + (delta.water > 0 ? "+" : "") + delta.water);
+    addLog("第 " + state.day + " 天结算：" + (parts.length ? parts.join("，") : "资源收支平衡") + "。", "");
+  }
+  save(true);
+  if (!silent) renderAll();
+}
+function growTribes() {
+  for (const t of state.tribes) {
+    if (t.attitude === "ally") {
+      if (state.day % 10 === 0) {
+        state.resources.food += 8;
+        addLog("盟友「" + t.name + "」送来一些猎物。", "good");
+      }
+      continue;
+    }
+    t.power += randInt(0, 2);
+    if (state.day % 3 === 0) t.soldiers += 1;
+    if (t.attitude === "neutral" && state.day > NEWBIE_PROTECT_DAYS && Math.random() < .16) {
+      t.attitude = "hostile";
+      t.nextAttackDay = state.day + randInt(3, 7);
+    }
+  }
+  if (state.day > 9 && state.day % 11 === 0 && state.tribes.length > 1) {
+    const a = state.tribes.find(t => t.attitude !== "ally" && t.allies.length < 2);
+    const b = state.tribes.find(t => t.id !== (a ? a.id : "") && t.attitude !== "ally" && t.allies.length < 2 && !(a && a.allies.includes(t.id)));
+    if (a && b && Math.random() < .6) {
+      a.allies.push(b.id); b.allies.push(a.id);
+      addLog("「" + a.name + "」与「" + b.name + "」结成了部族同盟。", "warn");
+    }
+  }
+  if (state.day > 8 && Math.random() < .22 && state.tribes.length > 1) {
+    const a = pick(state.tribes);
+    let b = pick(state.tribes);
+    if (b.id === a.id) b = state.tribes.find(t => t.id !== a.id);
+    if (a && b && !a.allies.includes(b.id)) {
+      const winner = a.power + a.soldiers * 4 > b.power + b.soldiers * 4 ? a : b;
+      const loser = winner === a ? b : a;
+      winner.power += 2;
+      loser.soldiers = Math.max(1, loser.soldiers - 2);
+      addLog("「" + winner.name + "」和「" + loser.name + "」爆发冲突，" + winner.name + "占了上风。", "");
+    }
+  }
+}
+function maybeEnemyAttack(c, silent) {
+  const main = state.camps[0];
+  const hostile = state.tribes.filter(t => t.attitude === "hostile");
+  if (!hostile.length) return;
+  const tribe = hostile.sort((a, b) => b.power - a.power)[0];
+  if (state.day <= NEWBIE_PROTECT_DAYS) return;
+  if (state.day < tribe.nextAttackDay) return;
+  if (Math.random() > .34) { tribe.nextAttackDay = state.day + randInt(3, 7); return; }
+  const tower = crewedTowerLevel(main.id) ? towerRange(crewedTowerLevel(main.id)) : 0;
+  const ballista = autoBallistaDamage(main.id);
+  const defense = main.fenceHp * .45 + roleCount("soldier", main.id) * 3.5 + tower * .6 + ballista;
+  const offense = tribe.soldiers * 4 + tribe.power;
+  if (tower) addLog("瞭望台发出预警：「" + tribe.name + "」正在靠近。", "warn");
+  const repelled = defense >= offense * .86;
+  if (repelled) {
+    tribe.soldiers = Math.max(1, tribe.soldiers - randInt(1, 3));
+    addLog("「" + tribe.name + "」来袭，但被围栏和守军挡了回去。", "good");
+  } else {
+    const damage = Math.max(10, Math.round(fenceMax(main.fenceLevel) * rand(.12, .3)));
+    main.fenceHp = Math.max(0, main.fenceHp - damage);
+    const steal = Math.min(state.resources.food, randInt(4, 12));
+    state.resources.food -= steal;
+    if (state.residents.length && Math.random() < .25) {
+      const victim = state.residents.find(r => r.campId === main.id && r.role !== "training");
+      if (victim) {
+        state.residents = state.residents.filter(r => r.id !== victim.id);
+        addLog("敌人抢走了食物，一名居民在混乱中失踪。", "bad");
+      }
+    } else addLog("「" + tribe.name + "」攻破外围，抢走 " + steal + " 食物，围栏损失 " + damage + " 耐久。", "bad");
+    const damaged = main.buildings.filter(b => b.hp < b.maxHp);
+    if (damaged.length && Math.random() < .5) damaged[0].hp = Math.max(0, damaged[0].hp - randInt(8, 28));
+  }
+  if (!silent) {
+    scene.battle = {
+      campId: main.id,
+      start: performance.now(),
+      duration: 9000,
+      result: repelled ? "repel" : "raid",
+      attacker: tribe.name
+    };
+  }
+  tribe.nextAttackDay = state.day + randInt(5, 10);
+}
+function tick() {
+  if (state.paused) {
+    tickStart = Date.now();
+    updateProgress();
+    return;
+  }
+  const span = DAY_MS / clamp(state.speed, 1, 4);
+  if (Date.now() - tickStart >= span) {
+    tickStart = Date.now();
+    advanceDay(false);
+  }
+  updateProgress();
+}
+function updateProgress() {
+  const el = document.getElementById("dayProgress");
+  if (!el) return;
+  const span = DAY_MS / clamp(state.speed, 1, 4);
+  el.style.width = clamp((Date.now() - tickStart) / span, 0, 1) * 100 + "%";
+}
+
+function renderResourceStrip() {
+  const strip = document.getElementById("resourceStrip");
+  const html = Object.keys(RES_META).map(key =>
+    '<div class="res-chip"><div class="res-chip-label">' + icon(key, 13) + RES_META[key].name + '</div><strong>' + fmt(state.resources[key]) + '</strong></div>'
+  ).join("");
+  strip.innerHTML = html;
+  const seal = document.getElementById("researchSeal");
+  if (seal) seal.textContent = fmt(state.resources.research);
+}
+function renderHud() {
+  const c = activeCamp();
+  document.getElementById("campBadge").innerHTML = icon("flag", 23);
+  document.getElementById("campName").textContent = c.name;
+  const localResidents = state.residents.filter(r => r.campId === c.id).length;
+  document.getElementById("campMeta").textContent = BIOMES[c.biome].name + " · 围栏 Lv" + c.fenceLevel + " · 空间 " + (capacityOf(c) - usedSlots(c)) + "/" + capacityOf(c) + " 格 · 居民 " + localResidents + (state.day <= NEWBIE_PROTECT_DAYS ? " · 新手保护 " + (NEWBIE_PROTECT_DAYS + 1 - state.day) + " 天" : "");
+  const bar = document.getElementById("fenceBar");
+  const wrap = document.getElementById("fenceBarWrap");
+  bar.style.width = fenceBar(c) * 100 + "%";
+  wrap.classList.toggle("red", fenceBar(c) < .3);
+  document.getElementById("dayValue").textContent = state.day;
+  document.getElementById("pauseBtn").innerHTML = state.paused ? icon("play", 12) + " 继续" : icon("pause", 12) + " 暂停";
+  document.querySelectorAll("#speedRow [data-speed]").forEach(btn => btn.classList.toggle("active", Number(btn.dataset.speed) === state.speed));
+}
+const BIOME_GROUND = {
+  snow: { base: "#e6f1f7", tint: "#f4fafd", accent: "#a9c6d8", pattern: "bg-snow" },
+  forest: { base: "#dfead5", tint: "#eff6e7", accent: "#8bad83", pattern: "bg-forest" },
+  plains: { base: "#f0eed7", tint: "#fbf8e7", accent: "#b9c58e", pattern: "bg-plains" },
+  desert: { base: "#f4e4c5", tint: "#fdf3df", accent: "#d0ad78", pattern: "bg-desert" },
+  island: { base: "#dcefeb", tint: "#f2fbf8", accent: "#8ac5bb", pattern: "bg-island" }
+};
+const BIOME_BANDS = [
+  { key: "snow", from: 0, to: 1470 },
+  { key: "forest", from: 1470, to: 3060 },
+  { key: "plains", from: 3060, to: 4580 },
+  { key: "desert", from: 4580, to: 5830 },
+  { key: "island", from: 5830, to: 7000 }
+];
+
+const SCENE_W = 16000;
+const SCENE_H = 10000;
+const SCENE_X = 500;
+const SCENE_Y = 300;
+const SCENE_SX = 2.2;
+const SCENE_SY = 2.2;
+const SCENE_CELL = 70;
+const GATHER_NODE = { wood: "wood", stone: "stone", fiber: "fiber", water: "water", hunt: "food" };
+const CAT_COLOR = {
+  idle: "#b7bdc4", wood: "#b58b54", stone: "#8795a2", fiber: "#83a467",
+  water: "#74a9c8", hunt: "#bb855e", worker: "#c7a15e", farmer: "#86a85e",
+  hunter: "#6b9364", soldier: "#5f86a8", training: "#9585bd"
+};
+// 猫球本体统一引用仓库内图片；SVG 只负责脚底影子、身份色圈和随身工具
+const CATBALL_IMG = location.protocol === "file:" ? "images/catball.png" : "/images/catball.png";
+const scene = {
+  camera: { x: 0, y: 0, w: 900, h: 558 },
+  cameraReady: false,
+  drag: null,
+  battle: null,
+  lastFrame: 0,
+  lastPaint: 0
+};
+
+function worldOf(obj) {
+  return { x: SCENE_X + n(obj.x) * SCENE_SX, y: SCENE_Y + n(obj.y) * SCENE_SY };
+}
+function stateFromWorld(x, y) {
+  return {
+    x: clamp((x - SCENE_X) / SCENE_SX, 20, MAP_W - 20),
+    y: clamp((y - SCENE_Y) / SCENE_SY, 20, MAP_H - 20)
+  };
+}
+function screenToWorld(clientX, clientY) {
+  const svg = document.getElementById("mapSvg");
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: scene.camera.x + (clientX - rect.left) / Math.max(1, rect.width) * scene.camera.w,
+    y: scene.camera.y + (clientY - rect.top) / Math.max(1, rect.height) * scene.camera.h
+  };
+}
+function clampCamera() {
+  const cam = scene.camera;
+  cam.h = cam.w * 0.62;
+  cam.w = clamp(cam.w, 360, 1450);
+  cam.h = cam.w * 0.62;
+  cam.x = clamp(cam.x, 0, Math.max(0, SCENE_W - cam.w));
+  cam.y = clamp(cam.y, 0, Math.max(0, SCENE_H - cam.h));
+}
+function focusCamp(c) {
+  if (!c) return;
+  const l = layoutCamp(c);
+  const w = clamp(Math.max(l.fw + 250, (l.fh + 150) / 0.62), 660, 1280);
+  scene.camera.w = w;
+  scene.camera.h = w * 0.62;
+  scene.camera.x = l.center.x - scene.camera.w / 2;
+  scene.camera.y = l.center.y - scene.camera.h / 2;
+  scene.cameraReady = true;
+  clampCamera();
+}
+function zoomScene(mult) {
+  const cam = scene.camera;
+  const cx = cam.x + cam.w / 2;
+  const cy = cam.y + cam.h / 2;
+  cam.w = clamp(cam.w * mult, 380, 1400);
+  cam.h = cam.w * 0.62;
+  cam.x = cx - cam.w / 2;
+  cam.y = cy - cam.h / 2;
+  clampCamera();
+}
+function layoutCamp(c) {
+  const cap = capacityOf(c);
+  let cols;
+  if (cap <= 6) cols = 3;
+  else if (cap <= 10) cols = 4;
+  else cols = Math.min(9, Math.ceil(Math.sqrt(cap)));
+  const rows = Math.max(2, Math.ceil(cap / cols));
+  const total = cols * rows;
+  const center = worldOf(c);
+  const bw = cols * SCENE_CELL;
+  const bh = rows * SCENE_CELL;
+  const gx = center.x - bw / 2;
+  const gy = center.y - bh / 2;
+  const padX = 43;
+  const padTop = 48;
+  const padBottom = 58;
+  return {
+    cap, cols, rows, total, center, bw, bh, gx, gy,
+    fx: gx - padX, fy: gy - padTop,
+    fw: bw + padX * 2, fh: bh + padTop + padBottom,
+    gate: { x: center.x, y: gy + bh + padBottom - 7 }
+  };
+}
+function assignBuildings(c, l) {
+  const occ = new Array(l.total).fill(null);
+  const list = [];
+  for (const b of c.buildings) {
+    const slots = Math.max(1, n(BUILDINGS[b.type] && BUILDINGS[b.type].slots));
+    let found = null;
+    for (let row = 0; row < l.rows && !found; row += 1) {
+      for (let col = 0; col + slots <= l.cols; col += 1) {
+        const start = row * l.cols + col;
+        if (start + slots > l.cap) continue;
+        if (occ.slice(start, start + slots).every(x => !x)) { found = { start, w: slots, h: 1 }; break; }
+      }
+    }
+    if (!found && slots <= l.rows) {
+      for (let col = 0; col < l.cols && !found; col += 1) {
+        for (let row = 0; row + slots <= l.rows; row += 1) {
+          const start = row * l.cols + col;
+          const cells = [];
+          for (let k = 0; k < slots; k += 1) cells.push((row + k) * l.cols + col);
+          if (cells[cells.length - 1] >= l.cap) continue;
+          if (cells.every(i => !occ[i])) { found = { start, w: 1, h: slots }; break; }
+        }
+      }
+    }
+    if (!found) {
+      const start = occ.findIndex((x, i) => i < l.cap && !x);
+      if (start < 0) continue;
+      found = { start, w: 1, h: 1 };
+    }
+    for (let row = 0; row < found.h; row += 1) {
+      for (let col = 0; col < found.w; col += 1) {
+        const idx = found.start + row * l.cols + col;
+        if (idx < occ.length) occ[idx] = b.id;
+      }
+    }
+    const startRow = Math.floor(found.start / l.cols);
+    const startCol = found.start % l.cols;
+    list.push({ b, start: found.start, row: startRow, col: startCol, w: found.w, h: found.h });
+  }
+  return { occ, list, buildings: list };
+}
+function campBuildingPos(ctx, type) {
+  const hit = ctx.buildings.find(p => p.b.type === type);
+  if (!hit) return null;
+  return {
+    x: ctx.l.gx + (hit.col + hit.w / 2) * SCENE_CELL,
+    y: ctx.l.gy + (hit.row + hit.h / 2) * SCENE_CELL
+  };
+}
+function hashText(text) {
+  let h = 0;
+  for (let i = 0; i < String(text).length; i += 1) h = (h * 31 + String(text).charCodeAt(i)) % 100000;
+  return h;
+}
+function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+function pointOn(a, b, t) { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+function residentVisual(r, ctx, t) {
+  const l = ctx.l;
+  const h = hashText(r.id);
+  const wobble = Math.sin(t / 620 + h) * 3;
+  const inside = {
+    x: l.center.x + Math.sin(t / 2100 + h) * Math.max(28, l.bw / 2 - 34) + wobble,
+    y: l.center.y + Math.cos(t / 2600 + h * 0.7) * Math.max(24, l.bh / 2 - 30)
+  };
+  const role = r.role;
+  if (GATHER_NODE[role]) {
+    const node = nearestNode(ctx.c, GATHER_NODE[role]);
+    if (node) {
+      const np = worldOf(node);
+      const cycle = 18 + (h % 5) * 2;
+      const phase = ((t / 1000) / cycle + (h % 100) / 100) % 1;
+      let pos;
+      let carrying = false;
+      let outside = false;
+      if (phase < .12) pos = pointOn(l.center, l.gate, phase / .12);
+      else if (phase < .34) { pos = pointOn(l.gate, np, (phase - .12) / .22); outside = true; }
+      else if (phase < .48) { pos = { x: np.x + Math.sin(t / 900 + h) * 8, y: np.y + 12 }; outside = true; carrying = true; }
+      else if (phase < .70) { pos = pointOn(np, l.gate, (phase - .48) / .22); outside = true; carrying = true; }
+      else pos = pointOn(l.gate, l.center, (phase - .70) / .30);
+      const next = residentVisualPointPreview(r, ctx, t + 100, np);
+      return { x: pos.x, y: pos.y, dir: next.x < pos.x ? -1 : 1, carrying, outside, working: outside, role };
+    }
+  }
+  if (role === "worker") {
+    const damaged = ctx.buildings.find(p => p.b.hp < p.b.maxHp);
+    const target = damaged || ctx.buildings.find(p => p.b.type === "builder") || ctx.buildings.find(p => p.b.type === "lab");
+    if (target) {
+      const x = l.gx + (target.col + target.w / 2) * SCENE_CELL + 20;
+      const y = l.gy + (target.row + target.h / 2) * SCENE_CELL + 22;
+      return { x: x + wobble, y: y + Math.sin(t / 450 + h) * 4, dir: 1, carrying: false, outside: false, working: true, role };
+    }
+  }
+  if (role === "farmer") {
+    const p = campBuildingPos(ctx, "farm");
+    if (p) return { x: p.x - 16 + wobble, y: p.y + 18, dir: 1, carrying: false, outside: false, working: true, role };
+  }
+  if (role === "hunter") {
+    const p = campBuildingPos(ctx, "hunter");
+    if (p) return { x: p.x + 18 + wobble, y: p.y + 16, dir: 1, carrying: false, outside: false, working: true, role };
+  }
+  if (role === "training") {
+    const p = campBuildingPos(ctx, "barracks") || campBuildingPos(ctx, "profession");
+    if (p) return { x: p.x + wobble, y: p.y + 20, dir: 1, carrying: false, outside: false, working: true, role };
+  }
+  if (role === "soldier") {
+    if (scene.battle && scene.battle.campId === ctx.c.id && scene.battle.start + scene.battle.duration > t) {
+      const slot = ctx.battleSlots ? (ctx.battleSlots.get(r.id) || 0) : (h % 5);
+      const total = Math.max(1, ctx.soldierCount || 1);
+      const spread = (slot - (total - 1) / 2) * 30;
+      return { x: l.gate.x + spread, y: l.gate.y - 25 - (slot % 2) * 9, dir: spread >= 0 ? 1 : -1, carrying: false, outside: false, working: true, role };
+    }
+    const patrol = t / 2300 + (h % 100) / 100;
+    return {
+      x: l.fx + 32 + (Math.sin(patrol) + 1) / 2 * Math.max(1, l.fw - 64),
+      y: l.fy + (h % 2 ? 16 : l.fh - 18) + Math.sin(t / 900 + h) * 4,
+      dir: Math.cos(patrol) >= 0 ? 1 : -1, carrying: false, outside: false, working: false, role
+    };
+  }
+  return { x: inside.x, y: inside.y, dir: Math.cos(t / 1900 + h) >= 0 ? 1 : -1, carrying: false, outside: false, working: false, role };
+}
+function residentVisualPointPreview(r, ctx, t, node) {
+  if (!node) return { x: ctx.l.center.x, y: ctx.l.center.y };
+  const l = ctx.l;
+  const h = hashText(r.id);
+  const cycle = 18 + (h % 5) * 2;
+  const phase = ((t / 1000) / cycle + (h % 100) / 100) % 1;
+  if (phase < .12) return pointOn(l.center, l.gate, phase / .12);
+  if (phase < .34) return pointOn(l.gate, worldOf(node), (phase - .12) / .22);
+  if (phase < .48) return worldOf(node);
+  if (phase < .70) return pointOn(worldOf(node), l.gate, (phase - .48) / .22);
+  return pointOn(l.gate, l.center, (phase - .70) / .30);
+}
+function renderCat(r, pos, t) {
+  const color = CAT_COLOR[r.role] || CAT_COLOR.idle;
+  const name = r.name || "猫球";
+  let gear = "";
+  if (r.role === "soldier") {
+    gear = '<path d="M14 -2l19 -10M29 -15l4 4" stroke="#6f5260" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="12" r="8" fill="none" stroke="#f0d7a1" stroke-width="2" opacity=".9"/>';
+  } else if (r.role === "worker") {
+    gear = '<path d="M14 -1l9 -7M21 -10l5 5" stroke="#7c613d" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="1" r="1.7" fill="#f0c15e"/>';
+  } else if (r.role === "farmer") {
+    gear = '<path d="M14 2l13 12M25 8l4 6" stroke="#5f7c49" stroke-width="2.4" stroke-linecap="round"/>';
+  } else if (r.role === "hunter") {
+    gear = '<path d="M4 3c14-8 22-4 24 9" fill="none" stroke="#72553a" stroke-width="2"/><path d="M4 3l-3-8M28 12l8 1" stroke="#72553a" stroke-width="2"/>';
+  } else if (r.role === "training") {
+    gear = '<path d="M-3 5h12l-6 10z" fill="none" stroke="#786b9a" stroke-width="2"/><path d="M-8 5h22" stroke="#786b9a" stroke-width="2"/>';
+  }
+  const carry = pos.carrying ? '<g transform="translate(-18 -18)"><circle r="7" fill="#fff8e9" stroke="#b99b62"/><path d="M-4 0h8M0-4v8" stroke="#9b7545" stroke-width="1.8"/></g>' : "";
+  return '<g class="resident-cat" data-kind="resident" data-id="' + r.id + '" transform="translate(' + pos.x.toFixed(1) + ' ' + pos.y.toFixed(1) + ') scale(' + (pos.dir || 1) + ' 1)">' +
+    '<title>' + name + ' · ' + ((ROLE_META[r.role] && ROLE_META[r.role].name) || r.role) + '</title>' +
+    '<ellipse cx="0" cy="16" rx="15" ry="5" fill="rgba(38,58,45,.18)"/>' +
+    '<circle cx="0" cy="0" r="15.5" fill="#fffdf8" stroke="' + color + '" stroke-width="2.4"/>' +
+    '<circle cx="0" cy="0" r="13.5" fill="' + color + '" opacity=".12"/>' +
+    '<image href="' + CATBALL_IMG + '" x="-15" y="-17" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>' +
+    '<circle cx="12" cy="12" r="3.4" fill="' + color + '" stroke="#fff" stroke-width="1.2"/>' +
+    gear + carry + '</g>';
+}
+function renderNodeScene(node, t) {
+  const p = worldOf(node);
+  const type = node.type;
+  const meta = RES_META[type];
+  const dead = node.amount <= 0;
+  const selectedCls = selected && selected.kind === "node" && selected.id === node.id ? ' opacity="1"' : '';
+  let art = "";
+  if (type === "wood") {
+    art = '<g fill="#5f865e" stroke="#416742" stroke-width="1.2"><path d="M-22 4L-4-28 10 4z"/><path d="M-12 4L6-38 22 4z"/><path d="M2 4L18-25 32 4z"/></g><path d="M-3 2h6v28h-6z" fill="#8c6848"/><path d="M20 8h4v22h-4z" fill="#8c6848"/>';
+  } else if (type === "stone") {
+    art = '<g fill="#8c98a6" stroke="#727d8d"><path d="M-28 18l11-27 26 7 10 24z"/><path d="M-8 19l7-19 18 5 7 17z"/></g>';
+  } else if (type === "fiber") {
+    art = '<g stroke="#6c9456" stroke-width="3" stroke-linecap="round"><path d="M-18 18C-12 2-6-5-3-18M-2 18C0-2 4-8 6-24M12 18C17 1 19-9 25-17M22 18C25 4 27-2 31-10"/></g><g fill="#9cba74"><ellipse cx="-4" cy="8" rx="9" ry="4" transform="rotate(-38 -4 8)"/><ellipse cx="7" cy="0" rx="8" ry="3" transform="rotate(-58 7 0)"/></g>';
+  } else if (type === "food") {
+    art = '<g fill="#b8835e" stroke="#896043" stroke-width="1.2"><ellipse cx="0" cy="8" rx="20" ry="12"/><circle cx="-17" cy="-7" r="10"/><path d="M-24-12l-5-12 12 6zM-12-14l1-12 8 8z"/><circle cx="20" cy="-6" r="8"/><path d="M18-12l2-9 6 7z"/></g><path d="M10 12h22M13 8v8" stroke="#72533c" stroke-width="2"/>';
+  } else if (type === "water") {
+    art = '<ellipse cx="0" cy="10" rx="34" ry="20" fill="#78b4ca" stroke="#5c94ad"/><path d="M-24 8c10-8 22 10 34 0M-16 18c8-6 18 6 28-1" fill="none" stroke="#d8f2f4" stroke-width="2.4" opacity=".7"/>';
+  }
+  return '<g data-kind="node" data-id="' + node.id + '"' + selectedCls + ' transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')">' +
+    '<title>' + NODE_NAMES[type] + ' · 剩余 ' + n(node.amount) + '</title>' +
+    '<ellipse cx="0" cy="22" rx="35" ry="12" fill="rgba(44,67,48,.13)"/>' +
+    '<g opacity="' + (dead ? '.38' : '1') + '">' + art + '</g>' +
+    '<rect x="-38" y="-42" width="76" height="72" fill="transparent"/>' +
+    '<text class="scene-label" x="0" y="48" text-anchor="middle">' + NODE_NAMES[type] + ' ' + n(node.amount) + '</text>' +
+    (dead ? '<text class="scene-small" x="0" y="60">已枯竭</text>' : '') +
+    '</g>';
+}
+
+function renderFence(c, l) {
+  const hp = fenceBar(c);
+  return '<g pointer-events="none">' +
+    '<rect x="' + l.fx + '" y="' + l.fy + '" width="' + l.fw + '" height="' + l.fh + '" rx="12" fill="none" stroke="#a3885f" stroke-width="11"/>' +
+    '<rect x="' + l.fx + '" y="' + l.fy + '" width="' + l.fw + '" height="' + l.fh + '" rx="12" fill="none" stroke="#c9b087" stroke-width="2.2" stroke-dasharray="13 9"/>' +
+    '<rect x="' + (l.gate.x - 28) + '" y="' + (l.gate.y - 5) + '" width="56" height="20" fill="#e8efe3"/>' +
+    '<path d="M' + (l.gate.x - 28) + ' ' + l.gate.y + 'v20M' + (l.gate.x + 28) + ' ' + l.gate.y + 'v20" stroke="#a3885f" stroke-width="7"/>' +
+    '<text class="scene-camp-name" x="' + l.center.x + '" y="' + (l.fy - 46) + '">' + c.name + '</text>' +
+    '<rect x="' + (l.fx + 8) + '" y="' + (l.fy - 32) + '" width="' + Math.max(55, l.fw - 16) + '" height="6" rx="3" fill="#d9e2d7"/>' +
+    '<rect x="' + (l.fx + 8) + '" y="' + (l.fy - 32) + '" width="' + Math.max(55, l.fw - 16) * hp + '" height="6" rx="3" fill="' + (hp < .3 ? "#b95e64" : "#6d9a76") + '"/>' +
+    '<text class="scene-small" x="' + l.center.x + '" y="' + (l.fy - 16) + '">围栏 Lv' + c.fenceLevel + ' · ' + capacityOf(c) + ' 格空间</text>' +
+    '</g>';
+}
+function renderGrid(l, ctx) {
+  let out = '<rect x="' + l.gx + '" y="' + l.gy + '" width="' + l.bw + '" height="' + l.bh + '" rx="7" fill="#dce7d3"/>';
+  for (let i = 0; i < l.total; i += 1) {
+    const col = i % l.cols;
+    const row = Math.floor(i / l.cols);
+    const x = l.gx + col * SCENE_CELL;
+    const y = l.gy + row * SCENE_CELL;
+    const active = i < l.cap;
+    const occupied = ctx.occ[i];
+    out += '<rect class="scene-cell" x="' + (x + 1) + '" y="' + (y + 1) + '" width="' + (SCENE_CELL - 2) + '" height="' + (SCENE_CELL - 2) + '" fill="' + (occupied ? "#f4efe3" : active ? "#e6eedb" : "#edf0e7") + '"/>';
+    if (!occupied && (active || i % 3 === 0)) {
+      out += '<text class="scene-small" x="' + (x + SCENE_CELL / 2) + '" y="' + (y + SCENE_CELL / 2 + 3) + '" opacity="' + (active ? '.58' : '.28') + '">' + (active ? "空地" : "待扩建") + '</text>';
+    }
+  }
+  return out;
+}
+function renderGridLines(l) {
+  let out = '<g pointer-events="none" opacity=".42">';
+  for (let col = 1; col < l.cols; col += 1) out += '<path d="M' + (l.gx + col * SCENE_CELL) + ' ' + l.gy + 'v' + l.bh + '" stroke="#7d8f79" stroke-width="1"/>';
+  for (let row = 1; row < l.rows; row += 1) out += '<path d="M' + l.gx + ' ' + (l.gy + row * SCENE_CELL) + 'h' + l.bw + '" stroke="#7d8f79" stroke-width="1"/>';
+  return out + '</g>';
+}
+function renderBuilding(p, ctx, t) {
+  const b = p.b;
+  const def = BUILDINGS[b.type] || { name: b.type, icon: "house" };
+  const x = ctx.l.gx + p.col * SCENE_CELL + 4;
+  const y = ctx.l.gy + p.row * SCENE_CELL + 4;
+  const w = p.w * SCENE_CELL - 8;
+  const h = p.h * SCENE_CELL - 8;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const color = {
+    lab: "#8f8bc2", barracks: "#b78b6b", profession: "#7f9f8c", builder: "#b5945f",
+    tower: "#9fa6ae", ballista: "#a68b69", house: "#c09b78", hunter: "#8da578", farm: "#93ad6b"
+  }[b.type] || "#a6b2a3";
+  let art = "";
+  if (b.type === "lab") {
+    art = '<path d="M-8-7h16l-6 15h-4z" fill="#e6e0ff" stroke="#67639a" stroke-width="1.5"/><circle cx="-15" cy="-13" r="3" fill="#b8b1e7"/><circle cx="13" cy="-20" r="2.4" fill="#b8b1e7"/><circle cx="18" cy="-9" r="1.8" fill="#b8b1e7"/>';
+  } else if (b.type === "barracks") {
+    art = '<path d="M-16 12l32-26M-16-14l32 26" stroke="#745b4c" stroke-width="3.5"/><path d="M-15 4h30" stroke="#745b4c" stroke-width="2"/>';
+  } else if (b.type === "profession") {
+    art = '<circle r="13" fill="none" stroke="#4f7161" stroke-width="3"/><path d="M0-18v7M0 11v7M-18 0h7M11 0h7M-13-13l5 5M8 8l5 5M13-13l-5 5M-8 8l-5 5" stroke="#4f7161" stroke-width="3"/>';
+  } else if (b.type === "builder") {
+    art = '<path d="M-13 10l19-19M4-12l9 9" stroke="#705332" stroke-width="4" stroke-linecap="round"/><path d="M-18-3l7-7" stroke="#f0c15e" stroke-width="2"/>';
+  } else if (b.type === "tower") {
+    art = '<path d="M-11 14V-10h22v24" fill="#d7c8a9" stroke="#716b62" stroke-width="2"/><path d="M-14-10h28v8h-28z" fill="#9b8262"/><path d="M0-22v7" stroke="#716b62" stroke-width="2"/><path d="M0-22l12 4-12 4z" fill="#af5965"/>';
+  } else if (b.type === "ballista") {
+    art = '<path d="M-17 10c8-19 26-19 34 0" fill="none" stroke="#765a3f" stroke-width="3"/><path d="M-15 10l27-12M10 3l4-4" stroke="#765a3f" stroke-width="2.5"/>';
+  } else if (b.type === "house") {
+    art = '<path d="M-17 1l17-16 17 16z" fill="#d7b18d" stroke="#896c54" stroke-width="1.6"/><rect x="-9" y="1" width="18" height="15" fill="#e3c7a8" stroke="#896c54"/><rect x="13" y="-17" width="6" height="17" fill="#a58d78"/>';
+  } else if (b.type === "hunter") {
+    art = '<path d="M-18 14l12-28 26 10" fill="none" stroke="#6c815c" stroke-width="3"/><path d="M-12 12h26" stroke="#6c815c" stroke-width="2"/><path d="M8-9l8 2-4 8z" fill="#a37a51"/>';
+  } else if (b.type === "farm") {
+    art = '<path d="M-24 16h48M-18 8c4-10 8-10 12 0M-4 8c4-10 8-10 12 0M10 8c4-10 8-10 12 0" fill="none" stroke="#6c8f4e" stroke-width="2.4"/>';
+  }
+  let fx = "";
+  if (b.type === "lab") {
+    const a = (t / 800) % 1;
+    fx = '<circle cx="' + (-6 + Math.sin(t / 700) * 5) + '" cy="' + (-22 - a * 18) + '" r="' + (2 + a * 2) + '" fill="#fff" opacity=".8"/>';
+  } else if (b.type === "builder") {
+    fx = '<circle cx="' + (10 + Math.sin(t / 300) * 8) + '" cy="' + (-8 + Math.cos(t / 270) * 7) + '" r="2" fill="#f2c56c"/><circle cx="' + (18 + Math.cos(t / 240) * 5) + '" cy="' + (-17 + Math.sin(t / 260) * 8) + '" r="1.5" fill="#f2c56c"/>';
+  } else if (b.type === "house") {
+    fx = '<circle cx="19" cy="' + (-24 - (t / 1000 % 1) * 13) + '" r="' + (3 + (t / 1000 % 1) * 4) + '" fill="#fff" opacity=".45"/>';
+  } else if (b.type === "barracks") {
+    fx = '<circle cx="' + (-20 + (t / 350 % 1) * 8) + '" cy="8" r="2" fill="#f4d58a"/>';
+  }
+  return '<g class="scene-building" data-kind="building" data-id="' + b.id + '" transform="translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')">' +
+    '<title>' + def.name + ' Lv' + b.level + '</title>' +
+    '<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="7" fill="' + color + '" opacity=".22" stroke="#a7b09c"/>' +
+    '<rect x="' + (-w / 2 + 5) + '" y="' + (-h / 2 + 5) + '" width="' + (w - 10) + '" height="' + (h - 10) + '" rx="5" fill="' + color + '" opacity=".46"/>' +
+    '<g transform="translate(0 -2)">' + art + '</g>' + fx +
+    '<text class="scene-label" x="0" y="' + (h / 2 - 7) + '" text-anchor="middle" style="font-size:9px">' + def.name + ' Lv' + b.level + '</text>' +
+    '<text class="scene-small" x="0" y="' + (h / 2 - 18) + '">占 ' + def.slots + ' 格</text>' +
+    '</g>';
+}
+function renderGatherRoute(c, l) {
+  const roleList = [["wood", "wood"], ["stone", "stone"], ["fiber", "fiber"], ["water", "water"], ["hunt", "food"]];
+  let out = '<g pointer-events="none" opacity=".35">';
+  for (const [role, type] of roleList) {
+    const count = state.residents.filter(r => r.campId === c.id && r.role === role).length;
+    if (!count) continue;
+    const node = nearestNode(c, type);
+    if (!node) continue;
+    const np = worldOf(node);
+    out += '<path d="M' + l.gate.x + ' ' + l.gate.y + 'C' + (l.gate.x + 80) + ' ' + (l.gate.y + 105) + ' ' + (np.x - 80) + ' ' + (np.y + 90) + ' ' + np.x + ' ' + np.y + '" fill="none" stroke="#9d8b67" stroke-width="2" stroke-dasharray="8 8"/>';
+  }
+  return out + '</g>';
+}
+function renderCamp(c, t) {
+  const l = layoutCamp(c);
+  const ctx = Object.assign({ l, c }, assignBuildings(c, l));
+  const soldierList = state.residents.filter(x => x.campId === c.id && x.role === "soldier");
+  ctx.battleSlots = new Map();
+  ctx.soldierCount = soldierList.length;
+  soldierList.forEach((soldier, i) => ctx.battleSlots.set(soldier.id, i));
+  const active = c.id === state.activeCampId;
+  const biome = BIOMES[c.biome] || BIOMES.plains;
+  const selectedCls = selected && selected.kind === "camp" && selected.id === c.id ? " selected" : "";
+  let out = '<g data-kind="camp" data-id="' + c.id + '" class="camp-scene' + selectedCls + '">' +
+    '<ellipse cx="' + l.center.x + '" cy="' + (l.center.y + l.bh / 2 + 35) + '" rx="' + (l.fw / 2 + 55) + '" ry="' + (l.fh / 2 + 40) + '" fill="' + biome.fill + '" opacity=".56"/>' +
+    '<ellipse cx="' + l.center.x + '" cy="' + (l.center.y + l.bh / 2 + 35) + '" rx="' + (l.fw / 2 + 30) + '" ry="' + (l.fh / 2 + 20) + '" fill="' + biome.accent + '" opacity=".09"/>';
+  if (c.biome === "island") {
+    out += '<path d="M' + (l.center.x - l.fw / 2 - 86) + ' ' + (l.center.y + 44) + 'C' + (l.center.x - l.fw / 2 - 42) + ' ' + (l.center.y - l.fh / 2 - 14) + ' ' + (l.center.x + 38) + ' ' + (l.center.y - l.fh / 2 - 24) + ' ' + (l.center.x + l.fw / 2 + 92) + ' ' + (l.center.y + 34) + 'C' + (l.center.x + l.fw / 2 + 30) + ' ' + (l.center.y + l.fh / 2 + 46) + ' ' + (l.center.x - l.fw / 2 - 40) + ' ' + (l.center.y + l.fh / 2 + 40) + ' ' + (l.center.x - l.fw / 2 - 86) + ' ' + (l.center.y + 44) + 'Z" fill="#f2e7ca" stroke="#d6c49e" stroke-width="2"/>' +
+      '<path d="M' + (l.center.x - l.fw / 2 - 66) + ' ' + (l.center.y + l.fh / 2 + 28) + 'C' + (l.center.x - 30) + ' ' + (l.center.y + l.fh / 2 + 45) + ' ' + (l.center.x + 56) + ' ' + (l.center.y + l.fh / 2 + 38) + ' ' + (l.center.x + l.fw / 2 + 66) + ' ' + (l.center.y + l.fh / 2 + 20) + '" fill="none" stroke="#b9d8d1" stroke-width="3" opacity=".8"/>';
+  }
+  out += renderGrid(l, ctx);
+  out += renderFence(c, l);
+  out += '<path d="M' + l.gate.x + ' ' + l.gate.y + 'v70" stroke="#c4b28a" stroke-width="18" opacity=".55"/>' +
+    '<path d="M' + l.gate.x + ' ' + l.gate.y + 'v70" stroke="#e5d7b8" stroke-width="10" opacity=".6"/>';
+  for (const p of ctx.buildings) out += renderBuilding(p, ctx, t);
+  out += renderGridLines(l);
+  if (active) out += renderGatherRoute(c, l);
+  for (const r of state.residents.filter(x => x.campId === c.id)) {
+    const pos = residentVisual(r, ctx, t);
+    out += renderCat(r, pos, t);
+  }
+  if (active) {
+    out += '<text class="scene-small" x="' + l.center.x + '" y="' + (l.fy + l.fh + 24) + '" opacity=".65">当前营地 · 拖动画面查看周围</text>';
+  }
+  return out + '</g>';
+}
+function renderBattle(c, t) {
+  const b = scene.battle;
+  if (!b || b.campId !== c.id) return "";
+  if (b.start + b.duration <= t) { scene.battle = null; return ""; }
+  const l = layoutCamp(c);
+  const p = (t - b.start) / b.duration;
+  const intensity = Math.max(.25, Math.min(1, Math.sin(p * Math.PI)));
+  const raid = b.result === "raid";
+  let enemies = "";
+  const count = 5;
+  for (let i = 0; i < count; i += 1) {
+    const side = i % 2 ? 1 : -1;
+    const px = l.gate.x + side * (38 + i * 20) + Math.sin(t / 500 + i) * 4;
+    const py = l.gate.y + 13 + (i % 3) * 11 + Math.cos(t / 420 + i) * 4;
+    enemies += renderEnemyCat(px, py, t, i);
+  }
+  let shots = "";
+  const tower = campBuildingPos({ l, buildings: assignBuildings(c, l).list }, "tower");
+  const ballista = campBuildingPos({ l, buildings: assignBuildings(c, l).list }, "ballista");
+  if (tower) {
+    for (let i = 0; i < 3; i += 1) {
+      const phase = (t / 450 + i / 3) % 1;
+      const sx = tower.x + 10;
+      const sy = tower.y - 15;
+      const ex = l.gate.x + (i - 1) * 55;
+      const ey = l.gate.y + 26;
+      shots += '<path d="M' + sx + ' ' + sy + 'Q' + ((sx + ex) / 2) + ' ' + (sy - 40) + ' ' + (ex + phase * 10) + ' ' + (ey - phase * 12) + '" fill="none" stroke="#6f604f" stroke-width="1.8" opacity="' + (1 - phase) + '"/><circle cx="' + (ex + phase * 10) + '" cy="' + (ey - phase * 12) + '" r="2" fill="#b95e64" opacity="' + (1 - phase) + '"/>';
+    }
+  }
+  if (ballista) {
+    shots += '<path d="M' + (ballista.x + 20) + ' ' + (ballista.y - 12) + 'l' + (l.gate.x - ballista.x) + ' ' + (l.gate.y + 25 - ballista.y) + '" stroke="#7b6248" stroke-width="2" opacity=".75"/>';
+  }
+  return '<g pointer-events="none" class="' + (raid ? "battle-flash" : "") + '">' +
+    '<ellipse cx="' + l.gate.x + '" cy="' + (l.gate.y + 30) + '" rx="' + (90 * intensity + 40) + '" ry="' + (35 * intensity + 18) + '" fill="' + (raid ? "#b95e64" : "#70a17a") + '" opacity=".16"/>' +
+    shots + enemies +
+    '<rect x="' + (l.center.x - 105) + '" y="' + (l.fy - 91) + '" width="210" height="25" rx="6" fill="' + (raid ? "#fff0f0" : "#edf7ee") + '" stroke="' + (raid ? "#d7a2a6" : "#a8c5ad") + '"/>' +
+    '<text class="scene-label" x="' + l.center.x + '" y="' + (l.fy - 74) + '" text-anchor="middle" style="font-size:12px;fill:' + (raid ? "#9d4651" : "#4d7e5d") + '">' + (b.attacker || "野猫球部落") + (raid ? "来袭 · 围栏受损" : "被守军击退") + '</text>' +
+    '</g>';
+}
+function renderEnemyCat(x, y, t, i) {
+  const flip = i % 2 ? 1 : -1;
+  return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + flip + ' 1)">' +
+    '<ellipse cx="0" cy="14" rx="14" ry="4" fill="rgba(55,42,45,.2)"/>' +
+    '<circle r="16" cy="0" fill="#fff3f4" stroke="#a85a66" stroke-width="2.4"/>' +
+    '<circle r="13.5" cy="0" fill="#a85a66" opacity=".12"/>' +
+    '<image href="' + CATBALL_IMG + '" x="-15" y="-17" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>' +
+    '<path d="M-18 2l-10-7M18 2l10-7" stroke="#62505a" stroke-width="2"/>' +
+    '<path d="M-15 9l26-14" stroke="#6e5961" stroke-width="2.2"/>' +
+    '</g>';
+}
+
+function biomeAtStateX(xState) {
+  for (const b of BIOME_BANDS) if (xState >= b.from && xState < b.to) return b.key;
+  return "island";
+}
+function biomeAtWorldX(xWorld) {
+  return biomeAtStateX((xWorld - SCENE_X) / SCENE_SX);
+}
+function renderBiomeDefs() {
+  return '<defs>' +
+    '<pattern id="bg-snow" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#e6f1f7"/><path d="M12 31l14-10M26 21l14 10M48 75l14-10M62 65l14 10M89 34l14-10M103 24l14 10" stroke="#c4dbe7" stroke-width="2" opacity=".55"/><circle cx="30" cy="90" r="13" fill="#f7fbfd" opacity=".8"/><circle cx="101" cy="96" r="19" fill="#fff" opacity=".55"/></pattern>' +
+    '<pattern id="bg-forest" width="150" height="140" patternUnits="userSpaceOnUse"><rect width="150" height="140" fill="#dfead5"/><path d="M20 30l11-25 11 25zM46 27l8-19 8 19z" fill="#b2c9a6" opacity=".65"/><path d="M31 30v9M54 27v9" stroke="#ad9679" stroke-width="2" opacity=".45"/><path d="M92 94l15-34 15 34zM120 92l10-23 10 23z" fill="#a9c39e" opacity=".6"/><path d="M107 94v12M130 92v10" stroke="#ad9679" stroke-width="2" opacity=".45"/><circle cx="25" cy="116" r="7" fill="#c5d8b8" opacity=".55"/><circle cx="72" cy="28" r="4" fill="#8bad83" opacity=".4"/></pattern>' +
+    '<pattern id="bg-plains" width="140" height="120" patternUnits="userSpaceOnUse"><rect width="140" height="120" fill="#f0eed7"/><path d="M8 85l5-13M13 72l5 13M13 85l5-9M18 76l5 9M55 34l5-11M60 23l5 11M60 34l5-8M65 26l5 8M103 96l5-14M108 82l6 14M108 96l5-9M113 87l6 9" stroke="#bfc997" stroke-width="1.6" opacity=".6"/><circle cx="33" cy="23" r="2" fill="#d5bd82" opacity=".5"/><circle cx="123" cy="55" r="2.4" fill="#fff" opacity=".6"/></pattern>' +
+    '<pattern id="bg-desert" width="160" height="130" patternUnits="userSpaceOnUse"><rect width="160" height="130" fill="#f4e4c5"/><path d="M-15 92C22 66 46 112 82 88S130 62 175 92M10 119C39 101 60 127 94 112S145 98 181 118" fill="none" stroke="#e4cba6" stroke-width="4" opacity=".7"/><circle cx="34" cy="31" r="3" fill="#c7a977" opacity=".45"/><circle cx="126" cy="36" r="2" fill="#fff" opacity=".5"/></pattern>' +
+    '<pattern id="bg-island" width="150" height="130" patternUnits="userSpaceOnUse"><rect width="150" height="130" fill="#dcefeb"/><path d="M-10 28c18-12 36 12 54 0s36 12 54 0 36 12 54 0M25 86c18-12 36 12 54 0s36 12 54 0M-10 120c18-12 36 12 54 0s36 12 54 0" fill="none" stroke="#a9d8ce" stroke-width="3" opacity=".6"/><circle cx="112" cy="30" r="2.4" fill="#fff" opacity=".65"/><circle cx="44" cy="60" r="2" fill="#fff" opacity=".5"/></pattern>' +
+    '</defs>';
+}
+function renderBiomeGround(cam) {
+  let out = '<rect x="' + cam.x.toFixed(1) + '" y="' + cam.y.toFixed(1) + '" width="' + cam.w.toFixed(1) + '" height="' + cam.h.toFixed(1) + '" fill="#edf1e6"/>';
+  for (const band of BIOME_BANDS) {
+    const wx0 = SCENE_X + band.from * SCENE_SX;
+    const wx1 = SCENE_X + band.to * SCENE_SX;
+    const x0 = Math.max(cam.x, wx0);
+    const x1 = Math.min(cam.x + cam.w, wx1);
+    if (x1 <= x0) continue;
+    out += '<rect x="' + x0.toFixed(1) + '" y="' + cam.y.toFixed(1) + '" width="' + (x1 - x0).toFixed(1) + '" height="' + cam.h.toFixed(1) + '" fill="url(#' + BIOME_GROUND[band.key].pattern + ')"/>';
+  }
+  return out;
+}
+function renderTerrainDecor(cam, t) {
+  const tile = 155;
+  const startX = Math.floor((cam.x - 40) / tile) * tile;
+  const startY = Math.floor((cam.y - 40) / tile) * tile;
+  const endX = cam.x + cam.w + 40;
+  const endY = cam.y + cam.h + 40;
+  let out = '<g pointer-events="none" opacity=".62">';
+  for (let gx = startX; gx <= endX; gx += tile) {
+    for (let gy = startY; gy <= endY; gy += tile) {
+      const seed = hashText("terrain:" + gx + ":" + gy);
+      const px = gx + 18 + (seed % 103) / 103 * (tile - 36);
+      const py = gy + 16 + (Math.floor(seed / 103) % 107) / 107 * (tile - 32);
+      const key = biomeAtWorldX(px);
+      const sway = Math.sin(t / 1500 + seed) * 1.8;
+      if (key === "snow") {
+        if (seed % 4 === 0) {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-10 12l10-24 10 24zM-6 2l6-14 6 14z" fill="#b8d1df"/><path d="M-7 4l7-15 7 15z" fill="#f7fbfd" opacity=".9"/><path d="M0 12v9" stroke="#9cb8c8" stroke-width="2"/></g>';
+        } else if (seed % 4 === 1) {
+          out += '<ellipse cx="' + (px + sway).toFixed(1) + '" cy="' + (py + 9).toFixed(1) + '" rx="24" ry="7" fill="#f8fbfd" opacity=".82"/><path d="M-22 8c10-5 25-6 38-1" fill="none" stroke="#c4dbe7" stroke-width="2"/>';
+        } else {
+          out += '<path d="M' + (px - 14).toFixed(1) + ' ' + (py + 10).toFixed(1) + 'l8-17 11 6 9-16 8 27z" fill="#9db8ca" opacity=".7"/><path d="M' + (px + 5).toFixed(1) + ' ' + (py - 5).toFixed(1) + 'l8 8" stroke="#e8f2f8" stroke-width="2"/>';
+        }
+      } else if (key === "forest") {
+        if (seed % 3 !== 2) {
+          out += '<g transform="translate(' + (px + sway).toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-16 16l16-42 16 42zM-11 4l11-28 11 28z" fill="#79a078"/><path d="M0 16v14" stroke="#937454" stroke-width="3"/><circle cx="-17" cy="9" r="7" fill="#8eb58b" opacity=".7"/></g>';
+        } else {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-22 8c4-17 15-16 17-4 11-9 20 1 8 10z" fill="#a7c49f" opacity=".8"/><path d="M8 8v12" stroke="#9d815f" stroke-width="2"/></g>';
+        }
+      } else if (key === "plains") {
+        if (seed % 3 === 0) {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-15 8l6-20M-9-12l-5-5M-5 8l3-16M-2-8l7-7M8 8l6-19M14-11l4-5" stroke="#b2bf83" stroke-width="2.2" stroke-linecap="round"/><path d="M-20 12h40" stroke="#cbd39d" stroke-width="2" opacity=".5"/></g>';
+        } else if (seed % 3 === 1) {
+          out += '<g transform="translate(' + (px + sway).toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-8 0l8-34 8 34z" fill="#a9be8c" opacity=".75"/><path d="M0 0v13" stroke="#9b825e" stroke-width="2"/><ellipse cx="0" cy="13" rx="16" ry="4" fill="#ccd8a8" opacity=".5"/></g>';
+        } else {
+          out += '<ellipse cx="' + px.toFixed(1) + '" cy="' + (py + 8).toFixed(1) + '" rx="16" ry="7" fill="#d6c28f" opacity=".55"/><path d="M' + (px - 12).toFixed(1) + ' ' + (py + 3).toFixed(1) + 'l12-10 12 13" stroke="#b59c70" stroke-width="2" opacity=".7"/>';
+        }
+      } else if (key === "desert") {
+        if (seed % 3 === 0) {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-8 10v-22M-8-6h-9M-17-6v12M-17 6h9M-8-14h8M8-14v-10M8-24h-6" stroke="#b69464" stroke-width="4" stroke-linecap="round"/><ellipse cx="0" cy="11" rx="18" ry="4" fill="#d8bc92" opacity=".5"/></g>';
+        } else if (seed % 3 === 1) {
+          out += '<path d="M' + (px - 24).toFixed(1) + ' ' + (py + 10).toFixed(1) + 'c10-12 22-12 34 0 12-10 20-4 28 0" fill="none" stroke="#e0c59d" stroke-width="3" opacity=".7"/>';
+        } else {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-10 8l4-10M-6-2l-7-5M6 8l-4-9M2-1l6-6M-4 8v6" stroke="#b99662" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="10" r="3" fill="#d8ba85" opacity=".5"/></g>';
+        }
+      } else {
+        if (seed % 3 === 0) {
+          out += '<g transform="translate(' + (px + sway).toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M0 12v-31" stroke="#9a7a56" stroke-width="3"/><path d="M0-15c-15-2-19-9-18-17 8 0 16 4 22 14-12-3-18 0-4 3z" fill="#85b79b"/><path d="M0-15c12-8 18-7 21 1" fill="none" stroke="#6fa58d" stroke-width="2"/><ellipse cx="0" cy="12" rx="15" ry="4" fill="#b7d7ce" opacity=".5"/></g>';
+        } else if (seed % 3 === 1) {
+          out += '<path d="M' + (px - 22).toFixed(1) + ' ' + (py + 8).toFixed(1) + 'c6-8 13-9 20-3M' + (px + 6).toFixed(1) + ' ' + (py + 8).toFixed(1) + 'c6-6 11-6 17-2" fill="none" stroke="#a7d8cd" stroke-width="2" opacity=".65"/><ellipse cx="' + (px + 2).toFixed(1) + '" cy="' + (py + 11).toFixed(1) + '" rx="20" ry="3" fill="#c7e3dc" opacity=".5"/>';
+        } else {
+          out += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path d="M-12 8l4-15 11 5 8-14 10 22z" fill="#8fa9a3" opacity=".7"/><path d="M-16 11h32" stroke="#b6d8d0" stroke-width="2" opacity=".5"/></g>';
+        }
+      }
+    }
+  }
+  return out + '</g>';
+}
+
+function pointInView(x, y, margin) {
+  const cam = scene.camera;
+  return x >= cam.x - margin && x <= cam.x + cam.w + margin && y >= cam.y - margin && y <= cam.y + cam.h + margin;
+}
+function campInView(c, margin) {
+  if (!c) return false;
+  const l = layoutCamp(c);
+  const cam = scene.camera;
+  return l.fx <= cam.x + cam.w + margin && l.fx + l.fw >= cam.x - margin && l.fy <= cam.y + cam.h + margin && l.fy + l.fh >= cam.y - margin;
+}
+
+function renderScene(now) {
+  const svg = document.getElementById("mapSvg");
+  if (!svg) return;
+  const t = now || performance.now();
+  if (!scene.cameraReady) focusCamp(activeCamp());
+  clampCamera();
+  svg.classList.toggle("placing", !!state.placingCamp);
+  const cam = scene.camera;
+  svg.setAttribute("viewBox", cam.x.toFixed(1) + " " + cam.y.toFixed(1) + " " + cam.w.toFixed(1) + " " + cam.h.toFixed(1));
+  let out = renderBiomeDefs() + renderBiomeGround(cam) + renderTerrainDecor(cam, t);
+  // 只渲染镜头附近的内容：远处资源、营地、建筑和居民暂时卸载
+  const visibleNodes = state.nodes.filter(node => pointInView(worldOf(node).x, worldOf(node).y, 150));
+  out += visibleNodes.map(node => renderNodeScene(node, t)).join("");
+  const visibleCamps = state.camps.filter(c => campInView(c, 120));
+  out += visibleCamps.map(c => renderCamp(c, t)).join("");
+  out += visibleCamps.map(c => renderBattle(c, t)).join("");
+  if (state.placingCamp) {
+    out += '<g pointer-events="none"><rect x="' + cam.x + '" y="' + cam.y + '" width="' + cam.w + '" height="' + cam.h + '" fill="rgba(47,60,72,.08)"/><rect x="' + (cam.x + cam.w / 2 - 170) + '" y="' + (cam.y + 18) + '" width="340" height="36" rx="7" fill="#fff" opacity=".92"/><text x="' + (cam.x + cam.w / 2) + '" y="' + (cam.y + 41) + '" text-anchor="middle" fill="#365143" font-size="13" font-weight="700">拖动不选址 · 点击空地建立新营地</text></g>';
+  }
+  svg.innerHTML = out;
+}
+function renderMap() { renderScene(); }
+
+function renderTabs() {
+  document.querySelectorAll("#tabs .tab").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === state.tab));
+  const box = document.getElementById("tabContent");
+  if (state.tab === "overview") box.innerHTML = renderOverview();
+  else if (state.tab === "buildings") box.innerHTML = renderBuildings();
+  else if (state.tab === "research") box.innerHTML = renderResearch();
+  else if (state.tab === "tribes") box.innerHTML = renderTribes();
+  else box.innerHTML = renderLogs();
+}
+function renderOverview() {
+  const c = activeCamp();
+  const cap = capacityOf(c);
+  const used = usedSlots(c);
+  const house = houseTotal(c.id);
+  const local = state.residents.filter(r => r.campId === c.id).length;
+  const soldier = roleCount("soldier", c.id);
+  const rates = BIOMES[c.biome].rates;
+  const roleRows = BASE_ROLES.concat(SPECIAL_ROLES).map(role => {
+    const count = roleCount(role, c.id);
+    const special = SPECIAL_ROLES.includes(role);
+    const max = role === "worker" ? builderTotal(c.id) : role === "farmer" ? farmTotal(c.id) : role === "hunter" ? hunterTotal(c.id) : 0;
+    const rateText = role === "wood" ? "+" + n(Math.round(2 * rates.wood * 10) / 10) + "/人" : role === "stone" ? "+" + n(Math.round(1.1 * rates.stone * 10) / 10) + "/人" : role === "fiber" ? "+" + n(Math.round(1.2 * rates.fiber * 10) / 10) + "/人" : role === "water" ? "+" + n(Math.round(1.8 * rates.water * 10) / 10) + "/人" : role === "hunt" ? "+" + n(Math.round(2.5 * rates.food * 10) / 10) + "/人" : "";
+    return '<div class="role-row' + (special ? ' special-row' : '') + '"><span class="role-name">' + icon(ROLE_META[role].icon, 13) + ROLE_META[role].name + (max ? ' <small>' + count + '/' + max + '</small>' : '') + '</span><span class="role-count">' + count + '</span><span class="role-buttons">' +
+      (BASE_ROLES.includes(role) && role !== "idle" ? '<button data-action="assign" data-role="' + role + '" data-delta="-1" type="button" title="减少">−</button><button data-action="assign" data-role="' + role + '" data-delta="1" type="button" title="增加">＋</button>' : '<span class="role-rate">' + (role === "idle" ? '可调动' : (count ? '已训练' : '待训练')) + '</span>') +
+      '</span></div>';
+  }).join("");
+  const jobs = state.jobs.map(j => '<div class="mini-row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #edf1f6;font-size:10px"><span>' + icon(ROLE_META[j.role].icon, 12) + ' ' + ROLE_META[j.role].name + ' ×' + j.count + '</span><span style="color:#7a8798">剩 ' + Math.max(0, j.doneDay - state.day) + ' 天</span></div>').join("");
+  const transfer = state.camps.filter(x => x.id !== c.id).map(x => '<div class="mini-row" style="justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid #edf1f6;font-size:10px"><span>' + x.name + ' · ' + BIOMES[x.biome].name + '</span><span class="mini-actions" style="display:flex;gap:4px"><button class="btn" data-action="transfer" data-target="' + x.id + '" data-escort="0" type="button">调动 3 人</button><button class="btn" data-action="transfer" data-target="' + x.id + '" data-escort="1" type="button">护送</button></span></div>').join("");
+  const campButtons = state.camps.map(x => '<button class="btn ' + (x.id === c.id ? 'good' : '') + '" data-action="select-camp" data-id="' + x.id + '" type="button">' + x.name + '</button>').join("");
+  return '' +
+    '<div class="section"><div class="section-title"><span>营地状态</span><small>' + BIOMES[c.biome].name + '</small></div>' +
+    '<div class="card"><div class="row"><span class="tag ' + (c.isMain ? 'good' : 'blue') + '">' + (c.isMain ? '主营地' : '分营地') + '</span><span class="tag">围栏 ' + c.fenceHp + '/' + fenceMax(c.fenceLevel) + '</span><span class="tag">空间 ' + (cap - used) + '/' + cap + '</span></div>' +
+    '<div class="meter"><span style="width:' + fenceBar(c) * 100 + '%"></span></div>' +
+    '<div class="card-sub">居民 ' + local + ' 人 · 房屋容量 ' + house + ' · 士兵 ' + soldier + ' 人 · 建筑 ' + c.buildings.length + ' 座</div>' +
+    '<div class="card-actions"><button class="btn good" data-action="repair-fence" type="button">维修围栏</button><button class="btn" data-action="upgrade-fence" type="button">升级围栏 · ' + fenceCost(c.fenceLevel) + ' 研究</button><button class="btn" data-action="upgrade-space" type="button">扩空间 · ' + spaceCost(c.spaceLevel) + ' 研究</button></div></div></div>' +
+    '<div class="section"><div class="section-title"><span>营地切换</span><small>共 ' + state.camps.length + ' 座</small></div><div class="card"><div class="card-actions" style="margin-top:0">' + campButtons + '<button class="btn warn" data-action="new-camp" type="button">建立新营地</button></div>' + (transfer ? '<div class="card-sub" style="margin-top:8px">营地间调动：' + transfer + '</div>' : '') + '</div></div>' +
+    '<div class="section"><div class="section-title"><span>居民分工</span><small>每日自动结算</small></div><div class="card">' + roleRows + '</div></div>' +
+    '<div class="section"><div class="section-title"><span>训练队列</span><small>' + (state.jobs.length ? state.jobs.length + ' 项进行中' : '空闲') + '</small></div><div class="card">' + (jobs || '<div class="empty-state">兵营和职业训练营可以开始训练，训练中的居民会暂时离开岗位。</div>') + '</div></div>' +
+    '<div class="section"><div class="section-title"><span>生存预估</span><small>每天</small></div><div class="card"><div class="row" style="font-size:10px"><span>食物消耗 +' + Math.ceil(totalResidents() * .8 + soldier * .3) + '</span><span>水消耗 +' + Math.ceil(totalResidents() * .6) + '</span></div><div class="card-sub">' + (state.starve ? '正在挨饿，连续两天会失去居民。' : state.thirst ? '正在缺水，连续两天会失去居民。' : '当前食物和水还能支撑。') + '</div></div></div>';
+}
+function builtCardHtml(type, b, def) {
+  const extraTags = (type === "tower" || type === "ballista") ? '<span class="tag ' + (n(b.crew) ? 'good' : '') + '">驻守 ' + n(b.crew) + '/1</span>' : '';
+  const crewActions = (type === "tower" || type === "ballista") ? (n(b.crew) ? '<button class="btn" data-action="unstation" data-id="' + b.id + '" type="button">撤回士兵</button>' : '<button class="btn good" data-action="station" data-id="' + b.id + '" type="button">派驻士兵</button>') : '';
+  let trainActions = '';
+  if (type === "barracks") {
+    trainActions = '<input class="num-input" type="number" min="1" max="' + barracksMax(b.level) + '" value="1" data-train-input="' + b.id + '" aria-label="本批训练人数"><button class="btn good" data-action="train-custom" data-kind="soldier" data-building="' + b.id + '" type="button">训练</button><button class="btn" data-action="train" data-kind="soldier" data-count="max" type="button">满编</button>';
+  }
+  if (type === "profession") {
+    trainActions = '<input class="num-input" type="number" min="1" max="' + professionMax(b.level) + '" value="1" data-train-input="' + b.id + '" aria-label="本批训练人数"><button class="btn good" data-action="train-prof-custom" data-role="worker" data-building="' + b.id + '" type="button">工人</button><button class="btn good" data-action="train-prof-custom" data-role="farmer" data-building="' + b.id + '" type="button">农民</button><button class="btn good" data-action="train-prof-custom" data-role="hunter" data-building="' + b.id + '" type="button">猎人</button>';
+  }
+  const upgrade = b.level < def.max
+    ? '<button class="btn" data-action="upgrade" data-id="' + b.id + '" type="button" ' + (canPay(def.upgrade(b.level)) ? '' : 'disabled') + '>升级 · ' + costHtml(def.upgrade(b.level), state.resources) + '</button>'
+    : '<span class="tag good">已满级</span>';
+  return '<div class="card soft" style="margin-top:7px"><div class="row"><span class="tag blue">Lv' + b.level + '</span><span class="tag">耐久 ' + b.hp + '/' + b.maxHp + '</span>' + extraTags + '</div><div class="card-sub">' + def.effect(b.level) + '</div><div class="card-actions">' + upgrade + crewActions + trainActions + (type === "ballista" ? '<button class="btn warn" data-action="fire" type="button">手动试射</button>' : '') + '</div></div>';
+}
+
+function renderBuildings() {
+  const c = activeCamp();
+  const cards = BUILD_ORDER.map(type => {
+    const def = BUILDINGS[type];
+    const unlocked = state.unlocked[type];
+    const built = c.buildings.filter(b => b.type === type);
+    const canSpace = freeSlots(c) >= def.slots;
+    const canBuild = unlocked && canSpace && canPay(def.build);
+    return '<div class="card"><div class="card-head"><div class="card-title"><span class="icon-box">' + icon(def.icon, 17) + '</span><span>' + def.name + '</span></div><span class="tag ' + (built.length ? 'good' : '') + '">' + (built.length ? '已建 ' + built.length : '未建') + '</span></div>' +
+      '<div class="card-sub">' + def.desc + '</div><div class="card-sub" style="color:#506b87">' + def.effect(1) + ' · 占 ' + def.slots + ' 格</div>' +
+      (!unlocked ? '<div class="cost-row">解锁：' + costHtml({ research: def.unlock }, state.resources) + '</div><div class="card-actions"><button class="btn warn" data-action="unlock" data-type="' + type + '" type="button" ' + (canPay({ research: def.unlock }) ? '' : 'disabled') + '>解锁</button></div>' :
+        '<div class="cost-row">建造：' + costHtml(def.build, state.resources) + '</div><div class="card-actions"><button class="btn primary" data-action="build" data-type="' + type + '" type="button" ' + (canBuild ? '' : 'disabled') + '>建造一座</button></div>') +
+      built.map(b => builtCardHtml(type, b, def)).join('') + '</div>';
+  }).join("");
+  const extra = '<div class="card"><div class="card-head"><div class="card-title"><span class="icon-box">' + icon("flag", 17) + '</span><span>额外营地 · 分部落</span></div><span class="tag ' + (state.camps.length > 1 ? 'good' : '') + '">' + state.camps.length + ' 座</span></div><div class="card-sub">花费大量材料与 50 研究点在远处建立新营地。新营地自带围栏和 5 格空间，可继续升级。</div><div class="cost-row">建造：' + costHtml({ wood: 80, stone: 40, fiber: 20, research: 50 }, state.resources) + '</div><div class="card-actions"><button class="btn warn" data-action="new-camp" type="button">选址建营</button></div></div>';
+  return '<div class="section"><div class="section-title"><span>建筑工坊</span><small>空间 ' + (capacityOf(c) - usedSlots(c)) + '/' + capacityOf(c) + ' 格</small></div>' + extra + cards + '</div>';
+}
+
+function renderResearch() {
+  const c = activeCamp();
+  const labs = buildingsIn(c.id, "lab");
+  const rate = totalResearchRate(c.id);
+  const unlocks = BUILD_ORDER.filter(type => !state.unlocked[type]).map(type => {
+    const def = BUILDINGS[type];
+    return '<div class="card"><div class="card-head"><div class="card-title"><span class="icon-box">' + icon(def.icon, 17) + '</span><span>' + def.name + '</span></div><span class="tag warn">待解锁</span></div><div class="card-sub">' + def.desc + '</div><div class="cost-row">需要 ' + costHtml({ research: def.unlock }, state.resources) + '</div><div class="card-actions"><button class="btn warn" data-action="unlock" data-type="' + type + '" type="button" ' + (canPay({ research: def.unlock }) ? '' : 'disabled') + '>解锁</button></div></div>';
+  }).join("");
+  return '<div class="section"><div class="section-title"><span>研究台</span><small>' + fmt(state.resources.research) + ' 点</small></div><div class="card"><div class="row"><span>研究所 ' + (labs.length ? labs.length + ' 座' : '未建') + '</span><span class="tag blue">+' + rate + ' 研究/天</span></div><div class="card-sub">研究点来自研究所与少量施工产出。升级研究所需要材料与 58 研究点，等级上限 5。</div></div></div>' +
+    '<div class="section"><div class="section-title"><span>待解锁建筑</span><small>建造前需先解锁</small></div>' + (unlocks || '<div class="empty-state">所有建筑均已解锁，接下来是升级与扩张。</div>') + '</div>' +
+    '<div class="section"><div class="section-title"><span>当前科技状态</span><small>营地 ' + c.name + '</small></div><div class="card"><div class="row"><span>围栏 ' + c.fenceLevel + '/30</span><span>空间 ' + c.spaceLevel + '/40</span><span>建筑 ' + c.buildings.length + ' 座</span></div></div></div>';
+}
+function renderTribes() {
+  if (!state.tribes.length) return '<div class="empty-state">荒野上的野猫球部落都被你征服了。周围暂时安静下来。</div>';
+  return '<div class="section"><div class="section-title"><span>野猫球部落</span><small>' + state.tribes.length + ' 个势力</small></div>' +
+    state.tribes.map(t => {
+      const attitudeLabel = t.attitude === "ally" ? "盟友" : t.attitude === "hostile" ? "敌对" : "中立";
+      const cls = t.attitude === "ally" ? "good" : t.attitude === "hostile" ? "bad" : "warn";
+      return '<div class="card tribe-card"><div class="card-head"><div class="card-title"><span class="icon-box" style="color:' + (t.attitude === "hostile" ? "#af5965" : t.attitude === "ally" ? "#5a8c75" : "#7b6d92") + '">' + icon("hunter", 17) + '</span><span>' + t.name + '</span></div><span class="tag ' + cls + '">' + attitudeLabel + '</span></div>' +
+        '<div class="card-sub">' + BIOMES[t.biome].name + ' · 兵力 ' + t.soldiers + ' · 围栏 Lv' + t.fenceLevel + ' · 建筑 ' + t.buildings.length + ' 座' + (t.allies.length ? ' · 与 ' + t.allies.map(id => { const x = state.tribes.find(y => y.id === id); return x ? x.name : ''; }).filter(Boolean).join('、') + ' 同盟' : '') + '</div>' +
+        '<div class="cost-row">' + Object.keys(RES_META).filter(k => t.resources[k]).map(k => '<span class="cost">' + icon(k, 11) + fmt(t.resources[k]) + '</span>').join('') + '</div>' +
+        '<div class="card-sub">' + (state.day <= NEWBIE_PROTECT_DAYS ? '新手保护中：前 ' + NEWBIE_PROTECT_DAYS + ' 天不会主动来袭' : (t.attitude === "hostile" ? '预计下次来袭' : t.attitude === "ally" ? '下次评估' : '下次评估') + '：第 ' + t.nextAttackDay + ' 天' + (t.attitude === "hostile" ? ' · 正在备战' : t.attitude === "ally" ? ' · 不会主动攻击' : ' · 可能转为敌对')) + '</div>' +
+        '<div class="card-actions tribe-actions">' + (t.attitude !== "ally" ? '<button class="btn good" data-action="ally" data-id="' + t.id + '" type="button">结盟 · 20食物/5研究</button>' : '<span class="tag good">已结盟</span>') + '<input type="number" min="1" max="' + Math.max(1, roleCount("soldier", state.activeCampId)) + '" value="' + Math.max(1, roleCount("soldier", state.activeCampId)) + '" data-attack-input="' + t.id + '" aria-label="出征士兵数"><button class="btn danger" data-action="attack" data-id="' + t.id + '" type="button">出征</button></div></div>';
+    }).join("") + '</div>';
+}
+function renderLogs() {
+  const items = state.logs.slice().reverse().map(l => '<div class="log-entry"><strong>第 ' + l.day + ' 天</strong> · ' + l.text + '</div>').join("");
+  return '<div class="section"><div class="section-title"><span>部落纪事</span><small>' + state.logs.length + ' 条</small></div><div class="card log-list">' + (items || '<div class="empty-state">还没有发生值得记录的事。</div>') + '</div></div>';
+}
+function renderMapInfo() {
+  const info = document.getElementById("mapInfo");
+  if (state.placingCamp) {
+    info.innerHTML = '<strong>选址模式</strong><div>点击画面中的空地建立新营地。需要 80 木材、40 石料、20 纤维和 50 研究点。</div><div class="mini-actions"><button class="btn" data-action="cancel-place" type="button">取消</button></div>';
+    return;
+  }
+  if (!selected) {
+    info.innerHTML = '<span class="empty">拖动荒原寻找远方资源；敌方部落不在地图上显示，可在右侧「部落」页查看势力。</span>';
+    return;
+  }
+  if (selected.kind === "building") {
+    let found = null;
+    for (const c of state.camps) {
+      const b = c.buildings.find(x => x.id === selected.id);
+      if (b) { found = { c, b }; break; }
+    }
+    if (!found) { selected = null; info.innerHTML = '<span class="empty">建筑不存在。</span>'; return; }
+    const def = BUILDINGS[found.b.type] || { name: found.b.type, slots: 1 };
+    info.innerHTML = '<strong>' + def.name + ' Lv' + found.b.level + '</strong><div>' + found.c.name + ' · 耐久 ' + Math.round(found.b.hp) + '/' + found.b.maxHp + ' · 占 ' + def.slots + ' 格</div><div class="card-sub">升级或维修请到右侧「建筑」页操作。</div>';
+    return;
+  }
+  if (selected.kind === "resident") {
+    const r = state.residents.find(x => x.id === selected.id);
+    if (!r) { selected = null; info.innerHTML = '<span class="empty">居民已经不在了。</span>'; return; }
+    const c = camp(r.campId);
+    info.innerHTML = '<strong>' + r.name + ' · ' + ROLE_META[r.role].name + '</strong><div>' + (c ? c.name : "未知营地") + ' · 猫球居民</div><div class="card-sub">猫球会按分工在营地内外活动：采集者出城取资源，工人去工地，士兵巡逻或迎敌。</div>';
+    return;
+  }
+  if (selected.kind === "node") {
+    const node = state.nodes.find(x => x.id === selected.id);
+    if (!node) { info.innerHTML = '<span class="empty">资源点已消失。</span>'; return; }
+    const c = activeCamp();
+    info.innerHTML = '<strong>' + NODE_NAMES[node.type] + ' · ' + RES_META[node.type].name + '</strong><div>' + BIOMES[node.biome].name + ' · 剩余 ' + n(node.amount) + '/' + n(node.max) + ' · 距当前营地 ' + Math.round(dist(c, node)) + '</div><div class="card-sub">居民分工采集时会优先消耗离营地最近的同类资源点；每天恢复 2 点。</div>';
+    return;
+  }
+  if (selected.kind === "camp") {
+    const c = camp(selected.id);
+    if (!c) { selected = null; info.innerHTML = '<span class="empty">营地不存在。</span>'; return; }
+    info.innerHTML = '<strong>' + c.name + '</strong><div>' + BIOMES[c.biome].name + ' · 围栏 Lv' + c.fenceLevel + ' · 空间 ' + capacityOf(c) + ' 格 · 建筑 ' + c.buildings.length + ' 座</div><div class="card-sub">格子内显示建筑、空地与居民活动；拖动画面可查看营地外围的野生资源。</div><div class="mini-actions"><button class="btn primary" data-action="select-camp" data-id="' + c.id + '" type="button">设为当前营地</button></div>';
+    return;
+  }
+  if (selected.kind === "tribe") {
+    const t = state.tribes.find(x => x.id === selected.id);
+    if (!t) { selected = null; info.innerHTML = '<span class="empty">部落已不存在。</span>'; return; }
+    info.innerHTML = '<strong>' + t.name + '</strong><div>' + BIOMES[t.biome].name + ' · ' + (t.attitude === "ally" ? "盟友" : t.attitude === "hostile" ? "敌对" : "中立") + ' · 兵力 ' + t.soldiers + ' · 围栏 Lv' + t.fenceLevel + '</div><div class="mini-actions"><button class="btn good" data-action="ally" data-id="' + t.id + '" type="button">结盟</button><button class="btn danger" data-action="attack" data-id="' + t.id + '" type="button">出征</button></div>';
+  }
+}
+function renderLegend() {
+  const legend = document.getElementById("mapLegend");
+  legend.innerHTML = '<span class="legend-item"><i class="legend-dot" style="background:#b58b54"></i>采集猫球</span><span class="legend-item"><i class="legend-dot" style="background:#c7a15e"></i>工人</span><span class="legend-item"><i class="legend-dot" style="background:#5f86a8"></i>士兵</span><span class="legend-item"><i class="legend-dot" style="background:#e6eedb"></i>空地</span><span class="legend-item"><i class="legend-dot" style="background:#9b7545"></i>木材</span><span class="legend-item"><i class="legend-dot" style="background:#7f8996"></i>石料</span><span class="legend-item"><i class="legend-dot" style="background:#5d91b8"></i>水源</span><span class="legend-item"><i class="legend-dot" style="background:#af5965"></i>战斗</span><span class="legend-item">敌部落不显示</span>';
+}
+function renderAll() {
+  state.selected = selected;
+  renderResourceStrip();
+  renderHud();
+  renderMap();
+  renderTabs();
+  renderMapInfo();
+  renderLegend();
+  updateProgress();
+  setSaveStatus("已保存 · 第 " + state.day + " 天");
+}
+function selectCamp(id) {
+  if (!state.camps.some(c => c.id === id)) return;
+  state.activeCampId = id;
+  selected = { kind: "camp", id: id };
+  state.tab = "overview";
+  focusCamp(camp(id));
+  save(true); renderAll();
+}
+function tab(t) {
+  state.tab = t;
+  renderAll();
+}
+function newGame() {
+  if (!confirm("确定要放弃当前部落，重新随机开局吗？存档会被覆盖。")) return;
+  state = makeState();
+  selected = null;
+  scene.cameraReady = false;
+  tickStart = Date.now();
+  save(true);
+  renderAll();
+  toast("新的部落已经在荒野中诞生");
+}
+
+function selectSceneMarker(kind, id) {
+  selected = { kind: kind, id: id };
+  if (kind === "camp") {
+    state.activeCampId = id;
+    state.tab = "overview";
+    focusCamp(camp(id));
+  } else if (kind === "tribe") state.tab = "tribes";
+  else if (kind === "node" || kind === "building" || kind === "resident") state.tab = "overview";
+  renderAll();
+}
+function placeFromPointer(clientX, clientY) {
+  const world = screenToWorld(clientX, clientY);
+  const p = stateFromWorld(world.x, world.y);
+  placeCampAt(p.x, p.y);
+}
+function bindScenePointer() {
+  const svg = document.getElementById("mapSvg");
+  svg.setAttribute("draggable", "false");
+  svg.addEventListener("dragstart", function (event) { event.preventDefault(); });
+  svg.addEventListener("selectstart", function (event) { event.preventDefault(); });
+  svg.addEventListener("pointerdown", function (event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const marker = event.target.closest("[data-kind]");
+    scene.drag = {
+      id: event.pointerId,
+      sx: event.clientX,
+      sy: event.clientY,
+      cx: scene.camera.x,
+      cy: scene.camera.y,
+      moved: false,
+      marker: marker ? { kind: marker.dataset.kind, id: marker.dataset.id } : null
+    };
+    try { svg.setPointerCapture(event.pointerId); } catch (err) {}
+    svg.classList.add("dragging");
+  });
+  svg.addEventListener("pointermove", function (event) {
+    const drag = scene.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.sx;
+    const dy = event.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    event.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    scene.camera.x = drag.cx - dx * scene.camera.w / Math.max(1, rect.width);
+    scene.camera.y = drag.cy - dy * scene.camera.h / Math.max(1, rect.height);
+    clampCamera();
+    if (performance.now() - scene.lastPaint > 40) {
+      scene.lastPaint = performance.now();
+      renderScene(performance.now());
+    }
+  });
+  svg.addEventListener("pointerup", function (event) {
+    const drag = scene.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    scene.drag = null;
+    svg.classList.remove("dragging");
+    try { svg.releasePointerCapture(event.pointerId); } catch (err) {}
+    if (drag.moved) return;
+    if (state.placingCamp) {
+      if (!drag.marker) placeFromPointer(event.clientX, event.clientY);
+      return;
+    }
+    if (drag.marker) selectSceneMarker(drag.marker.kind, drag.marker.id);
+  });
+  svg.addEventListener("pointercancel", function () {
+    scene.drag = null;
+    svg.classList.remove("dragging");
+  });
+  svg.addEventListener("wheel", function (event) {
+    event.preventDefault();
+    zoomScene(event.deltaY > 0 ? 1.16 : 0.86);
+    renderScene(performance.now());
+  }, { passive: false });
+}
+function handleAction(action, target) {
+  const dataset = target.dataset;
+  switch (action) {
+    case "help": document.getElementById("helpModal").hidden = false; break;
+    case "close-help": document.getElementById("helpModal").hidden = true; break;
+    case "save": save(); break;
+    case "new-game": newGame(); break;
+    case "pause": state.paused = !state.paused; tickStart = Date.now(); save(true); renderAll(); break;
+    case "speed": state.speed = clamp(n(dataset.speed || 1), 1, 4); state.paused = false; tickStart = Date.now(); save(true); renderAll(); break;
+    case "tab": tab(dataset.tab); break;
+    case "assign": changeRole(dataset.role, Number(dataset.delta)); break;
+    case "unlock": unlockBuilding(dataset.type); break;
+    case "build": buildBuilding(dataset.type); break;
+    case "upgrade": upgradeBuilding(dataset.id); break;
+    case "repair-fence": repairFence(); break;
+    case "upgrade-fence": upgradeFence(); break;
+    case "upgrade-space": upgradeSpace(); break;
+    case "new-camp": enterCampPlacement(); break;
+    case "cancel-place": state.placingCamp = false; renderAll(); break;
+    case "select-camp": selectCamp(dataset.id); break;
+    case "transfer": transferResidents(dataset.target, dataset.escort === "1"); break;
+    case "train": trainRole("soldier", "soldier", dataset.count === "max" ? 99 : Number(dataset.count || 1)); break;
+    case "train-custom": trainFromInput("soldier", "soldier", dataset.building); break;
+    case "train-prof": trainRole(dataset.role, dataset.role, 1); break;
+    case "train-prof-custom": trainFromInput(dataset.role, dataset.role, dataset.building); break;
+    case "station": stationSoldier(dataset.id); break;
+    case "unstation": unstationSoldier(dataset.id); break;
+    case "fire": fireBallista(); break;
+    case "ally": allyTribe(dataset.id); break;
+    case "attack": attackTribe(dataset.id); break;
+    case "camera-in": zoomScene(0.82); renderScene(performance.now()); break;
+    case "camera-out": zoomScene(1.22); renderScene(performance.now()); break;
+    case "camera-home": focusCamp(activeCamp()); renderScene(performance.now()); break;
+    default: break;
+  }
+}
+
+document.addEventListener("click", function (event) {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  event.preventDefault();
+  handleAction(target.dataset.action, target);
+});
+document.addEventListener("dragstart", function (event) {
+  const target = event.target;
+  if (target && target.closest && target.closest("#mapSvg")) event.preventDefault();
+}, true);
+bindScenePointer();
+window.addEventListener("beforeunload", function () { save(true); });
+document.getElementById("brandMark").innerHTML = icon("cat", 20);
+document.getElementById("helpModal").addEventListener("click", function (e) {
+  if (e.target.id === "helpModal") document.getElementById("helpModal").hidden = true;
+});
+setInterval(tick, 350);
+tickStart = Date.now();
+
+// 离线补算：最多推进 30 天，避免长时间未打开直接饿死。
+(function offline() {
+  const saved = state.lastSavedAt ? Date.parse(state.lastSavedAt) : Date.now();
+  const elapsed = Date.now() - saved;
+  const days = clamp(Math.floor(elapsed / DAY_MS), 0, 30);
+  if (days > 0) {
+    for (let i = 0; i < days; i++) advanceDay(true);
+    state.lastSavedAt = nowIso();
+    addLog("离线期间自动推进了 " + days + " 天。", "");
+    save(true);
+  }
+})();
+
+renderAll();
+let lastSceneFrame = 0;
+function sceneLoop(now) {
+  if (now - lastSceneFrame > 80) {
+    lastSceneFrame = now;
+    renderScene(now);
+  }
+  requestAnimationFrame(sceneLoop);
+}
+requestAnimationFrame(sceneLoop);
+window.CatballWar = {
+  save: function () { save(); },
+  getState: function () { return state; },
+  advance: function (silent) { advanceDay(Boolean(silent)); },
+  reset: function () { newGame(); }
+};
+})();
+</script>
+</body>
+</html>

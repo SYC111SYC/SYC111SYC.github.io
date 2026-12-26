@@ -75,6 +75,9 @@
         </div>
 
         <div class="comment-panel" id="giscusPanel"></div>
+        <div id="cbCommentLock" hidden style="padding:16px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;color:#475569;font-size:14px;line-height:1.7">
+            共用账户不能发表评论，请使用自己的账号登录后评论。
+        </div>
 
         <div class="comment-panel" id="catballPanel" hidden>
             <p class="cb-comment-status" id="cbCommentStatus">登录猫球账户后即可发表评论，评论会保存到猫球小站的数据库。</p>
@@ -323,6 +326,16 @@
             return '';
         }
 
+        function isSharedAccount() {
+            try {
+                const acc = window.CatballAccount;
+                const user = acc && typeof acc.getUser === 'function' ? acc.getUser() : null;
+                if (user) return Boolean(user.shared);
+                const raw = JSON.parse(localStorage.getItem('catball_account_session_v1') || 'null');
+                return Boolean(raw && raw.shared);
+            } catch (error) { return false; }
+        }
+
         function commentStatus(text, isError) {
             const el = document.getElementById('cbCommentStatus');
             el.textContent = text;
@@ -334,6 +347,28 @@
             const loginBox = document.getElementById('cbCommentLoginBox');
             const input = document.getElementById('cbCommentInput');
             const submit = document.getElementById('cbCommentSubmit');
+            const lock = document.getElementById('cbCommentLock');
+            const tabs = document.querySelectorAll('.comment-tab');
+            const giscusPanel = document.getElementById('giscusPanel');
+            const catballPanel = document.getElementById('catballPanel');
+            const shared = isSharedAccount();
+            if (lock) lock.hidden = !shared;
+            tabs.forEach(function (tab) { tab.hidden = shared; });
+            if (shared) {
+                if (giscusPanel) giscusPanel.hidden = true;
+                if (catballPanel) catballPanel.hidden = true;
+                if (loginBox) loginBox.hidden = true;
+                if (input) {
+                    input.disabled = true;
+                    input.value = '';
+                    input.placeholder = '共用账户不能发表评论';
+                }
+                if (submit) submit.disabled = true;
+                commentStatus('共用账户不能发表评论，请使用自己的账号登录后评论。', true);
+                return;
+            }
+            if (giscusPanel) giscusPanel.hidden = commentChannel !== 'giscus';
+            if (catballPanel) catballPanel.hidden = commentChannel !== 'catball';
             const logged = Boolean(token);
             if (loginBox) loginBox.hidden = logged;
             if (input) {
@@ -439,6 +474,10 @@
             event.preventDefault();
             const input = document.getElementById('cbCommentInput');
             const submit = document.getElementById('cbCommentSubmit');
+            if (isSharedAccount()) {
+                commentStatus('共用账户不能发表评论，请使用自己的账号登录后评论。', true);
+                return;
+            }
             const content = input.value.trim();
             if (!content) { commentStatus('评论内容不能为空。', true); return; }
             if (content.length > 1000) { commentStatus('评论最多 1000 字。', true); return; }

@@ -43,6 +43,17 @@ const msg = document.getElementById("msg");
 const pending = document.getElementById("pending");
 
 function renderPending(){
+  const user = window.CatballAccount && window.CatballAccount.getUser
+    ? window.CatballAccount.getUser()
+    : null;
+  if (user && user.shared) {
+    pending.innerText = "共用账户不兑换礼品码；签到和吉运奖励会直接到账积分";
+    input.disabled = true;
+    btn.disabled = true;
+    return;
+  }
+  input.disabled = false;
+  btn.disabled = false;
   const count = window.CatballAccount && window.CatballAccount.getPendingGiftCount
     ? window.CatballAccount.getPendingGiftCount()
     : 0;

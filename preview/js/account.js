@@ -9,6 +9,8 @@
   const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
   const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
   const SESSION_KEY = "catball_account_session_v1";
+  const SHARED_DEFAULT_EMAIL = "public@catball.local";
+  const SHARED_USERNAME = "PUBLIC";
   const ACCOUNT_UI_KEY = "catball_account_ui_v1";
   const GUEST_BACKUP_KEY = "catball_account_guest_backup_v1";
   const PENDING_GIFTS_KEY = "catball_pending_gifts_v1";
@@ -18,7 +20,6 @@
   const DEVICE_KEY = "catball_device_id_v1";
   const GUEST_TRANSFER_KEY = "catball_guest_transfer_pending_v1";
   const GUEST_TRANSFER_BACKUP_KEY = "catball_guest_transfer_backup_v1";
-  const PREVIEW_ACTION_PENDING_KEY = "catball_preview_economy_action_pending_v1";
   const DEFAULT_INVENTORY = {
     signUntil: 0,
     scooterUntil: 0,
@@ -29,13 +30,17 @@
     brushOwned: false,
     equipped: "",
     pvpBag: [],
-    pvpProfessions: []
+    pvpProfessions: [],
+    catballFightLicense: false,
+    catballFightLicenseSince: 0,
+    catballFightTrialUsed: false,
+    catballFightTrialStartedAt: 0,
+    catballFightTrialUntil: 0
   };
 
   let session = readSession();
   let snapshot = null;
   let revision = 0;
-  let previewActivity = null;
   let hydrated = false;
   let dirty = false;
   let changeVersion = 0;
@@ -75,79 +80,17 @@
   let noticePollTimer = null;
   let noticeRefreshTimer = null;
   let insiderStatusData = null;
+  let membershipState = {
+    active: false,
+    tier: "",
+    expiresAt: "",
+    trialUsed: false,
+    trialAvailable: false,
+    pvpBonusSeconds: 0
+  };
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch { return null; }
-  }
-
-  function setPreviewActivity(value) {
-    if (!IS_PREVIEW) return;
-    previewActivity = value && typeof value === "object" && !Array.isArray(value) ? value : null;
-    window.dispatchEvent(new CustomEvent("catball:preview-activity", { detail: previewActivity }));
-  }
-
-  function makePreviewRequestId() {
-    if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, character => {
-      const value = Math.floor(Math.random() * 16);
-      return (character === "x" ? value : (value & 3) | 8).toString(16);
-    });
-  }
-
-  function previewActionStorageKey(email, action, serializedPayload) {
-    const source = `${email}|${action}|${serializedPayload}`;
-    let hash = 2166136261;
-    for (let index = 0; index < source.length; index += 1) {
-      hash ^= source.charCodeAt(index);
-      hash = Math.imul(hash, 16777619) >>> 0;
-    }
-    return `${PREVIEW_ACTION_PENDING_KEY}_${hash.toString(16)}`;
-  }
-
-  async function previewEconomyAction(action, payload = {}) {
-    if (!IS_PREVIEW) throw new Error("预览经济操作只能在预览空间使用");
-    await ready;
-    if (!session || !session.token) throw new Error("请先登录并完成预览存档加载");
-    if (!hydrated && !await hydrate(false)) throw new Error("预览存档尚未就绪，请刷新后重试");
-
-    const serializedPayload = JSON.stringify(payload);
-    const pendingKey = previewActionStorageKey(session.email, action, serializedPayload);
-    let pending = null;
-    try {
-      pending = JSON.parse(storageGet(pendingKey) || "null");
-    } catch { /* 损坏的请求标记会被替换 */ }
-    if (!pending || pending.action !== action ||
-        pending.email !== session.email || pending.payload !== serializedPayload ||
-        typeof pending.requestId !== "string") {
-      pending = {
-        action,
-        email: session.email,
-        payload: serializedPayload,
-        requestId: makePreviewRequestId(),
-      };
-      if (!storageSet(pendingKey, JSON.stringify(pending))) {
-        throw new Error("无法保存预览操作请求编号，请检查浏览器存储空间");
-      }
-    }
-
-    const data = await request("preview-economy-action", {
-      token: session.token,
-      action,
-      payload,
-      requestId: pending.requestId,
-    });
-    if (data.code === "UNAUTHORIZED") {
-      expireSession();
-      throw new Error(data.msg || "登录已过期，请重新登录");
-    }
-    if (data.state) applyRemoteState(data.state, data.revision, `preview-economy-${action}`);
-    if (IS_PREVIEW) setPreviewActivity(data.activity);
-    if (!data.ok) {
-      storageRemove(pendingKey);
-      throw new Error(data.msg || "预览经济操作失败");
-    }
-    storageRemove(pendingKey);
-    return data;
   }
 
   function storageSet(key, value) {
@@ -245,7 +188,14 @@
     try {
       const value = JSON.parse(storageGet(SESSION_KEY) || "null");
       if (value && typeof value.token === "string" && typeof value.email === "string") {
-        return { token: value.token, email: value.email, insider: Boolean(value.insider) };
+        return {
+          token: value.token,
+          email: value.email,
+          displayEmail: typeof value.displayEmail === "string" ? value.displayEmail : value.email,
+          username: typeof value.username === "string" ? value.username : "",
+          shared: Boolean(value.shared),
+          insider: Boolean(value.insider)
+        };
       }
     } catch { /* 无效会话按未登录处理 */ }
     return null;
@@ -255,6 +205,9 @@
     if (session) storageSet(SESSION_KEY, JSON.stringify({
       token: session.token,
       email: session.email,
+      displayEmail: session.displayEmail || session.email,
+      username: session.username || "",
+      shared: Boolean(session.shared),
       insider: Boolean(session.insider)
     }));
     else storageRemove(SESSION_KEY);
@@ -315,13 +268,16 @@
 
   function emit(reason) {
     window.dispatchEvent(new CustomEvent("catball:account-state", {
-      detail: { reason, user: getUser(), snapshot: getSnapshot(), syncStatus }
+      detail: { reason, user: getUser(), snapshot: getSnapshot(), syncStatus, membership: getMembership() }
     }));
   }
 
   function getUser() {
     return session ? {
-      email: session.email,
+      email: session.displayEmail || session.email,
+      accountEmail: session.email,
+      username: session.username || "",
+      shared: Boolean(session.shared),
       nickname: nickname || "",
       insider: Boolean(session.insider)
     } : null;
@@ -331,10 +287,100 @@
     return snapshot ? { state: JSON.parse(JSON.stringify(snapshot)), revision } : null;
   }
 
+  function getMembership() {
+    return {
+      active: Boolean(membershipState.active),
+      tier: membershipState.active ? membershipState.tier : "",
+      expiresAt: membershipState.expiresAt || "",
+      trialUsed: Boolean(membershipState.trialUsed),
+      trialAvailable: Boolean(membershipState.trialAvailable),
+      pvpBonusSeconds: Number(membershipState.pvpBonusSeconds) || 0
+    };
+  }
+
+  function resetMembership() {
+    membershipState = {
+      active: false,
+      tier: "",
+      expiresAt: "",
+      trialUsed: false,
+      trialAvailable: false,
+      pvpBonusSeconds: 0
+    };
+  }
+
+  async function loadMembership(notifyChange = true) {
+    if (!session) {
+      resetMembership();
+      if (notifyChange) emit("membership-guest");
+      return { ok: false, msg: "未登录" };
+    }
+    try {
+      const data = await request("membership-status", { token: session.token });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return data;
+      }
+      if (data.ok) {
+        membershipState = {
+          active: Boolean(data.active),
+          tier: typeof data.tier === "string" ? data.tier : "",
+          expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : "",
+          trialUsed: Boolean(data.trialUsed),
+          trialAvailable: Boolean(data.trialAvailable),
+          pvpBonusSeconds: Number(data.pvpBonusSeconds) || 0
+        };
+        if (notifyChange) emit("membership");
+      }
+      return data;
+    } catch (error) {
+      console.error("会员状态读取失败", error);
+      return { ok: false, msg: networkMessage(error) };
+    }
+  }
+
+  async function buyMembership(tier, months) {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再购买会员" };
+    const data = await request("membership-purchase", {
+      token: session.token,
+      tier,
+      months
+    });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      return data;
+    }
+    if (data.ok) {
+      if (data.state && Number.isSafeInteger(Number(data.revision))) {
+        applyRemoteState(data.state, Number(data.revision), "membership-purchased");
+      }
+      await loadMembership(false);
+      emit("membership");
+    }
+    return data;
+  }
+
+  async function startMembershipTrial() {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再领取会员试用" };
+    const data = await request("membership-trial", { token: session.token });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      return data;
+    }
+    if (data.ok) {
+      if (data.state && Number.isSafeInteger(Number(data.revision))) {
+        applyRemoteState(data.state, Number(data.revision), "membership-trial");
+      }
+      await loadMembership(false);
+      emit("membership");
+    }
+    return data;
+  }
+
   function setSyncStatus(value) {
     syncStatus = value;
     if (ui.sync) ui.sync.textContent = value;
-    if (ui.launcher) ui.launcher.title = session ? `${session.email}\n${value}` : "登录后同步猫球数据";
+    if (ui.launcher) ui.launcher.title = session ? `${session.displayEmail || session.email}\n${value}` : "登录后同步猫球数据";
   }
 
   function notify(message) {
@@ -347,18 +393,18 @@
 
   function updateUi() {
     if (!ui.launcher) return;
-    const displayName = session ? (nickname || session.email) : "登录 / 注册";
-    const avatarSource = session ? (nickname || session.email) : "猫";
+    const displayName = session ? (nickname || session.displayEmail || session.email) : "登录 / 注册";
+    const avatarSource = session ? (nickname || session.displayEmail || session.email) : "猫";
     const avatarText = Array.from(avatarSource)[0] || "猫";
     ui.launcher.classList.toggle("authenticated", Boolean(session));
     ui.label.textContent = displayName;
     ui.avatar.textContent = avatarText.toUpperCase();
     ui.profileAvatar.textContent = avatarText.toUpperCase();
     ui.profileNickname.textContent = session ? (nickname || "未设置昵称") : "";
-    ui.accountEmail.textContent = session ? session.email : "";
+    ui.accountEmail.textContent = session ? (session.displayEmail || session.email) : "";
     if (ui.nicknameInput && document.activeElement !== ui.nicknameInput) ui.nicknameInput.value = nickname;
     ui.sync.textContent = syncStatus;
-    if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? session.email : "未登录";
+    if (ui.transferCurrentEmail) ui.transferCurrentEmail.textContent = session ? (session.displayEmail || session.email) : "未登录";
     if (ui.guestCreateBlock) ui.guestCreateBlock.hidden = Boolean(session);
     if (ui.guestClaimBlock) ui.guestClaimBlock.hidden = !session;
     if (ui.guestClaimDivider) ui.guestClaimDivider.hidden = !session;
@@ -398,7 +444,7 @@
             </div>
             <div class="cb-account-password-mode" hidden>
               <label class="cb-account-field">邮箱
-                <input class="cb-account-input" name="passwordEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
+                <input class="cb-account-input" name="passwordEmail" type="text" inputmode="email" autocomplete="username" maxlength="254" placeholder="邮箱或共用账户名 PUBLIC">
               </label>
               <label class="cb-account-field">密码
                 <input class="cb-account-input" name="loginPassword" type="password" autocomplete="current-password" minlength="6" maxlength="72" placeholder="输入密码">
@@ -427,6 +473,23 @@
               </label>
             </form>
             <p class="cb-account-sync"></p>
+            <section class="cb-pvp-quota-card" aria-label="PVP 联机额度">
+              <div class="cb-pvp-quota-head">
+                <div>
+                  <strong class="cb-pvp-quota-title">PVP 联机额度</strong>
+                  <p class="cb-pvp-quota-desc">每个自然月 4 分 10 秒（250 秒），仅联机对局消耗；额度用完不会打断正在进行的一局。</p>
+                </div>
+                <span class="cb-pvp-quota-percent">--</span>
+              </div>
+              <div class="cb-pvp-quota-track" role="progressbar" aria-valuemin="0" aria-valuemax="250" aria-valuenow="0">
+                <span class="cb-pvp-quota-fill"></span>
+              </div>
+              <div class="cb-pvp-quota-foot">
+                <span class="cb-pvp-quota-copy">正在读取…</span>
+                <button class="cb-account-link cb-pvp-quota-refresh" type="button">刷新</button>
+              </div>
+              <p class="cb-pvp-quota-message" role="status"></p>
+            </section>
             <div class="cb-account-actions">
               <button class="cb-account-secondary cb-account-refresh" type="button">刷新云端</button>
               <button class="cb-account-primary cb-account-logout" type="button">退出登录</button>
@@ -437,14 +500,14 @@
               <div class="cb-insider-head">
                 <div>
                   <strong class="cb-insider-title">Insider 预览空间</strong>
-                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览；站长账号始终可以进入。</p>
+                  <p class="cb-insider-desc">申请通过后可以访问 /preview 的完整站点预览。基础审核费 150 积分，会员价：Super 120 / Pro 45 / Ultimate 15；积分不足对应费用时无法通过。站长账号始终可以进入。</p>
                 </div>
                 <span class="cb-insider-badge" hidden>INSIDER</span>
               </div>
               <p class="cb-insider-status">正在读取资格…</p>
               <textarea class="cb-insider-input" rows="2" maxlength="500" placeholder="申请理由（可选，最多 500 字）"></textarea>
               <div class="cb-insider-actions">
-                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格</button>
+                <button class="cb-account-primary cb-insider-apply" type="button">申请 Insider 资格（150 积分起）</button>
                 <button class="cb-account-secondary cb-insider-preview" type="button" hidden>进入 Insider 预览空间</button>
               </div>
               <p class="cb-account-message cb-insider-message" role="status"></p>
@@ -616,6 +679,14 @@
       nicknameForm: root.querySelector(".cb-account-nickname-form"),
       nicknameInput: root.querySelector("input[name=nickname]"),
       sync: root.querySelector(".cb-account-sync"),
+      pvpQuotaCard: root.querySelector(".cb-pvp-quota-card"),
+      pvpQuotaPercent: root.querySelector(".cb-pvp-quota-percent"),
+      pvpQuotaTrack: root.querySelector(".cb-pvp-quota-track"),
+      pvpQuotaFill: root.querySelector(".cb-pvp-quota-fill"),
+      pvpQuotaDesc: root.querySelector(".cb-pvp-quota-desc"),
+      pvpQuotaCopy: root.querySelector(".cb-pvp-quota-copy"),
+      pvpQuotaRefresh: root.querySelector(".cb-pvp-quota-refresh"),
+      pvpQuotaMessage: root.querySelector(".cb-pvp-quota-message"),
       refresh: root.querySelector(".cb-account-refresh"),
       logout: root.querySelector(".cb-account-logout"),
       openSetPassword: root.querySelector(".cb-account-open-set-password"),
@@ -739,6 +810,8 @@
     ui.setPassword.addEventListener("submit", setAccountPassword);
     ui.setToReset.addEventListener("click", () => openResetPanel("set"));
     ui.setBack.addEventListener("click", () => openPanel("profile"));
+    if (ui.pvpQuotaRefresh) ui.pvpQuotaRefresh.addEventListener("click", () => loadPvpQuota());
+
     ui.refresh.addEventListener("click", async () => {
       ui.refresh.disabled = true;
       ui.profileMessage.textContent = "正在读取云端存档…";
@@ -793,7 +866,7 @@
     window.addEventListener("focus", () => {
       if (session && hydrated) {
         (dirty ? syncNow() : refresh()).then(() => flushPendingGifts());
-      } else if (!IS_PREVIEW && !session && readGuestTransferPending()) {
+      } else if (!session && readGuestTransferPending()) {
         checkGuestTransferStatus(true);
       }
     });
@@ -941,7 +1014,10 @@
     if (panel === "reset") setTimeout(() => ui.resetEmail.focus(), 0);
     if (panel === "set-password") setTimeout(() => ui.setPasswordInput.focus(), 0);
     if (panel === "transfer") setTimeout(() => ui.transferOldEmail.focus(), 0);
-    if (panel === "profile" && session) loadInsiderStatus();
+    if (panel === "profile" && session) {
+      loadInsiderStatus();
+      loadPvpQuota();
+    }
   }
 
   function closeModal() {
@@ -985,10 +1061,6 @@
   }
 
   function openTransferPanel() {
-    if (IS_PREVIEW) {
-      notify("预览空间不支持跨账户财产转移");
-      return;
-    }
     if (!transferInitialized) {
       ui.transferOldEmail.value = "";
       ui.transferCodeInput.value = "";
@@ -1034,7 +1106,6 @@
   }
 
   async function sendTransferVerification() {
-    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     if (!validEmail(email)) {
       setTransferMessage("请输入正确的旧账户邮箱。", true);
@@ -1056,7 +1127,6 @@
   }
 
   async function verifyTransferOldEmail() {
-    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     const code = ui.transferCodeInput.value.trim();
     if (!validEmail(email) || !/^\d{6}$/.test(code)) {
@@ -1083,7 +1153,6 @@
   }
 
   async function createTransferCode() {
-    if (IS_PREVIEW) return;
     const email = ui.transferOldEmail.value.trim().toLowerCase();
     const target = ui.transferTargetEmail.value.trim().toLowerCase();
     if (!transferToken || transferVerifiedEmail !== email) {
@@ -1143,7 +1212,6 @@
   }
 
   async function createGuestTransferCode() {
-    if (IS_PREVIEW) return;
     if (session) {
       setTransferMessage("当前设备已登录账户，不需要本机资产转移。", true);
       return;
@@ -1330,7 +1398,6 @@
   }
 
   async function claimGuestTransfer() {
-    if (IS_PREVIEW) return;
     if (!session) {
       setTransferMessage("请先登录接收财产的账户，再回来领取。", true);
       return;
@@ -1391,7 +1458,6 @@
   }
 
   async function claimTransfer() {
-    if (IS_PREVIEW) return;
     if (!session) {
       setTransferMessage("请先登录接收财产的新账户，再回来领取。", true);
       notify("请先登录新账户");
@@ -1460,6 +1526,11 @@
     return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
 
+  async function pvpQuotaRequest(type, payload = {}) {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再使用联机额度" };
+    return request(type, { token: session.token, ...payload });
+  }
+
   async function request(type, payload = {}) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -1472,8 +1543,8 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok && !data.msg) throw new Error(`服务器返回 ${response.status}`);
-      if (data && data.code === "BANNED") {
-        const message = data.msg || "账号已被封禁，请联系站长";
+      if (data && (data.code === "BANNED" || data.code === "SHARED_DISABLED")) {
+        const message = data.msg || (data.code === "SHARED_DISABLED" ? "共用账户已被站长关闭" : "账号已被封禁，请联系站长");
         expireSession();
         notify(message);
       }
@@ -1489,6 +1560,12 @@
 
   async function sendCode() {
     const email = ui.email.value.trim().toLowerCase();
+    if (email === SHARED_USERNAME.toLowerCase()) {
+      setAuthMode("password");
+      setLoginMessage("共用账户请使用密码登录，不需要验证码。", true);
+      ui.loginPassword.focus();
+      return;
+    }
     if (!validEmail(email)) {
       setLoginMessage("请输入正确的邮箱地址。", true);
       ui.email.focus();
@@ -1526,10 +1603,11 @@
   async function verifyLogin(event) {
     event.preventDefault();
     const passwordLogin = authMode === "password";
-    const email = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim().toLowerCase();
+    const loginId = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim().toLowerCase();
+    const email = passwordLogin && loginId === SHARED_USERNAME.toLowerCase() ? SHARED_DEFAULT_EMAIL : loginId;
     const code = ui.code.value.trim();
     const password = ui.loginPassword.value;
-    if (!validEmail(email)) return setLoginMessage("请输入正确的邮箱地址。", true);
+    if (!validEmail(email)) return setLoginMessage(passwordLogin ? "请输入正确的邮箱，或输入共用账户名 PUBLIC。" : "请输入正确的邮箱地址。", true);
     if (passwordLogin && (password.length < 6 || password.length > 72)) {
       return setLoginMessage("密码长度需为 6~72 位。", true);
     }
@@ -1555,7 +1633,14 @@
       return false;
     }
     captureGuestState();
-    session = { token: data.token, email: data.email || email, insider: Boolean(data.insider) };
+    session = {
+      token: data.token,
+      email: data.email || email,
+      displayEmail: data.displayEmail || (data.shared ? SHARED_USERNAME : (data.email || email)),
+      username: data.username || (data.shared ? SHARED_USERNAME : ""),
+      shared: Boolean(data.shared),
+      insider: Boolean(data.insider)
+    };
     nickname = "";
     transferInitialized = false;
     transferToken = "";
@@ -1759,6 +1844,13 @@
       ui.insiderPreview.hidden = true;
       return;
     }
+    if (data.shared) {
+      ui.insiderStatus.textContent = data.applyBlockedReason || "共用账户不能申请 Insider 资格。";
+      ui.insiderApply.hidden = true;
+      ui.insiderInput.hidden = true;
+      ui.insiderPreview.hidden = true;
+      return;
+    }
     if (isAdmin) {
       ui.insiderStatus.textContent = "站长账号 · 可直接访问预览空间，不需要申请。";
       return;
@@ -1820,6 +1912,11 @@
       return;
     }
     if (!ui.insiderApply) return;
+    if (session.shared) {
+      setInsiderMessage("共用账户不能申请 Insider 资格。", true);
+      return;
+    }
+    if (!window.confirm("Insider 申请通过后会按会员等级扣除 150 / 120 / 45 / 15 积分；积分不足对应费用时无法通过。确定提交申请吗？")) return;
     ui.insiderApply.disabled = true;
     setInsiderMessage("正在提交申请…");
     try {
@@ -1847,6 +1944,75 @@
 
   function openPreview() {
     window.open("/preview/", "_blank", "noopener,noreferrer");
+  }
+
+
+  function formatQuotaClock(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  function renderPvpQuota(data) {
+    if (!ui.pvpQuotaFill) return;
+    const limit = Math.max(1, Number(data.limitSeconds) || 250);
+    const used = Math.max(0, Number(data.usedSeconds) || 0);
+    const remaining = Math.max(0, Number(data.remainingSeconds) || 0);
+    const percent = Math.min(100, used / limit * 100);
+    ui.pvpQuotaFill.style.width = `${percent}%`;
+    ui.pvpQuotaFill.classList.toggle("over", used > limit);
+    if (ui.pvpQuotaPercent) ui.pvpQuotaPercent.textContent = `${Math.round(percent)}%`;
+    if (ui.pvpQuotaTrack) {
+      ui.pvpQuotaTrack.setAttribute("aria-valuemax", String(limit));
+      ui.pvpQuotaTrack.setAttribute("aria-valuenow", String(Math.min(used, limit)));
+    }
+    if (ui.pvpQuotaDesc) {
+      const bonus = Math.max(0, Number(data.membershipBonusSeconds) || 0);
+      const tier = String(data.membershipTier || "");
+      const tierName = tier === "ultimate" ? "Ultimate" : tier === "pro" ? "Pro" : tier === "super" ? "Super" : "";
+      ui.pvpQuotaDesc.textContent = bonus > 0
+        ? `基础 250 秒 + ${tierName} 会员 ${bonus} 秒，本月共 ${formatQuotaClock(limit)}；仅联机对局消耗，额度用完不会打断正在进行的一局。`
+        : "每个自然月 4 分 10 秒（250 秒），仅联机对局消耗；额度用完不会打断正在进行的一局。";
+    }
+    if (ui.pvpQuotaCopy) {
+      const month = String(data.month || "").replace("-", " 年 ") + " 月";
+      const active = data.active ? " · 联机中" : "";
+      ui.pvpQuotaCopy.textContent = used > limit
+        ? `已用 ${formatQuotaClock(used)} / ${formatQuotaClock(limit)} · 已超出 ${formatQuotaClock(used - limit)}（本月最后一局已完成）${active}`
+        : remaining > 0
+          ? `${month}：已用 ${formatQuotaClock(used)} / ${formatQuotaClock(limit)} · 剩余 ${formatQuotaClock(remaining)}${active}`
+          : `${month}：额度已用完，下月 1 日恢复${active}`;
+    }
+    if (ui.pvpQuotaMessage) {
+      ui.pvpQuotaMessage.textContent = "";
+      ui.pvpQuotaMessage.classList.remove("error");
+    }
+  }
+
+  async function loadPvpQuota() {
+    if (!session || !ui.pvpQuotaCopy) return;
+    ui.pvpQuotaCopy.textContent = "正在读取联机额度…";
+    ui.pvpQuotaMessage.textContent = "";
+    ui.pvpQuotaMessage.classList.remove("error");
+    try {
+      const data = await pvpQuotaRequest("pvp-quota-status");
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return;
+      }
+      if (!data.ok) {
+        if (ui.pvpQuotaMessage) {
+          ui.pvpQuotaMessage.textContent = data.msg || "联机额度读取失败";
+          ui.pvpQuotaMessage.classList.add("error");
+        }
+        return;
+      }
+      renderPvpQuota(data);
+    } catch (error) {
+      if (ui.pvpQuotaMessage) {
+        ui.pvpQuotaMessage.textContent = networkMessage(error);
+        ui.pvpQuotaMessage.classList.add("error");
+      }
+    }
   }
 
   async function openProfile() {
@@ -1904,10 +2070,8 @@
 
   function applyRemoteState(state, nextRevision, reason = "cloud") {
     clearTimeout(syncTimer);
-    const incomingRevision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
-    if (IS_PREVIEW && hydrated && incomingRevision < revision) return;
     snapshot = normalizeState(state);
-    revision = incomingRevision;
+    revision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
     dirty = false;
     changeVersion += 1;
     hydrated = true;
@@ -1936,12 +2100,7 @@
     if (!data.ok) throw new Error(data.msg || "云端存档读取失败");
     if (data.state) {
       applyRemoteState(data.state, data.revision, "cloud-loaded");
-      if (IS_PREVIEW) setPreviewActivity(data.activity);
       return true;
-    }
-    if (IS_PREVIEW) {
-      setSyncStatus("请先在主站完成一次云存档同步");
-      return false;
     }
     revision = 0;
     if (!allowImport) return false;
@@ -1977,6 +2136,7 @@
     transferInitialized = false;
     transferToken = "";
     transferVerifiedEmail = "";
+    resetMembership();
     saveSession();
     restoreGuestState();
     setSyncStatus("登录已过期");
@@ -2007,7 +2167,6 @@
   }
 
   function markDirty() {
-    if (IS_PREVIEW) return;
     if (!session || !hydrated) return;
     dirty = true;
     changeVersion += 1;
@@ -2017,10 +2176,6 @@
   }
 
   async function pushState(state, baseRevision) {
-    if (IS_PREVIEW) {
-      setSyncStatus("预览积分由服务端操作记账");
-      return false;
-    }
     const data = await request(SYNC_ACTION, { token: session.token, state, baseRevision });
     if (data.code === "UNAUTHORIZED") {
       expireSession();
@@ -2043,11 +2198,6 @@
   }
 
   function syncNow() {
-    if (IS_PREVIEW) {
-      dirty = false;
-      clearTimeout(syncTimer);
-      return Promise.resolve(true);
-    }
     if (!session || !hydrated) return Promise.resolve(false);
     if (syncPromise) return syncPromise;
     if (!dirty) return Promise.resolve(true);
@@ -2081,6 +2231,7 @@
       try {
         const loaded = await hydrate(true);
         if (loaded) await loadNickname();
+        if (loaded) await loadMembership(false);
         return loaded;
       } catch { return false; }
     }
@@ -2094,6 +2245,8 @@
       if (!data.ok) throw new Error(data.msg || "读取失败");
       if (data.state) applyRemoteState(data.state, data.revision, "cloud-refreshed");
       await loadNickname();
+      await loadMembership(false);
+      emit("membership");
       return Boolean(data.state);
     } catch (error) {
       console.error("猫球云存档刷新失败", error);
@@ -2117,6 +2270,7 @@
     transferInitialized = false;
     transferToken = "";
     transferVerifiedEmail = "";
+    resetMembership();
     saveSession();
     restoreGuestState();
     setSyncStatus("未登录");
@@ -2164,7 +2318,6 @@
 
   // 登录后把本机暂存的礼品码逐个交给兑换接口并入账
   async function flushPendingGifts() {
-    if (IS_PREVIEW) return 0;
     if (!session) return 0;
     const list = readPendingGifts();
     if (!list.length) return 0;
@@ -2245,11 +2398,34 @@
     }
   }
 
+  async function claimSharedGift(kind, level) {
+    const normalizedKind = kind === "sign" ? "sign" : kind === "fortune" ? "fortune" : "";
+    if (!normalizedKind) return { ok: false, msg: "奖励类型不正确" };
+    await ready;
+    if (!session || !session.token) return { ok: false, msg: "请先登录共用账户" };
+    if (!session.shared) return { ok: false, msg: "只有共用账户可以直接领取积分" };
+    const payload = { token: session.token, kind: normalizedKind };
+    if (normalizedKind === "fortune") payload.level = String(level || "");
+    const data = await request("shared-gift-claim", payload);
+    if (data && data.ok === true && data.state) {
+      applyServerState(data.state, Number(data.revision) || 0, "shared-gift");
+    }
+    return {
+      ok: Boolean(data && data.ok),
+      awarded: Boolean(data && data.awarded),
+      points: Number(data && data.awarded ? data.points : 0) || 0,
+      msg: String((data && data.msg) || "领取失败"),
+      data,
+    };
+  }
+
   async function redeem(code) {
     const normalized = String(code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,64}$/.test(normalized)) return { ok: false, msg: "礼品码格式无效" };
     await ready;
-    if (IS_PREVIEW) return { ok: false, msg: "预览空间暂不支持礼品码兑换" };
+    if (session && session.shared) {
+      return { ok: false, msg: "共用账户不兑换礼品码；签到和吉运奖励会直接到账积分" };
+    }
     // 未登录也能直接兑换：不要求账号，服务端核销后把积分加进本机存档
     if (!session) {
       try {
@@ -2285,6 +2461,10 @@
       if (!data.success) return { ok: false, msg: data.message || "兑换失败" };
       const points = Number(data.awarded ?? data.points) || 0;
       if (applyRedeemResult(data)) {
+        if (data.membership) {
+          await loadMembership(false);
+          emit("membership-gift");
+        }
         return { ok: true, msg: data.message || `兑换成功，获得 ${points} 积分`, points };
       }
       // 旧版兑换接口只核销、不带最新存档：本地入账后必须等待云同步完成再返回
@@ -2310,10 +2490,8 @@
       updateUi();
       emit("ready");
       readyResolve(true);
-      if (!IS_PREVIEW) {
-        checkGuestTransferStatus(false);
-        if (readGuestTransferPending()) startGuestStatusPolling();
-      }
+      checkGuestTransferStatus(false);
+      if (readGuestTransferPending()) startGuestStatusPolling();
       return;
     }
     try {
@@ -2324,13 +2502,17 @@
         return;
       }
       session.email = checked.email || session.email;
+      session.displayEmail = checked.displayEmail || (checked.shared ? SHARED_USERNAME : session.email);
+      session.username = checked.username || (checked.shared ? SHARED_USERNAME : "");
+      session.shared = Boolean(checked.shared);
       session.insider = Boolean(checked.insider);
       saveSession();
       setSyncStatus("正在读取云存档…");
       updateUi();
       const loaded = await hydrate(true);
       if (loaded) await loadNickname();
-      if (loaded && !IS_PREVIEW) await flushPendingGifts();
+      if (loaded) await loadMembership(false);
+      if (loaded) await flushPendingGifts();
       emit("ready");
       readyResolve(loaded);
     } catch (error) {
@@ -2552,13 +2734,12 @@
     ensureLogin,
     getUser,
     getSnapshot,
-    getPreviewActivity: () => previewActivity,
     markDirty,
     applyState: applyServerState,
-    previewEconomyAction,
     refresh,
     signOut,
     redeem,
+    claimSharedGift,
     getPendingGiftCount,
     openTransfer: openTransferPanel,
     openProfile,
@@ -2566,7 +2747,25 @@
     isInsider,
     refreshInsider: loadInsiderStatus,
     hasSession: () => Boolean(session && session.token),
-    getToken: () => (session ? session.token : "")
+    getToken: () => (session ? session.token : ""),
+    getPvpQuota: () => pvpQuotaRequest("pvp-quota-status"),
+    startPvpQuota: () => pvpQuotaRequest("pvp-quota-start"),
+    heartbeatPvpQuota: sessionId => pvpQuotaRequest("pvp-quota-heartbeat", { sessionId }),
+    endPvpQuota: sessionId => pvpQuotaRequest("pvp-quota-end", { sessionId }),
+    beaconPvpQuota: sessionId => {
+      if (!session || !sessionId || typeof navigator.sendBeacon !== "function") return false;
+      try {
+        const body = new Blob([JSON.stringify({ type: "pvp-quota-end", token: session.token, sessionId })], { type: "application/json" });
+        return navigator.sendBeacon(API_URL, body);
+      } catch (error) {
+        return false;
+      }
+    },
+    loadPvpQuota,
+    getMembership,
+    refreshMembership: () => loadMembership(),
+    startMembershipTrial,
+    buyMembership
   };
 
   function start() {
