@@ -324,6 +324,19 @@ h1 span { color: var(--mint-dark); }
 }
 .buy-button:hover:not(:disabled) { background: #7ce8c7; transform: translateY(-1px); }
 .buy-button:disabled { background: #5f7b72; color: #c6d7d1; cursor: default; }
+.refresh-button {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: transparent;
+  color: #c7e9df;
+  font: 700 13px/1.2 inherit;
+  cursor: pointer;
+}
+.refresh-button:hover:not(:disabled) { background: rgba(255, 255, 255, .08); color: #fff; }
+.refresh-button:disabled { opacity: .5; cursor: default; }
 .message {
   min-height: 22px;
   color: #ffdf9f;
@@ -464,6 +477,7 @@ footer {
           </div>
           <div class="message" id="buyMessage">登录后即可用积分预售购买。</div>
           <button class="buy-button" id="buyButton" type="button">登录账号</button>
+          <button class="refresh-button" id="refreshButton" type="button" hidden>刷新账号状态</button>
         </div>
       </aside>
     </div>
@@ -484,6 +498,7 @@ footer {
   const PRICE = 950;
   const ACCOUNT_REASON = "Catball Fight 许可证会写入账号云存档，请先登录再预售购买。";
   const button = document.getElementById("buyButton");
+  const refreshButton = document.getElementById("refreshButton");
   const nameEl = document.getElementById("accountName");
   const pointsEl = document.getElementById("accountPoints");
   const messageEl = document.getElementById("buyMessage");
@@ -522,6 +537,10 @@ footer {
     nameEl.textContent = user ? (user.nickname || user.username || user.email || "已登录") : "未登录";
     pointsEl.textContent = snapshot ? points + " 积分" : (user ? "加载中…" : "— 积分");
     button.disabled = buying;
+    if (refreshButton) {
+      refreshButton.hidden = !user;
+      refreshButton.disabled = buying;
+    }
     if (buying) {
       button.textContent = "正在写入账号…";
       return;
@@ -620,6 +639,15 @@ footer {
       render();
       if (finishMessage) setMessage(finishMessage, finishKind);
     }
+  }
+
+  if (refreshButton) {
+    refreshButton.addEventListener("click", function () {
+      if (buying) return;
+      const acc = getAccount();
+      if (!acc) return;
+      refreshAccount();
+    });
   }
 
   button.addEventListener("click", function () {
