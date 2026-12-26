@@ -6070,6 +6070,9 @@ window.catballIsSharedAccount = function () {
                     try { hasSession = typeof acc.hasSession === "function" ? Boolean(await acc.hasSession()) : false; } catch (e) { hasSession = false; }
                     if (hasSession) {
                         loggedIn = true;
+                    } else if (product === "catballFightLicense") {
+                        // 许可证是账号权益，必须登录后写入云存档；不提供“仅本地购买”。
+                        loggedIn = Boolean(await acc.ensureLogin("Catball Fight 许可证会写入账号云存档，请先登录再购买。"));
                     } else {
                         const choice = await askPurchaseLoginChoice();
                         if (choice === "local") {
