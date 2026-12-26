@@ -21,9 +21,11 @@
 截至 2026-12-26：
 
 - `20261221_problems.sql` 已在 Supabase 执行，原有题目悬赏的 `list` / `me` 正常。
-- `20261226_problems_questions.sql` **尚未在线上执行**，`problems` Edge Function **尚未重新部署**；线上旧函数不认识 `questions` 等新 action。
-- 页面已加降级提示：如果新接口还没部署，提问模式会显示「提问接口尚未部署」，不会静默失败。
-- 因此提问功能目前只在本地仓库可用，线上还不可用。
+- `20261226_problems_questions.sql` 已执行，三张提问表和五个 RPC 均已创建。
+- `problems` Edge Function 已重新部署，项目 `sshcmvydvckqkbmvdjvj`，`verify_jwt = false`。
+- 线上 `questions` 返回 200；`questionDetail` 对不存在的问题返回 `NOT_FOUND`，新 action 已生效。
+- 真实账号端到端已验证：提问扣托管积分 → 回答 → 回答下讨论 → 采纳加分 → 关闭退款；测试数据已清理。
+- `problems.html` 与 `preview/problems.html` 已推送并生效。
 
 ## 上线前必须确认
 
