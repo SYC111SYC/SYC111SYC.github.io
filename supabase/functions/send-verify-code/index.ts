@@ -733,6 +733,24 @@ function sanitizeInventory(value: unknown) {
   }
   result.equipped = equipped;
   result.luckyPermanent = value.luckyPermanent === true;
+  result.brushOwned = value.brushOwned === true;
+  result.catballFightLicense = value.catballFightLicense === true;
+  const licenseSince = value.catballFightLicenseSince ?? 0;
+  if (typeof licenseSince !== "number" || !Number.isFinite(licenseSince) || licenseSince < 0 || licenseSince > 8640000000000000) {
+    throw new Error("Catball Fight 许可证时间格式无效");
+  }
+  result.catballFightLicenseSince = licenseSince;
+  result.catballFightPreorder = value.catballFightPreorder === true;
+  result.catballFightTrialUsed = value.catballFightTrialUsed === true;
+  const trialStartedAt = value.catballFightTrialStartedAt ?? 0;
+  const trialUntil = value.catballFightTrialUntil ?? 0;
+  for (const [field, item] of [["开始时间", trialStartedAt], ["结束时间", trialUntil]] as const) {
+    if (typeof item !== "number" || !Number.isFinite(item) || item < 0 || item > 8640000000000000) {
+      throw new Error(`Catball Fight 试用${field}格式无效`);
+    }
+  }
+  result.catballFightTrialStartedAt = trialStartedAt;
+  result.catballFightTrialUntil = trialUntil;
   const professions = value.pvpProfessions ?? [];
   if (!Array.isArray(professions) || professions.length > 64 ||
     professions.some((id) => typeof id !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(id))) {
