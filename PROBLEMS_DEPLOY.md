@@ -1,23 +1,29 @@
 # 题目悬赏部署说明
 
-本功能包含三部分：
+2026-12-26 新增「提问讨论」模式：任何登录用户都能发问并托管积分，回答与讨论公开，提问者采纳一个回答后把奖励积分转给该回答者。对应迁移为 `supabase/migrations/20261226_problems_questions.sql`，接口仍走同一个 `problems` Edge Function。
+
+本功能包含四部分：
 
 1. `supabase/migrations/20261221_problems.sql`
    - 创建 `catball_problems`（题目）与 `catball_problem_submissions`（提交记录）。
    - 开启 RLS，只允许 `service_role` 访问；浏览器拿不到数据库密钥，所有读写走 Edge Function。
    - 创建三个原子 RPC：出题扣分、提交判题、关闭退款。
-2. `supabase/functions/problems/index.ts`
-   - 题目悬赏 API。
-3. `problems.html`
-   - 前端页面，已加入首页导航「题目悬赏」。
+2. `supabase/migrations/20261226_problems_questions.sql`
+   - 新增 `catball_questions`、`catball_question_answers`、`catball_question_comments`。
+   - 新增提问、回答、讨论、采纳和关闭退款五个 RPC。
+3. `supabase/functions/problems/index.ts`
+   - 题目悬赏与提问讨论 API。
+4. `problems.html` / `preview/problems.html`
+   - 双模式前端页面，已加入首页导航「题目悬赏」。
 
-## 当前部署状态（2026-12-21）
+## 当前部署状态
 
-- `20261221_problems.sql` 已在 Supabase 执行，`catball_problems`、`catball_problem_submissions` 和三个 RPC 均已创建。
-- `problems` Edge Function 已部署，状态 `ACTIVE`，`verify_jwt = false`。
-- 接口 `POST /functions/v1/problems` 的 `list` / `me` 已返回 200。
-- SQL 自测已完成：出题扣分、答对加分、关闭退款均通过；自测数据已清理。
-- 页面 `problems.html` 与首页导航已上线。
+截至 2026-12-26：
+
+- `20261221_problems.sql` 已在 Supabase 执行，原有题目悬赏的 `list` / `me` 正常。
+- `20261226_problems_questions.sql` **尚未在线上执行**，`problems` Edge Function **尚未重新部署**；线上旧函数不认识 `questions` 等新 action。
+- 页面已加降级提示：如果新接口还没部署，提问模式会显示「提问接口尚未部署」，不会静默失败。
+- 因此提问功能目前只在本地仓库可用，线上还不可用。
 
 ## 上线前必须确认
 
@@ -59,7 +65,7 @@ https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/problems
 
 ## 方式二：Supabase 控制台
 
-1. 打开 SQL Editor，完整执行 `supabase/migrations/20261221_problems.sql`。
+1. 打开 SQL Editor，依次完整执行 `supabase/migrations/20261221_problems.sql` 和 `supabase/migrations/20261226_problems_questions.sql`。
 2. 打开 Edge Functions，创建名为 `problems` 的函数，粘贴 `supabase/functions/problems/index.ts`。
 3. 在函数设置里关闭 **Enforce JWT Verification**（等价于 CLI 的 `--no-verify-jwt`）。
 4. 确认项目 Secrets 中已有 `CATBALL_JWT_SECRET`（与 `send-verify-code` 相同）和 `CATBALL_ADMIN_EMAILS`。
@@ -91,6 +97,59 @@ curl -sS -X POST \
 3. 再用第三个账号提交正确答案，确认第一个答对者拿到悬赏、题目变为「已揭晓」。
 4. 用出题人关闭一道未解答题，确认积分退回。
 5. 用共用账户 PUBLIC 测试：可以浏览，但不能出题、提交或关闭。
+
+## 提问讨论（2026-12-26）
+
+### 规则
+
+- 任何有云端存档的登录用户都可以提问，不再限制 Pro / Ultimate / 站长。
+- 提问时立即从提问者积分中扣除 `bounty` 并托管。
+- 提问者不能回答自己的问题；每位用户对同一问题只能发布一条回答。
+- 所有人可以查看回答；登录用户可以围绕问题或某条回答继续讨论。
+- 只有提问者可以采纳回答；采纳后托管积分立即转给回答者，问题状态变为 `accepted`。
+- 未采纳就关闭时，提问者或站长可以关闭问题，托管积分全额退回提问者。
+- PUBLIC 共用账户可以浏览，但不能提问、回答、讨论、采纳或关闭。
+
+### 新增数据表
+
+`catball_questions`：提问主表，包含 `title`、`description`、`bounty`、`asker_email`、`status`（`open` / `accepted` / `closed`）、`accepted_answer_id`、`accepted_name` 和时间戳。
+
+`catball_question_answers`：回答表，`(question_id, author_email)` 唯一，保证每人每题一条回答；`is_accepted` 标记最终被采纳的回答。
+
+`catball_question_comments`：讨论表，`answer_id` 可为空；为空时评论问题本身，否则评论指定回答。
+
+### 新增 RPC
+
+| RPC | 作用 |
+| --- | --- |
+| `catball_question_create` | 校验云端存档与积分，扣托管积分并创建问题 |
+| `catball_question_answer` | 校验提问者不能自答、每人一条，写入回答 |
+| `catball_question_comment` | 写入问题讨论或回答评论 |
+| `catball_question_accept` | 仅提问者采纳，原子地把积分转给回答者 |
+| `catball_question_close` | 未采纳时关闭并退款 |
+
+### 新增接口 action
+
+同一个 `POST /functions/v1/problems`：
+
+- `questions`：读取提问列表（可匿名）。
+- `questionDetail`：读取问题、回答和讨论（可匿名）。
+- `ask`：发布提问。
+- `answer`：发布回答。
+- `comment`：发布讨论。
+- `acceptAnswer`：采纳回答。
+- `closeQuestion`：关闭问题并退款。
+
+### 部署
+
+```bash
+supabase db push
+supabase functions deploy problems \
+  --project-ref sshcmvydvckqkbmvdjvj \
+  --no-verify-jwt
+```
+
+部署后先执行一次 `questions` 和 `questionDetail` 冒烟测试；如果返回 `SETUP_REQUIRED`，说明新迁移没有执行成功。
 
 ## 数据结构
 
@@ -134,6 +193,16 @@ drop function if exists public.catball_problem_submit(text, uuid, text, text, te
 drop function if exists public.catball_problem_close(text, uuid, boolean);
 drop table if exists public.catball_problem_submissions;
 drop table if exists public.catball_problems;
+
+-- 提问讨论
+drop function if exists public.catball_question_close(text, uuid, boolean);
+drop function if exists public.catball_question_accept(text, uuid, uuid);
+drop function if exists public.catball_question_comment(text, uuid, uuid, text, text);
+drop function if exists public.catball_question_answer(text, uuid, text, text);
+drop function if exists public.catball_question_create(text, text, text, bigint, text);
+drop table if exists public.catball_question_comments;
+drop table if exists public.catball_question_answers;
+drop table if exists public.catball_questions;
 ```
 
 回滚会丢失所有题目、提交记录和仍在托管的悬赏积分。执行前先导出两张表。

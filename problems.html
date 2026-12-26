@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="猫球小站题目悬赏：Pro 会员与站长悬赏积分出题，用户提交答案，答对拿走悬赏。">
-<title>题目悬赏 · 猫球小站</title>
+<meta name="description" content="猫球小站题目悬赏与提问讨论：固定答案悬赏答对即奖；任何登录用户也能提问、回答和讨论，采纳后奖励答者。">
+<title>题目悬赏与提问 · 猫球小站</title>
 <link rel="stylesheet" href="css/account.css">
 <style>
 :root{
@@ -159,9 +159,89 @@ button:disabled{cursor:not-allowed}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{animation:spin .8s linear infinite}
 
+
+/* 题目悬赏 / 提问讨论 双模式 */
+.mode-switch{display:flex;align-items:stretch;gap:7px;width:fit-content;max-width:100%;margin:0 0 16px;padding:6px;border-radius:19px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 26px rgba(33,55,104,.08);backdrop-filter:blur(14px)}
+.mode-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:14px;padding:10px 17px;background:transparent;color:#5d6d88;text-align:left;transition:.18s;min-width:150px}
+.mode-btn b{font-size:14px;letter-spacing:-.01em}
+.mode-btn small{font-size:10.5px;color:#8a97ac;font-weight:600}
+.mode-btn:hover{background:#f5f8ff;color:var(--blue-deep)}
+.mode-btn.active{background:linear-gradient(135deg,#1c2e55,#31527f);color:#fff;box-shadow:0 8px 20px rgba(24,44,84,.2)}
+.mode-btn.active small{color:#c9d9f2}
+.question-card{position:relative;display:flex;flex-direction:column;gap:13px;background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.95);border-radius:var(--radius);padding:22px;box-shadow:0 12px 34px rgba(33,55,104,.09);overflow:hidden;transition:.2s}
+.question-card:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(33,55,104,.13)}
+.question-card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(#7fa6ff,#3b6ef5)}
+.question-card.accepted::before{background:linear-gradient(#50c58f,#148a5b)}
+.question-card.closed::before{background:linear-gradient(#c4ccda,#7d889d)}
+.question-card h2{margin:0;font-size:20px;line-height:1.35;letter-spacing:-.02em}
+.question-card .description{margin:0;color:#55617a;font-size:13.5px;line-height:1.78;white-space:pre-wrap;word-break:break-word}
+.question-card .q-stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#8793a8}
+.question-card .q-stats b{color:#42557a}
+.question-card .q-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto}
+.question-card .q-card-foot .secondary{padding:9px 13px;font-size:12px}
+.question-card .accepted-line{font-size:12px;color:#287553;font-weight:750;display:flex;align-items:center;gap:6px}
+.question-card .accepted-line svg{width:15px;height:15px}
+.question-card.closed .accepted-line{color:#7a879d}
+.q-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:850;letter-spacing:.01em}
+.q-chip.open{background:#eef3ff;color:#315bc2;border:1px solid #d7e3ff}
+.q-chip.accepted{background:var(--green-soft);color:#08734a;border:1px solid #bdeed5}
+.q-chip.closed{background:#f0f3f8;color:#6f7c92;border:1px solid #e2e8f2}
+.q-chip.mine{background:#fff5df;color:#8b5800;border:1px solid #ffe2a3}
+.q-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.q-detail-main{min-width:0}
+.q-detail-title{margin:0 0 8px;font-size:clamp(22px,3vw,30px);line-height:1.3;letter-spacing:-.035em;word-break:break-word}
+.q-detail-desc{margin:0;color:#52627d;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.q-detail-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:#8793a8}
+.q-detail-meta strong{color:#4d5b73;font-weight:800}
+.q-detail-bounty{display:flex;align-items:baseline;gap:4px;padding:9px 12px;border-radius:14px;background:linear-gradient(145deg,#fff7df,#ffe9a7);color:#875500;font-weight:900;white-space:nowrap;border:1px solid #ffdd85;box-shadow:0 5px 12px rgba(217,154,31,.13)}
+.q-detail-bounty b{font-size:25px;letter-spacing:-.04em;line-height:1}
+.q-detail-bounty small{font-size:11px}
+.q-detail-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 6px;padding-top:14px;border-top:1px dashed #e4ebf6}
+.q-detail-toolbar .secondary,.q-detail-toolbar .danger,.q-detail-toolbar .primary{padding:9px 13px;font-size:12px}
+.q-section{margin-top:22px}
+.q-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.q-section-head h3{margin:0;font-size:16px;letter-spacing:-.02em;color:#24324a}
+.q-section-head small{font-size:11.5px;color:#8a97ab}
+.q-answer-composer{padding:15px;border-radius:17px;background:#f7faff;border:1px solid #e3ebf8}
+.q-answer-composer textarea{width:100%;min-height:104px;border:1px solid #d8e2f1;border-radius:13px;background:#fff;padding:12px 13px;font:inherit;font-size:13.5px;line-height:1.7;color:#24324a;outline:none;resize:vertical;transition:.18s}
+.q-answer-composer textarea:focus{border-color:#8bafff;box-shadow:0 0 0 4px rgba(59,110,245,.1)}
+.q-composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:9px}
+.q-composer-actions small{font-size:11px;color:#8a97ab;line-height:1.55}
+.q-composer-actions button{padding:10px 15px;font-size:12px}
+.q-login-note,.q-state-note{display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border-radius:14px;background:#f6f8fc;border:1px solid #e8edf6;color:#67748a;font-size:12.5px;line-height:1.65}
+.q-login-note svg,.q-state-note svg{width:17px;height:17px;flex:0 0 auto;margin-top:1px}
+.q-login-note .secondary{margin-left:auto;padding:8px 11px;font-size:11.5px}
+.q-answer-list{display:flex;flex-direction:column;gap:11px}
+.q-answer-card{border-radius:18px;border:1px solid #e4ebf6;background:#fff;padding:15px 16px}
+.q-answer-card.accepted{border-color:#b9e9d3;background:linear-gradient(180deg,#fbfffd,#f5fdf9);box-shadow:0 8px 22px rgba(20,138,91,.09)}
+.q-answer-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.q-answer-author{font-size:12.5px;font-weight:850;color:#2e415f}
+.q-answer-time{font-size:11px;color:#94a0b2}
+.q-answer-accepted{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:#e9fbf2;color:#08734a;border:1px solid #bdeed5;font-size:10.5px;font-weight:850}
+.q-answer-accepted svg{width:12px;height:12px}
+.q-answer-body{margin:0;color:#34445d;font-size:13.5px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.q-answer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.q-answer-actions .primary{padding:8px 12px;font-size:11.5px}
+.q-comment-list{display:flex;flex-direction:column;gap:7px;margin:12px 0 0;padding:10px 0 0;border-top:1px dashed #e7edf7}
+.q-comment{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.65;color:#5d6c85}
+.q-comment b{color:#334666;font-size:11.5px;white-space:nowrap}
+.q-comment time{color:#9ba6b8;font-size:10.5px;white-space:nowrap}
+.q-comment p{flex:1;margin:0;white-space:pre-wrap;word-break:break-word}
+.q-comment-form{display:flex;gap:7px;align-items:center;margin-top:10px}
+.q-comment-form textarea{min-width:0;flex:1;min-height:38px;max-height:96px;border:1px solid #dce5f3;border-radius:11px;background:#fbfdff;padding:8px 10px;font:inherit;font-size:12px;line-height:1.5;outline:none;resize:vertical}
+.q-comment-form textarea:focus{border-color:#8bafff;background:#fff;box-shadow:0 0 0 3px rgba(59,110,245,.08)}
+.q-comment-form button{padding:8px 11px;font-size:11.5px}
+.q-discussion{padding:15px;border-radius:17px;background:#fbfcff;border:1px solid #e4ebf6}
+.q-discussion .q-comment-list{margin-top:0;padding-top:0;border-top:0}
+.q-empty-answers{padding:20px 14px;border-radius:14px;background:#f8faff;border:1px dashed #d8e2f1;color:#7b889d;font-size:12.5px;line-height:1.65}
+.q-empty-answers strong{display:block;color:#40516d;font-size:13.5px;margin-bottom:4px}
+.q-detail-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.q-detail-footer .secondary{padding:9px 13px;font-size:12px}
+
 .modal{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px}
 .modal-mask{position:absolute;inset:0;background:rgba(15,25,47,.5);backdrop-filter:blur(5px)}
 .modal-panel{position:relative;width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:26px;background:#fff;box-shadow:0 30px 80px rgba(14,25,50,.3);padding:24px}
+.modal-panel.wide{width:min(840px,100%)}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
 .modal-head h2{margin:0;font-size:24px;letter-spacing:-.03em}
 .modal-head p{margin:5px 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
@@ -201,6 +281,11 @@ button:disabled{cursor:not-allowed}
   .profile-head{grid-column:1/-1}
   .profile-actions,.profile-note{grid-column:1/-1}
   .grid{grid-template-columns:1fr}
+  .mode-switch{width:100%}
+  .mode-btn{flex:1;min-width:0}
+  .q-detail-head{flex-direction:column}
+  .q-detail-bounty{align-self:flex-start}
+  .modal-panel.wide{width:min(840px,100%)}
 }
 @media(max-width:560px){
   .wrap{width:calc(100% - 20px)}
@@ -227,6 +312,29 @@ button:disabled{cursor:not-allowed}
   .answer-form{flex-direction:column}
   .answer-form .primary{width:100%}
   .bounty b{font-size:19px}
+  .mode-switch{gap:5px;padding:5px;border-radius:15px;margin-bottom:12px}
+  .mode-btn{padding:8px 10px;border-radius:11px;min-width:0}
+  .mode-btn b{font-size:12.5px}
+  .mode-btn small{font-size:9.5px}
+  .question-card{padding:18px;border-radius:19px}
+  .question-card h2{font-size:17px}
+  .question-card .description{font-size:12.5px}
+  .question-card .q-card-foot{flex-direction:column;align-items:stretch}
+  .question-card .q-card-foot .secondary{width:100%}
+  .q-detail-title{font-size:22px}
+  .q-detail-desc{font-size:12.5px}
+  .q-detail-bounty b{font-size:21px}
+  .q-detail-toolbar .secondary,.q-detail-toolbar .danger{width:100%}
+  .q-section-head h3{font-size:14.5px}
+  .q-answer-card{padding:13px;border-radius:15px}
+  .q-answer-body{font-size:12.5px}
+  .q-comment{flex-wrap:wrap}
+  .q-comment p{flex-basis:100%;order:3}
+  .q-comment time{order:2}
+  .q-comment-form{flex-direction:column;align-items:stretch}
+  .q-comment-form button{width:100%}
+  .q-composer-actions{flex-direction:column;align-items:stretch}
+  .q-composer-actions button{width:100%}
   .modal{padding:10px}
   .modal-panel{padding:20px;border-radius:22px}
   .modal-head h2{font-size:21px}
@@ -267,14 +375,19 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     <div class="hero-copy">
       <span class="eyebrow">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg>
-        Catball Bounty
+        <span id="heroCode">Catball Bounty</span>
       </span>
-      <h1>把难题挂上<br><em>积分悬赏</em></h1>
-      <p>Pro / Ultimate 会员和站长可以出题并押上积分；所有登录用户都能提交答案。第一个答对的人直接拿走悬赏，未解答的题关闭后积分原路退回。</p>
-      <div class="hero-rules">
+      <h1 id="heroTitle">把难题挂上<br><em>积分悬赏</em></h1>
+      <p id="heroCopy">Pro / Ultimate 会员和站长可以出题并押上积分；所有登录用户都能提交答案。第一个答对的人直接拿走悬赏，未解答的题关闭后积分原路退回。</p>
+      <div class="hero-rules" id="rulesBounty">
         <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>出题即托管积分</span>
         <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>答对自动到账</span>
         <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>答案仅服务端保存</span>
+      </div>
+      <div class="hero-rules" id="rulesQuestions" hidden>
+        <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/></svg>任何登录用户可提问</span>
+        <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/></svg>回答与讨论都公开</span>
+        <span class="rule-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>采纳后奖励答者</span>
       </div>
     </div>
 
@@ -294,7 +407,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
       <div class="profile-actions">
         <button class="primary" id="openCreateBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          发布悬赏
+          <span id="openCreateLabel">发布悬赏</span>
         </button>
         <button class="secondary" id="refreshMeBtn" type="button" title="刷新账号状态">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14.6-4M4 5v4h4M4 13a8 8 0 0 0 14.6 4M20 19v-4h-4"/></svg>
@@ -306,12 +419,27 @@ body.is-modal-open .cb-account-launcher{display:none!important}
 
   <div id="banner" class="banner info" hidden></div>
 
+  <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="题目悬赏模式">
+    <button class="mode-btn active" type="button" data-mode="bounty" role="tab" aria-selected="true">
+      <b>题目悬赏</b><small>固定答案 · 答对即奖</small>
+    </button>
+    <button class="mode-btn" type="button" data-mode="questions" role="tab" aria-selected="false">
+      <b>提问讨论</b><small>任何人可发 · 采纳有奖</small>
+    </button>
+  </div>
+
   <div class="toolbar">
     <div class="tabs" id="tabs" role="tablist" aria-label="悬赏筛选">
       <button class="tab active" type="button" data-filter="all">全部<span data-count="all">0</span></button>
       <button class="tab" type="button" data-filter="open">悬赏中<span data-count="open">0</span></button>
       <button class="tab" type="button" data-filter="solved">已揭晓<span data-count="solved">0</span></button>
       <button class="tab" type="button" data-filter="mine">我的参与<span data-count="mine">0</span></button>
+    </div>
+    <div class="tabs" id="questionTabs" role="tablist" aria-label="提问筛选" hidden>
+      <button class="tab active" type="button" data-qfilter="all">全部<span data-qcount="all">0</span></button>
+      <button class="tab" type="button" data-qfilter="open">待解决<span data-qcount="open">0</span></button>
+      <button class="tab" type="button" data-qfilter="accepted">已采纳<span data-qcount="accepted">0</span></button>
+      <button class="tab" type="button" data-qfilter="mine">我的提问<span data-qcount="mine">0</span></button>
     </div>
     <div class="toolbar-right">
       <span class="updated" id="updatedAt">正在读取…</span>
@@ -327,7 +455,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   </section>
 
   <footer class="footer">
-    题目与答案保存在猫球小站 Supabase · <a href="index.html">返回首页</a>
+    题目、提问与回答保存在猫球小站 Supabase · <a href="index.html">返回首页</a>
   </footer>
 </main>
 
@@ -389,6 +517,77 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   </section>
 </div>
 
+<div class="modal" id="questionCreateModal" hidden>
+  <div class="modal-mask" data-action="close-question-create"></div>
+  <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="questionCreateTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="questionCreateTitle">发起一个问题</h2>
+        <p>任何登录用户都能提问。提问奖励会先托管，问题被采纳后直接发给回答者；未采纳就关闭会原路退回。</p>
+      </div>
+      <button class="icon-btn" type="button" data-action="close-question-create" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6l-12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="questionForm">
+      <div class="field">
+        <label for="questionTitle">问题标题 <span>1~80 字</span></label>
+        <input id="questionTitle" name="title" maxlength="80" required placeholder="例如：Godot 网页版怎么减少首次加载时间？">
+      </div>
+
+      <div class="field">
+        <label for="questionDescription">问题描述 <span>1~3000 字</span></label>
+        <textarea id="questionDescription" name="description" maxlength="3000" required placeholder="把背景、你已经尝试过的方法、希望得到什么样的回答写清楚…" style="min-height:132px"></textarea>
+        <small>回答和讨论会公开显示；提问者可以采纳其中一个回答。</small>
+      </div>
+
+      <div class="field">
+        <label for="questionBounty">采纳奖励 <span id="questionBountyLimit">当前最多 0 分</span></label>
+        <div class="bounty-row">
+          <input id="questionBounty" name="bounty" type="number" inputmode="numeric" min="1" step="1" value="20" required>
+          <div class="bounty-quick" aria-label="快捷奖励金额">
+            <button class="quick" type="button" data-qbounty="10">10</button>
+            <button class="quick" type="button" data-qbounty="20">20</button>
+            <button class="quick" type="button" data-qbounty="50">50</button>
+            <button class="quick" type="button" data-qbounty="100">100</button>
+          </div>
+        </div>
+        <small>发布时立即从你的积分中扣除；采纳回答后发给对方，关闭未采纳的问题会全额退回。</small>
+      </div>
+
+      <div class="form-note" id="questionCreateNote">正在确认提问权限…</div>
+      <div class="form-error" id="questionCreateError" role="alert"></div>
+
+      <div class="form-actions">
+        <button class="ghost" type="button" data-action="close-question-create">取消</button>
+        <button class="primary" id="questionCreateBtn" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/></svg>
+          托管积分并提问
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal" id="questionDetailModal" hidden>
+  <div class="modal-mask" data-action="close-question-detail"></div>
+  <section class="modal-panel wide" role="dialog" aria-modal="true" aria-labelledby="questionDetailTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="questionDetailTitle">回答与讨论</h2>
+        <p id="questionDetailSub">问题详情</p>
+      </div>
+      <button class="icon-btn" type="button" data-action="close-question-detail" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6l-12 12"/></svg>
+      </button>
+    </div>
+    <div id="questionDetailBody">
+      <div class="loading">正在读取回答…</div>
+    </div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/account.js"></script>
@@ -407,11 +606,32 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   const BOUNTY_INPUT = document.getElementById("problemBounty");
   const CREATE_NOTE = document.getElementById("createPermissionNote");
   const BOUNTY_LIMIT = document.getElementById("bountyLimit");
+  const QUESTION_MODAL = document.getElementById("questionCreateModal");
+  const QUESTION_FORM = document.getElementById("questionForm");
+  const QUESTION_ERROR = document.getElementById("questionCreateError");
+  const QUESTION_BTN = document.getElementById("questionCreateBtn");
+  const QUESTION_BOUNTY_INPUT = document.getElementById("questionBounty");
+  const QUESTION_NOTE = document.getElementById("questionCreateNote");
+  const QUESTION_BOUNTY_LIMIT = document.getElementById("questionBountyLimit");
+  const QUESTION_DETAIL = document.getElementById("questionDetailModal");
+  const QUESTION_DETAIL_BODY = document.getElementById("questionDetailBody");
 
   const state = {
     me: null,
     items: [],
     filter: "all",
+    mode: "bounty",
+    questionFilter: "all",
+    questions: [],
+    questionsLoaded: false,
+    questionsLoading: false,
+    questionsBusy: false,
+    questionsPromise: null,
+    questionsQueued: false,
+    questionsLastOk: false,
+    questionsSetup: false,
+    questionsUpdated: "",
+    questionSeq: 0,
     initialLoading: true,
     listLoaded: false,
     listBusy: false,
@@ -428,6 +648,10 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     meLoaded: false,
     createOpening: false,
     listAuthKey: null,
+    detailId: "",
+    detailData: null,
+    detailLoading: false,
+    detailSeq: 0,
   };
   let toastTimer = 0;
   const REFRESH_LIST_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14.6-4M4 5v4h4M4 13a8 8 0 0 0 14.6 4M20 19v-4h-4"/></svg>刷新列表';
@@ -596,13 +820,17 @@ body.is-modal-open .cb-account-launcher{display:none!important}
 
   function updateListBusyUi() {
     const button = document.getElementById("refreshListBtn");
-    button.disabled = state.listBusy;
-    button.innerHTML = state.listBusy ? REFRESHING_LIST_HTML : REFRESH_LIST_HTML;
-    if (state.listBusy) {
-      document.getElementById("updatedAt").textContent = state.listLoaded ? "更新中…" : "正在读取…";
+    const questions = state.mode === "questions";
+    const busy = questions ? state.questionsBusy : state.listBusy;
+    const loaded = questions ? state.questionsLoaded : state.listLoaded;
+    const updated = questions ? state.questionsUpdated : state.lastUpdated;
+    button.disabled = busy;
+    button.innerHTML = busy ? REFRESHING_LIST_HTML : REFRESH_LIST_HTML;
+    if (busy) {
+      document.getElementById("updatedAt").textContent = loaded ? "更新中…" : "正在读取…";
     } else {
-      document.getElementById("updatedAt").textContent = state.lastUpdated
-        ? `更新于 ${formatTime(state.lastUpdated)}`
+      document.getElementById("updatedAt").textContent = updated
+        ? `更新于 ${formatTime(updated)}`
         : "尚未更新";
     }
   }
@@ -673,6 +901,77 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     return state.listPromise;
   }
 
+  async function fetchQuestionsOnce() {
+    const seq = ++state.questionSeq;
+    const initial = !state.questionsLoaded;
+    state.questionsLoading = true;
+    state.questionsBusy = true;
+    if (initial) renderList();
+    updateListBusyUi();
+    let success = false;
+
+    try {
+      const data = await api("questions");
+      if (seq !== state.questionSeq) return;
+
+      if (!data.ok) {
+        state.questionsLastOk = false;
+        const setupMessage = /未知操作|尚未部署|未初始化/.test(String(data.msg || ""));
+        state.questionsSetup = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED" || setupMessage;
+        if (!state.questionsLoaded) state.questions = [];
+        if (state.mode === "questions") {
+          setBanner(state.questionsSetup
+            ? "提问接口尚未部署，请先执行 20261226_problems_questions.sql 并重新部署 problems Edge Function。"
+            : (data.msg || "提问列表读取失败，请稍后重试"), state.questionsSetup ? "info" : "error");
+        }
+        return;
+      }
+
+      state.questions = Array.isArray(data.questions) ? data.questions : [];
+      state.questionsSetup = Boolean(data.setupRequired) || data.code === "FUNCTION_NOT_DEPLOYED";
+      state.questionsLoaded = true;
+      state.questionsLastOk = true;
+      state.questionsUpdated = new Date().toISOString();
+      if (state.mode === "questions") {
+        setBanner(data.setupRequired ? (data.msg || "提问数据库尚未初始化") : "");
+      }
+      success = true;
+    } catch (error) {
+      console.error("questions list refresh failed", error);
+      state.questionsLastOk = false;
+      if (state.mode === "questions") setBanner("提问列表读取失败，请稍后重试", "error");
+    } finally {
+      if (seq === state.questionSeq) {
+        state.questionsBusy = false;
+        state.questionsLoading = false;
+        updateListBusyUi();
+        renderList();
+        if (success) renderMe();
+      }
+    }
+  }
+
+  async function refreshQuestions() {
+    if (state.questionsPromise) {
+      state.questionsQueued = true;
+      return state.questionsPromise;
+    }
+    state.questionsQueued = false;
+    state.questionsPromise = (async () => {
+      do {
+        state.questionsQueued = false;
+        await fetchQuestionsOnce();
+      } while (state.questionsQueued);
+    })().finally(() => {
+      state.questionsPromise = null;
+      if (state.questionsQueued) {
+        state.questionsQueued = false;
+        refreshQuestions();
+      }
+    });
+    return state.questionsPromise;
+  }
+
   function listFingerprint() {
     let email = "";
     try {
@@ -691,6 +990,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
       if (fingerprint !== state.listAuthKey) {
         state.listAuthKey = fingerprint;
         refreshList();
+        if (state.questionsLoaded) refreshQuestions();
       }
     }, 500);
   }
@@ -716,20 +1016,30 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     const pointsEl = document.getElementById("mePoints");
     const hintEl = document.getElementById("meHint");
 
+    const questions = state.mode === "questions";
     nameEl.textContent = me.authenticated ? (me.displayName || (me.isAdmin ? "站长" : "猫球用户")) : "访客";
     subEl.textContent = me.authenticated
       ? (me.shared ? "共用账户 · 仅可浏览" : `已登录 · ${me.membershipTier === "ultimate" ? "Ultimate" : me.membershipTier === "pro" ? "Pro" : "普通"}权限`)
-      : "登录后查看悬赏积分";
+      : (questions ? "登录后提问、回答与讨论" : "登录后查看悬赏积分");
     badgeEl.textContent = badge.text;
     badgeEl.className = `profile-badge ${badge.cls}`;
     pointsEl.textContent = fmtPoints(me.points);
+    document.getElementById("openCreateLabel").textContent = questions ? "我要提问" : "发布悬赏";
 
     if (!me.authenticated) {
-      hintEl.textContent = "登录后可提交答案；Pro / Ultimate 会员或站长可发布悬赏。";
+      hintEl.textContent = questions
+        ? "登录后可以发起提问、回答别人的问题，也可以参与讨论。"
+        : "登录后可提交答案；Pro / Ultimate 会员或站长可发布悬赏。";
     } else if (me.shared) {
-      hintEl.textContent = "PUBLIC 共用账户不能发布悬赏或提交答案，避免多人共用同一积分池。";
+      hintEl.textContent = questions
+        ? "PUBLIC 共用账户可以浏览提问，但不能发布、回答或参与讨论。"
+        : "PUBLIC 共用账户不能发布悬赏或提交答案，避免多人共用同一积分池。";
     } else if (me.isAdmin) {
-      hintEl.textContent = "站长身份：可发布任意悬赏，并可关闭仍未解答的悬赏。";
+      hintEl.textContent = questions
+        ? "站长身份：可以提问、回答和讨论，也可以关闭未采纳的问题。"
+        : "站长身份：可发布任意悬赏，并可关闭仍未解答的悬赏。";
+    } else if (questions) {
+      hintEl.textContent = "任何登录用户都能提问；采纳一个回答后，托管积分会发给答者。";
     } else if (me.canPost) {
       hintEl.textContent = `${me.membershipTier === "ultimate" ? "Ultimate" : "Pro"} 会员权益：可发布悬赏并托管积分。`;
     } else {
@@ -738,6 +1048,8 @@ body.is-modal-open .cb-account-launcher{display:none!important}
 
     BOUNTY_LIMIT.textContent = `当前最多 ${fmtPoints(me.points)} 分`;
     BOUNTY_INPUT.max = String(Math.max(1, Number(me.points) || 0));
+    QUESTION_BOUNTY_LIMIT.textContent = `当前最多 ${fmtPoints(me.points)} 分`;
+    QUESTION_BOUNTY_INPUT.max = String(Math.max(1, Number(me.points) || 0));
   }
 
   function statusInfo(item) {
@@ -832,7 +1144,105 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     return state.items;
   }
 
+  function questionStatusInfo(item) {
+    if (item.status === "accepted") return { text: "已采纳", cls: "accepted" };
+    if (item.status === "closed") return { text: "已关闭", cls: "closed" };
+    return { text: "征集中", cls: "open" };
+  }
+
+  function questionCard(item) {
+    const status = questionStatusInfo(item);
+    const acceptedLine = item.status === "accepted" && item.acceptedName
+      ? `<div class="accepted-line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>已采纳 ${esc(item.acceptedName)} 的回答</div>`
+      : item.status === "closed"
+        ? `<div class="accepted-line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 6 6M15 9l-6 6"/><circle cx="12" cy="12" r="9"/></svg>未采纳回答，奖励已退回提问者</div>`
+        : "";
+    return `
+      <article class="question-card ${esc(item.status)}">
+        <div class="card-top">
+          <div class="badges">
+            <span class="q-chip ${status.cls}">${status.text}</span>
+            ${item.isAsker ? '<span class="q-chip mine">我的提问</span>' : ""}
+            ${item.myAnswer ? '<span class="q-chip open">我已回答</span>' : ""}
+          </div>
+          <div class="bounty" title="采纳奖励 ${fmtPoints(item.bounty)} 积分">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.5 9.5h5M9.5 12h5M12 7v10"/></svg>
+            <b>${fmtPoints(item.bounty)}</b><small>积分</small>
+          </div>
+        </div>
+        <h2>${esc(item.title)}</h2>
+        <p class="description">${esc(item.description)}</p>
+        ${acceptedLine}
+        <div class="q-stats">
+          <span>提问者 <b>${esc(item.askerName || "猫球")}</b></span>
+          <span><b>${fmtPoints(item.answerCount)}</b> 个回答</span>
+          <span><b>${fmtPoints(item.commentCount)}</b> 条讨论</span>
+          <span class="role-dot" aria-hidden="true"></span>
+          <span>${esc(formatTime(item.createdAt))}</span>
+        </div>
+        <div class="q-card-foot">
+          <span class="updated">${item.status === "open" ? "等待大家回答" : status.text}</span>
+          <button class="secondary" type="button" data-action="open-question" data-question-id="${esc(item.id)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/></svg>
+            ${item.status !== "open" ? "查看问题" : item.answerCount ? `查看 ${fmtPoints(item.answerCount)} 个回答` : "去回答这个问题"}
+          </button>
+        </div>
+      </article>`;
+  }
+
+  function filteredQuestions() {
+    if (state.questionFilter === "open") return state.questions.filter((item) => item.status === "open");
+    if (state.questionFilter === "accepted") return state.questions.filter((item) => item.status === "accepted");
+    if (state.questionFilter === "mine") return state.questions.filter((item) => item.isAsker);
+    return state.questions;
+  }
+
+  function renderQuestions() {
+    const counts = {
+      all: state.questions.length,
+      open: state.questions.filter((item) => item.status === "open").length,
+      accepted: state.questions.filter((item) => item.status === "accepted").length,
+      mine: state.questions.filter((item) => item.isAsker || item.myAnswer).length,
+    };
+    document.querySelectorAll("[data-qcount]").forEach((el) => {
+      el.textContent = String(counts[el.dataset.qcount] || 0);
+    });
+    document.querySelectorAll("[data-qfilter]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.qfilter === state.questionFilter);
+    });
+
+    if (state.questionsLoading && !state.questionsLoaded) {
+      LIST.innerHTML = '<div class="loading">正在读取提问列表…</div>';
+      return;
+    }
+    if (state.questionsSetup) {
+      LIST.innerHTML = `
+        <div class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M9 9h6M9 13h4"/></svg>
+          <strong>提问区还在初始化</strong>
+          <p>请站长先在 Supabase 执行 <code>20261226_problems_questions.sql</code>，再部署 <code>problems</code> Edge Function；部署步骤见 <code>PROBLEMS_DEPLOY.md</code>。</p>
+        </div>`;
+      return;
+    }
+    const items = filteredQuestions();
+    if (!items.length) {
+      const text = state.questionFilter === "mine" ? "你还没有提问。" : state.questionFilter === "open" ? "现在没有待解决的问题。" : state.questionFilter === "accepted" ? "还没有问题被采纳。" : "这里还没有提问。";
+      LIST.innerHTML = `
+        <div class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M9 9h6M9 13h4"/></svg>
+          <strong>${esc(text)}</strong>
+          <p>任何登录用户都能发起提问；把问题说清楚，大家来回答，采纳后奖励积分。</p>
+        </div>`;
+      return;
+    }
+    LIST.innerHTML = items.map(questionCard).join("");
+  }
+
   function renderList() {
+    if (state.mode === "questions") {
+      renderQuestions();
+      return;
+    }
     const counts = {
       all: state.items.length,
       open: state.items.filter((item) => item.status === "open").length,
@@ -878,6 +1288,12 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     LIST.innerHTML = items.map(card).join("");
   }
 
+  function syncBodyLock() {
+    const anyOpen = [MODAL, QUESTION_MODAL, QUESTION_DETAIL].some((modal) => modal && !modal.hidden);
+    document.body.classList.toggle("is-modal-open", anyOpen);
+    document.body.style.overflow = anyOpen ? "hidden" : "";
+  }
+
   function openCreate() {
     CREATE_ERROR.textContent = "";
     FORM.reset();
@@ -892,19 +1308,18 @@ body.is-modal-open .cb-account-launcher{display:none!important}
         : "当前账号不能出题：需要 Pro / Ultimate 会员或站长。";
     CREATE_BTN.disabled = false;
     MODAL.hidden = false;
-    document.body.classList.add("is-modal-open");
-    document.body.style.overflow = "hidden";
+    syncBodyLock();
     setTimeout(() => document.getElementById("problemTitle").focus(), 30);
   }
 
   function closeCreate() {
     MODAL.hidden = true;
-    document.body.classList.remove("is-modal-open");
-    document.body.style.overflow = "";
+    syncBodyLock();
     CREATE_ERROR.textContent = "";
   }
 
   async function handleOpenCreate() {
+    if (state.mode === "questions") return handleOpenQuestionCreate();
     if (state.createOpening) return;
     state.createOpening = true;
     try {
@@ -979,6 +1394,362 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     return false;
   }
 
+
+  function openQuestionCreate() {
+    QUESTION_ERROR.textContent = "";
+    QUESTION_FORM.reset();
+    QUESTION_BOUNTY_INPUT.value = "20";
+    const me = currentMe();
+    QUESTION_BOUNTY_LIMIT.textContent = `当前最多 ${fmtPoints(me.points)} 分`;
+    QUESTION_BOUNTY_INPUT.max = String(Math.max(1, Number(me.points) || 0));
+    QUESTION_NOTE.textContent = me.isAdmin
+      ? "站长身份可以直接提问，任何登录用户也都能提问。"
+      : "任何登录用户都能提问；采纳一个回答后奖励会发给答者。";
+    QUESTION_BTN.disabled = false;
+    QUESTION_MODAL.hidden = false;
+    syncBodyLock();
+    setTimeout(() => document.getElementById("questionTitle").focus(), 30);
+  }
+
+  function closeQuestionCreate() {
+    QUESTION_MODAL.hidden = true;
+    syncBodyLock();
+    QUESTION_ERROR.textContent = "";
+  }
+
+  async function handleOpenQuestionCreate() {
+    if (state.createOpening) return;
+    state.createOpening = true;
+    try {
+      const ok = await ensureLogin("发起提问需要登录猫球账号。", { refresh: false });
+      if (!ok) return;
+      let me = currentMe();
+      if (!state.meLoaded || !me.authenticated) {
+        await refreshMe({ queue: false });
+        me = currentMe();
+      }
+      if (me.shared) {
+        showToast("PUBLIC 共用账户不能发布提问", "error");
+        return;
+      }
+      openQuestionCreate();
+    } finally {
+      state.createOpening = false;
+    }
+  }
+
+  async function handleCreateQuestion(event) {
+    event.preventDefault();
+    QUESTION_ERROR.textContent = "";
+    const me = currentMe();
+    const title = document.getElementById("questionTitle").value.trim();
+    const description = document.getElementById("questionDescription").value.trim();
+    const bounty = Number(QUESTION_BOUNTY_INPUT.value);
+
+    if (!title || title.length > 80) {
+      QUESTION_ERROR.textContent = "问题标题需要 1~80 个字符";
+      return;
+    }
+    if (!description || description.length > 3000) {
+      QUESTION_ERROR.textContent = "问题描述需要 1~3000 个字符";
+      return;
+    }
+    if (!Number.isSafeInteger(bounty) || bounty < 1) {
+      QUESTION_ERROR.textContent = "采纳奖励需要是大于 0 的整数";
+      return;
+    }
+    if (bounty > (Number(me.points) || 0)) {
+      QUESTION_ERROR.textContent = `积分不足：当前最多只能托管 ${fmtPoints(me.points)} 分`;
+      return;
+    }
+
+    QUESTION_BTN.disabled = true;
+    QUESTION_BTN.textContent = "发布中…";
+    try {
+      const data = await api("ask", { title, description, bounty });
+      if (!data.ok) {
+        if (data.code === "SHARED_ACCOUNT") {
+          QUESTION_ERROR.textContent = "PUBLIC 共用账户不能提问。";
+        } else if (data.code === "UNAUTHORIZED") {
+          QUESTION_ERROR.textContent = "登录已过期，请重新登录后再试。";
+        } else {
+          QUESTION_ERROR.textContent = data.msg || "发布提问失败，请稍后重试";
+        }
+        if (data.code === "SETUP_REQUIRED") showToast(data.msg || "提问数据库尚未初始化", "error");
+        return;
+      }
+      applyPayload(data);
+      closeQuestionCreate();
+      showToast(data.msg || "提问已发布", "success");
+      setMode("questions");
+      await Promise.all([refreshMe(), refreshQuestions()]);
+      if (data.questionId) openQuestionDetail(data.questionId);
+    } catch (error) {
+      console.error(error);
+      QUESTION_ERROR.textContent = "网络请求失败，请稍后重试";
+    } finally {
+      QUESTION_BTN.disabled = false;
+      QUESTION_BTN.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/></svg>托管积分并提问';
+    }
+  }
+
+  function questionCommentHtml(comment) {
+    return `<div class="q-comment"><b>${esc(comment.authorName || "猫球")}${comment.isMine ? "（我）" : ""}</b><p>${esc(comment.body)}</p><time>${esc(formatTime(comment.createdAt))}</time></div>`;
+  }
+
+  function questionCommentsHtml(comments, canDiscuss, answerId = "") {
+    const list = comments.length
+      ? `<div class="q-comment-list">${comments.map(questionCommentHtml).join("")}</div>`
+      : (canDiscuss ? "" : `<div class="q-comment-list"><div class="q-comment"><p>还没有讨论。</p></div></div>`);
+    const form = canDiscuss
+      ? `<form class="q-comment-form" data-answer-id="${esc(answerId)}">
+          <textarea maxlength="1000" placeholder="${answerId ? "回复这条回答…" : "参与讨论…"}" aria-label="讨论内容"></textarea>
+          <button class="secondary" type="submit">发送</button>
+        </form>`
+      : "";
+    return `${list}${form}`;
+  }
+
+  function questionComposerHtml(q, myAnswerId) {
+    if (!q.authenticated) {
+      return `<div class="q-login-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span>登录后可以回答问题、采纳回答并参与讨论。</span><button class="secondary" type="button" data-action="login">登录</button></div>`;
+    }
+    if (q.shared) {
+      return `<div class="q-state-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>PUBLIC 共用账户可以浏览，但不能发布回答或讨论。</span></div>`;
+    }
+    if (q.status !== "open") {
+      return `<div class="q-state-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg><span>这个问题已经${q.status === "accepted" ? "被采纳" : "关闭"}，不能再提交新回答${q.status === "accepted" ? "；仍可在下面继续讨论" : ""}。</span></div>`;
+    }
+    if (q.isAsker) {
+      return `<div class="q-state-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="M9 12h6"/></svg><span>这是你的提问。你可以等待回答，也可以在讨论区补充说明；采纳一个回答后奖励会发给对方。</span></div>`;
+    }
+    if (myAnswerId) {
+      return `<div class="q-state-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg><span>你已经回答过这个问题，可以在讨论区继续补充。</span></div>`;
+    }
+    if (!q.canAnswer) {
+      return `<div class="q-state-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span>当前暂时不能回答。请先回首页完成一次云端同步，建立云端存档后再试。</span></div>`;
+    }
+    return `<div class="q-answer-composer">
+      <form id="qAnswerForm">
+        <textarea id="qAnswerBody" maxlength="2000" placeholder="写下你的回答；把思路、步骤或可复用的经验说清楚…" aria-label="你的回答"></textarea>
+        <div class="q-composer-actions">
+          <small>每个账号每题可以发布 1 条回答；发布后仍可在讨论区补充。</small>
+          <button class="primary" type="submit">发布回答</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  function renderQuestionDetail(data) {
+    const q = data.question || {};
+    const answers = Array.isArray(data.answers) ? data.answers : [];
+    const discussion = Array.isArray(data.discussion) ? data.discussion : [];
+    const status = questionStatusInfo(q);
+    document.getElementById("questionDetailSub").textContent = `提问者 ${q.askerName || "猫球"} · ${formatTime(q.createdAt)}`;
+    const acceptedLine = q.status === "accepted"
+      ? `<div class="q-state-note" style="margin:12px 0 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg><span>已采纳 ${esc(q.acceptedName || "对方")} 的回答，${fmtPoints(q.bounty)} 积分已发放。</span></div>`
+      : q.status === "closed"
+        ? `<div class="q-state-note" style="margin:12px 0 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 6 6M15 9l-6 6"/><circle cx="12" cy="12" r="9"/></svg><span>这个问题已关闭，未被采纳时奖励会退回提问者。</span></div>`
+        : "";
+
+    const answersHtml = answers.length
+      ? answers.map((answer) => `
+        <article class="q-answer-card${answer.isAccepted ? " accepted" : ""}">
+          <div class="q-answer-head">
+            <span class="q-answer-author">${esc(answer.authorName || "猫球")}${answer.isMine ? "（我）" : ""}</span>
+            <span class="q-answer-time">${esc(formatTime(answer.createdAt))}</span>
+            ${answer.isAccepted ? `<span class="q-answer-accepted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>已采纳</span>` : ""}
+            ${answer.isMine ? '<span class="q-chip mine">我的回答</span>' : ""}
+          </div>
+          <p class="q-answer-body">${esc(answer.body)}</p>
+          <div class="q-answer-actions">
+            ${q.canAccept && !answer.isAccepted && !answer.isMine
+              ? `<button class="primary" type="button" data-action="accept-answer" data-answer-id="${esc(answer.id)}">采纳这个回答 · ${fmtPoints(q.bounty)} 积分</button>`
+              : ""}
+          </div>
+          ${questionCommentsHtml(Array.isArray(answer.comments) ? answer.comments : [], q.canDiscuss, answer.id)}
+        </article>`).join("")
+      : `<div class="q-empty-answers"><strong>还没有回答</strong>把你知道的思路写下来，提问者采纳后就能拿到奖励。</div>`;
+
+    QUESTION_DETAIL_BODY.innerHTML = `
+      <div class="q-detail-head">
+        <div class="q-detail-main">
+          <div class="badges" style="margin-bottom:9px"><span class="q-chip ${status.cls}">${status.text}</span>${q.isAsker ? '<span class="q-chip mine">我的提问</span>' : ""}</div>
+          <h2 class="q-detail-title">${esc(q.title)}</h2>
+          <p class="q-detail-desc">${esc(q.description)}</p>
+          <div class="q-detail-meta">
+            <span>提问者 <strong>${esc(q.askerName || "猫球")}</strong></span>
+            <span class="role-dot" aria-hidden="true"></span>
+            <span>${esc(formatTime(q.createdAt))}</span>
+            <span class="role-dot" aria-hidden="true"></span>
+            <span>${fmtPoints(answers.length)} 个回答 · ${fmtPoints(discussion.length + answers.reduce((sum, item) => sum + (item.comments?.length || 0), 0))} 条讨论</span>
+          </div>
+        </div>
+        <div class="q-detail-bounty" title="采纳奖励 ${fmtPoints(q.bounty)} 积分">
+          <b>${fmtPoints(q.bounty)}</b><small>积分</small>
+        </div>
+      </div>
+      ${acceptedLine}
+      <div class="q-detail-toolbar">
+        <button class="secondary" type="button" data-action="refresh-question-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14.6-4M4 5v4h4M4 13a8 8 0 0 0 14.6 4M20 19v-4h-4"/></svg>
+          刷新回答
+        </button>
+        ${q.canClose ? `<button class="danger" type="button" data-action="close-question">关闭问题并退回积分</button>` : ""}
+      </div>
+      <div class="q-section">
+        <div class="q-section-head"><h3>写回答</h3><small>每个账号可以发布 1 条回答</small></div>
+        ${questionComposerHtml(q, data.myAnswerId)}
+      </div>
+      <div class="q-section">
+        <div class="q-section-head"><h3>全部回答</h3><small>${fmtPoints(answers.length)} 条</small></div>
+        <div class="q-answer-list">${answersHtml}</div>
+      </div>
+      <div class="q-section">
+        <div class="q-discussion">
+          <div class="q-section-head"><h3>讨论区</h3><small>围绕问题本身补充说明</small></div>
+          ${questionCommentsHtml(discussion, q.canDiscuss)}
+        </div>
+      </div>`;
+  }
+
+  async function openQuestionDetail(questionId) {
+    if (!questionId) return;
+    const seq = ++state.detailSeq;
+    state.detailId = questionId;
+    state.detailData = null;
+    state.detailLoading = true;
+    QUESTION_DETAIL.hidden = false;
+    syncBodyLock();
+    document.getElementById("questionDetailTitle").textContent = "回答与讨论";
+    document.getElementById("questionDetailSub").textContent = "正在读取问题…";
+    QUESTION_DETAIL_BODY.innerHTML = '<div class="loading">正在读取回答…</div>';
+    try {
+      const data = await api("questionDetail", { questionId });
+      if (seq !== state.detailSeq) return;
+      if (!data.ok) {
+        QUESTION_DETAIL_BODY.innerHTML = `<div class="q-empty-answers"><strong>读取失败</strong>${esc(data.msg || "问题不存在或服务暂不可用")}</div>`;
+        return;
+      }
+      state.detailData = data;
+      renderQuestionDetail(data);
+    } catch (error) {
+      console.error(error);
+      if (seq === state.detailSeq) {
+        QUESTION_DETAIL_BODY.innerHTML = '<div class="q-empty-answers"><strong>读取失败</strong>网络请求失败，请稍后重试。</div>';
+      }
+    } finally {
+      if (seq === state.detailSeq) state.detailLoading = false;
+    }
+  }
+
+  async function handleQuestionAnswer(event) {
+    event.preventDefault();
+    const form = event.target.closest("#qAnswerForm");
+    if (!form) return;
+    const body = document.getElementById("qAnswerBody");
+    const answer = String(body?.value || "").trim();
+    if (!answer) {
+      showToast("先写下你的回答", "error");
+      body?.focus();
+      return;
+    }
+    if (answer.length > 2000) {
+      showToast("回答最多 2000 个字符", "error");
+      return;
+    }
+    const btn = form.querySelector("button[type='submit']");
+    if (btn) { btn.disabled = true; btn.textContent = "发布中…"; }
+    try {
+      const data = await api("answer", { questionId: state.detailId, answer });
+      if (!data.ok) {
+        showToast(data.msg || "回答发布失败，请稍后重试", "error");
+        return;
+      }
+      showToast("回答已发布", "success");
+      await openQuestionDetail(state.detailId);
+      refreshQuestions();
+    } catch (error) {
+      console.error(error);
+      showToast("网络请求失败，请稍后重试", "error");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "发布回答"; }
+    }
+  }
+
+  async function handleQuestionComment(event) {
+    event.preventDefault();
+    const form = event.target.closest(".q-comment-form");
+    if (!form) return;
+    const textarea = form.querySelector("textarea");
+    const comment = String(textarea?.value || "").trim();
+    const answerId = form.dataset.answerId || "";
+    if (!comment) {
+      showToast("先写点内容再发送", "error");
+      textarea?.focus();
+      return;
+    }
+    if (comment.length > 1000) {
+      showToast("讨论最多 1000 个字符", "error");
+      return;
+    }
+    const btn = form.querySelector("button[type='submit']");
+    if (btn) { btn.disabled = true; btn.textContent = "发送中…"; }
+    try {
+      const data = await api("comment", { questionId: state.detailId, answerId, body: comment });
+      if (!data.ok) {
+        showToast(data.msg || "讨论发送失败，请稍后重试", "error");
+        return;
+      }
+      showToast("讨论已发送", "success");
+      await openQuestionDetail(state.detailId);
+      refreshQuestions();
+    } catch (error) {
+      console.error(error);
+      showToast("网络请求失败，请稍后重试", "error");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "发送"; }
+    }
+  }
+
+  async function handleAcceptAnswer(answerId) {
+    if (!answerId) return;
+    const answer = state.detailData?.answers?.find((item) => item.id === answerId);
+    const name = answer?.authorName || "对方";
+    const bounty = Number(state.detailData?.question?.bounty) || 0;
+    if (!window.confirm(`采纳 ${name} 的回答后，${fmtPoints(bounty)} 积分会立即发给对方，且不能撤销。确定采纳吗？`)) return;
+    try {
+      const data = await api("acceptAnswer", { questionId: state.detailId, answerId });
+      if (!data.ok) {
+        showToast(data.msg || "采纳失败，请稍后重试", "error");
+        return;
+      }
+      applyPayload(data);
+      showToast(data.msg || "已采纳回答，奖励已发放", "success");
+      await Promise.all([refreshMe(), openQuestionDetail(state.detailId), refreshQuestions()]);
+    } catch (error) {
+      console.error(error);
+      showToast("网络请求失败，请稍后重试", "error");
+    }
+  }
+
+  async function handleCloseQuestion() {
+    if (!window.confirm("关闭后这个问题不能再被回答，也不能再采纳；托管的积分会退回提问者。确定关闭吗？")) return;
+    try {
+      const data = await api("closeQuestion", { questionId: state.detailId });
+      if (!data.ok) {
+        showToast(data.msg || "关闭失败，请稍后重试", "error");
+        return;
+      }
+      if (data.state) applyPayload(data);
+      showToast(data.msg || "问题已关闭，积分已退回", "success");
+      await Promise.all([refreshMe(), openQuestionDetail(state.detailId), refreshQuestions()]);
+    } catch (error) {
+      console.error(error);
+      showToast("网络请求失败，请稍后重试", "error");
+    }
+  }
+
   async function handleSubmit(event) {
     const form = event.target.closest(".answer-form");
     if (!form) return;
@@ -1043,41 +1814,133 @@ body.is-modal-open .cb-account-launcher{display:none!important}
     }
   }
 
+  function setMode(mode, options = {}) {
+    if (mode !== "bounty" && mode !== "questions") return;
+    state.mode = mode;
+    const questions = mode === "questions";
+    document.querySelectorAll("[data-mode]").forEach((button) => {
+      const active = button.dataset.mode === mode;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.getElementById("heroCode").textContent = questions ? "Catball Q&A" : "Catball Bounty";
+    document.getElementById("heroTitle").innerHTML = questions
+      ? '有问题就问<br><em>采纳有奖</em>'
+      : '把难题挂上<br><em>积分悬赏</em>';
+    document.getElementById("heroCopy").textContent = questions
+      ? "任何登录用户都能提问并托管积分；大家来回答、补充思路、参与讨论。提问者采纳一个回答后，奖励积分立即发给回答者；未采纳就关闭则原路退回。"
+      : "Pro / Ultimate 会员和站长可以出题并押上积分；所有登录用户都能提交答案。第一个答对的人直接拿走悬赏，未解答的题关闭后积分原路退回。";
+    document.getElementById("rulesBounty").hidden = questions;
+    document.getElementById("rulesQuestions").hidden = !questions;
+    document.getElementById("tabs").hidden = questions;
+    document.getElementById("questionTabs").hidden = !questions;
+    document.getElementById("openCreateLabel").textContent = questions ? "我要提问" : "发布悬赏";
+    if (questions) {
+      setBanner(state.questionsSetup ? "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。" : "");
+    } else {
+      setBanner(state.setupRequired ? "题目悬赏数据表尚未初始化，请先执行 20261221_problems.sql。" : "");
+    }
+    updateListBusyUi();
+    renderMe();
+    renderList();
+    if (questions && options.load !== false && !state.questionsLoaded && !state.questionsLoading) {
+      refreshQuestions();
+    }
+  }
+
   function onListClick(event) {
     const actionEl = event.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
     if (action === "login") {
-      ensureLogin("登录后可以提交答案、赢取悬赏积分。");
+      ensureLogin(state.mode === "questions"
+        ? "登录后可以提问、回答和参与讨论。"
+        : "登录后可以提交答案、赢取悬赏积分。");
     } else if (action === "close") {
       handleClose(actionEl.dataset.problemId);
+    } else if (action === "open-question") {
+      openQuestionDetail(actionEl.dataset.questionId);
     }
   }
 
+  document.getElementById("modeSwitch").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-mode]");
+    if (!button) return;
+    setMode(button.dataset.mode);
+  });
   document.getElementById("tabs").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-filter]");
     if (!tab) return;
     state.filter = tab.dataset.filter;
     renderList();
   });
+  document.getElementById("questionTabs").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-qfilter]");
+    if (!tab) return;
+    state.questionFilter = tab.dataset.qfilter;
+    renderList();
+  });
   document.getElementById("openCreateBtn").addEventListener("click", handleOpenCreate);
   document.getElementById("refreshMeBtn").addEventListener("click", () => { refreshMe().then(() => showToast("账号状态已刷新")); });
   document.getElementById("refreshListBtn").addEventListener("click", () => {
-    refreshList().then(() => {
-      showToast(state.lastRefreshOk ? "悬赏列表已刷新" : "刷新失败，请稍后重试", state.lastRefreshOk ? "" : "error");
-    });
+    if (state.mode === "questions") {
+      refreshQuestions().then(() => {
+        showToast(state.questionsLastOk ? "提问列表已刷新" : "刷新失败，请稍后重试", state.questionsLastOk ? "" : "error");
+      });
+    } else {
+      refreshList().then(() => {
+        showToast(state.lastRefreshOk ? "悬赏列表已刷新" : "刷新失败，请稍后重试", state.lastRefreshOk ? "" : "error");
+      });
+    }
   });
   LIST.addEventListener("click", onListClick);
+  QUESTION_DETAIL_BODY.addEventListener("click", (event) => {
+    const actionEl = event.target.closest("[data-action]");
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+    if (action === "login") {
+      ensureLogin("登录后可以回答问题、采纳回答并参与讨论。").then(() => openQuestionDetail(state.detailId));
+    } else if (action === "accept-answer") {
+      handleAcceptAnswer(actionEl.dataset.answerId);
+    } else if (action === "close-question") {
+      handleCloseQuestion();
+    } else if (action === "refresh-question-detail") {
+      openQuestionDetail(state.detailId);
+    }
+  });
   document.addEventListener("submit", handleSubmit);
+  document.addEventListener("submit", handleQuestionAnswer);
+  document.addEventListener("submit", handleQuestionComment);
   FORM.addEventListener("submit", handleCreate);
+  QUESTION_FORM.addEventListener("submit", handleCreateQuestion);
   MODAL.addEventListener("click", (event) => {
     if (event.target.closest("[data-action='close-create']")) closeCreate();
+  });
+  QUESTION_MODAL.addEventListener("click", (event) => {
+    if (event.target.closest("[data-action='close-question-create']")) closeQuestionCreate();
+  });
+  QUESTION_DETAIL.addEventListener("click", (event) => {
+    if (event.target.closest("[data-action='close-question-detail']")) {
+      QUESTION_DETAIL.hidden = true;
+      syncBodyLock();
+    }
   });
   document.querySelectorAll("[data-bounty]").forEach((button) => {
     button.addEventListener("click", () => { BOUNTY_INPUT.value = button.dataset.bounty; });
   });
+  document.querySelectorAll("[data-qbounty]").forEach((button) => {
+    button.addEventListener("click", () => { QUESTION_BOUNTY_INPUT.value = button.dataset.qbounty; });
+  });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !MODAL.hidden) closeCreate();
+    if (event.key !== "Escape") return;
+    if (!QUESTION_DETAIL.hidden) {
+      QUESTION_DETAIL.hidden = true;
+      syncBodyLock();
+    } else if (!QUESTION_MODAL.hidden) {
+      closeQuestionCreate();
+    } else if (!MODAL.hidden) {
+      closeCreate();
+    }
   });
 
   window.addEventListener("catball:account-state", () => {
@@ -1086,8 +1949,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
   });
 
   async function boot() {
-    renderMe();
-    renderList();
+    setMode("bounty", { load: false });
     await Promise.all([refreshMe(), refreshList()]);
     state.listAuthKey = listFingerprint();
     if (window.CatballAccount?.ready) {
@@ -1099,6 +1961,7 @@ body.is-modal-open .cb-account-launcher{display:none!important}
         if (fingerprint !== state.listAuthKey) {
           state.listAuthKey = fingerprint;
           refreshList();
+          if (state.questionsLoaded) refreshQuestions();
         }
       }).catch(() => {});
     }

@@ -316,6 +316,486 @@ async function listProblems(db: Db, email: string, isAdmin: boolean): Promise<Re
   });
 }
 
+
+// ---------------------------------------------------------------------------
+// 提问与讨论
+// ---------------------------------------------------------------------------
+async function listQuestions(db: Db, email: string, isAdmin: boolean): Promise<Response> {
+  const { data, error } = await db.from("catball_questions")
+    .select("id,title,description,bounty,asker_email,asker_name,status,accepted_name,created_at,accepted_at,closed_at")
+    .order("created_at", { ascending: false })
+    .limit(80);
+
+  if (error) {
+    console.error("questions list failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: true,
+        questions: [],
+        setupRequired: true,
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      });
+    }
+    return respond({ ok: false, msg: "提问列表读取失败，请稍后重试" }, 500);
+  }
+
+  const rows = (data || []) as Record<string, unknown>[];
+  let answers: Record<string, unknown>[] = [];
+  let comments: Record<string, unknown>[] = [];
+
+  if (rows.length) {
+    const ids = rows.map((row) => String(row.id || "")).filter(Boolean);
+    if (ids.length) {
+      const [answersResult, commentsResult] = await Promise.all([
+        db.from("catball_question_answers")
+          .select("question_id,author_email")
+          .in("question_id", ids)
+          .limit(2000),
+        db.from("catball_question_comments")
+          .select("question_id")
+          .in("question_id", ids)
+          .limit(2000),
+      ]);
+      if (answersResult.error || commentsResult.error) {
+        const err = answersResult.error || commentsResult.error;
+        console.error("questions counts failed", err);
+        if (isMissingSchema(err)) {
+          return respond({
+            ok: true,
+            questions: [],
+            setupRequired: true,
+            msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+          });
+        }
+        return respond({ ok: false, msg: "提问列表读取失败，请稍后重试" }, 500);
+      }
+      answers = (answersResult.data || []) as Record<string, unknown>[];
+      comments = (commentsResult.data || []) as Record<string, unknown>[];
+    }
+  }
+
+  const answerCounts = new Map<string, number>();
+  const commentCounts = new Map<string, number>();
+  const myAnswers = new Set<string>();
+  for (const answer of answers) {
+    const id = String(answer.question_id || "");
+    answerCounts.set(id, (answerCounts.get(id) || 0) + 1);
+    if (email && normalizeEmail(answer.author_email) === email) myAnswers.add(id);
+  }
+  for (const comment of comments) {
+    const id = String(comment.question_id || "");
+    commentCounts.set(id, (commentCounts.get(id) || 0) + 1);
+  }
+
+  const questions = rows.map((row) => {
+    const askerEmail = normalizeEmail(row.asker_email);
+    const isAsker = Boolean(email && askerEmail === email);
+    const status = String(row.status || "open");
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      bounty: Number(row.bounty) || 0,
+      status,
+      askerName: row.asker_name || "猫球",
+      askerRole: isAdmin && adminEmails().includes(askerEmail) ? "admin" : "user",
+      acceptedName: row.accepted_name || "",
+      createdAt: row.created_at,
+      acceptedAt: row.accepted_at || null,
+      closedAt: row.closed_at || null,
+      answerCount: answerCounts.get(String(row.id)) || 0,
+      commentCount: commentCounts.get(String(row.id)) || 0,
+      isAsker,
+      myAnswer: myAnswers.has(String(row.id)),
+      canAccept: Boolean(isAsker && status === "open"),
+      canClose: Boolean((isAsker || isAdmin) && status === "open"),
+    };
+  });
+
+  return respond({
+    ok: true,
+    questions,
+    authenticated: Boolean(email),
+    isAdmin,
+  });
+}
+
+async function questionDetail(
+  db: Db,
+  email: string,
+  isAdmin: boolean,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  if (!UUID_RE.test(questionId)) {
+    return respond({ ok: false, code: "INVALID_QUESTION", msg: "问题编号无效" }, 400);
+  }
+
+  const { data, error } = await db.from("catball_questions")
+    .select("id,title,description,bounty,asker_email,asker_name,status,accepted_answer_id,accepted_name,created_at,accepted_at,closed_at")
+    .eq("id", questionId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("question detail failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      });
+    }
+    return respond({ ok: false, msg: "问题读取失败，请稍后重试" }, 500);
+  }
+  if (!data) {
+    return respond({ ok: false, code: "NOT_FOUND", msg: "这个问题不存在或已被删除" }, 404);
+  }
+
+  const question = data as Record<string, unknown>;
+  const [answersResult, commentsResult] = await Promise.all([
+    db.from("catball_question_answers")
+      .select("id,author_email,author_name,body,is_accepted,created_at")
+      .eq("question_id", questionId)
+      .order("created_at", { ascending: true })
+      .limit(200),
+    db.from("catball_question_comments")
+      .select("id,answer_id,author_email,author_name,body,created_at")
+      .eq("question_id", questionId)
+      .order("created_at", { ascending: true })
+      .limit(300),
+  ]);
+
+  const queryError = answersResult.error || commentsResult.error;
+  if (queryError) {
+    console.error("question detail children failed", queryError);
+    if (isMissingSchema(queryError)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      });
+    }
+    return respond({ ok: false, msg: "回答或讨论读取失败，请稍后重试" }, 500);
+  }
+
+  const answers = (answersResult.data || []) as Record<string, unknown>[];
+  const comments = (commentsResult.data || []) as Record<string, unknown>[];
+  const identity = email ? await getIdentity(db, email) : null;
+  const askerEmail = normalizeEmail(question.asker_email);
+  const isAsker = Boolean(email && askerEmail === email);
+  const status = String(question.status || "open");
+  const commentsByAnswer = new Map<string, Record<string, unknown>[]>();
+  const discussion: Record<string, unknown>[] = [];
+
+  for (const comment of comments) {
+    const answerId = String(comment.answer_id || "");
+    const item = {
+      id: comment.id,
+      authorName: comment.author_name || "猫球",
+      body: comment.body,
+      createdAt: comment.created_at,
+      isMine: Boolean(email && normalizeEmail(comment.author_email) === email),
+    };
+    if (answerId) {
+      const list = commentsByAnswer.get(answerId) || [];
+      list.push(item);
+      commentsByAnswer.set(answerId, list);
+    } else {
+      discussion.push(item);
+    }
+  }
+
+  const mappedAnswers = answers.map((answer) => {
+    const answerId = String(answer.id || "");
+    return {
+      id: answerId,
+      authorName: answer.author_name || "猫球",
+      body: answer.body,
+      isAccepted: Boolean(answer.is_accepted),
+      isMine: Boolean(email && normalizeEmail(answer.author_email) === email),
+      createdAt: answer.created_at,
+      comments: commentsByAnswer.get(answerId) || [],
+    };
+  });
+  const myAnswer = mappedAnswers.find((answer) => answer.isMine) || null;
+
+  return respond({
+    ok: true,
+    question: {
+      id: question.id,
+      title: question.title,
+      description: question.description,
+      bounty: Number(question.bounty) || 0,
+      status,
+      askerName: question.asker_name || "猫球",
+      acceptedName: question.accepted_name || "",
+      acceptedAnswerId: question.accepted_answer_id || "",
+      createdAt: question.created_at,
+      acceptedAt: question.accepted_at || null,
+      closedAt: question.closed_at || null,
+      isAsker,
+      canAccept: Boolean(isAsker && status === "open"),
+      canClose: Boolean((isAsker || isAdmin) && status === "open"),
+      canAnswer: Boolean(identity?.profile && !identity.shared && status === "open" && !isAsker && !myAnswer),
+      canDiscuss: Boolean(identity?.profile && !identity.shared && status !== "closed"),
+      authenticated: Boolean(email),
+      shared: Boolean(identity?.shared),
+    },
+    answers: mappedAnswers,
+    discussion,
+    myAnswerId: myAnswer?.id || null,
+  });
+}
+
+async function askQuestion(db: Db, token: unknown, body: Record<string, unknown>): Promise<Response> {
+  const email = await authenticate(token);
+  await ensureNotBanned(db, email);
+  const identity = await getIdentity(db, email);
+  if (identity.shared) throw new AccessError("SHARED_ACCOUNT", "共用账户不能发布提问", 403);
+  if (!identity.profile) {
+    return respond({ ok: false, code: "PROFILE_REQUIRED", msg: "云端存档尚未建立，请先刷新主页并等待同步完成" }, 409);
+  }
+
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const description = typeof body.description === "string" ? body.description.trim() : "";
+  const bounty = Number(body.bounty);
+
+  if (!title || title.length > 80) {
+    return respond({ ok: false, code: "INVALID_TITLE", msg: "问题标题需要 1~80 个字符" }, 400);
+  }
+  if (!description || description.length > 3000) {
+    return respond({ ok: false, code: "INVALID_DESCRIPTION", msg: "问题描述需要 1~3000 个字符" }, 400);
+  }
+  if (!Number.isSafeInteger(bounty) || bounty < 1 || bounty > 100000) {
+    return respond({ ok: false, code: "INVALID_BOUNTY", msg: "提问奖励需为 1~100000 的整数" }, 400);
+  }
+
+  const { data, error } = await db.rpc("catball_question_create", {
+    p_email: email,
+    p_title: title,
+    p_description: description,
+    p_bounty: bounty,
+    p_display_name: identity.displayName,
+  }).single();
+
+  if (error) {
+    console.error("question create failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      }, 500);
+    }
+    return respond({ ok: false, msg: "发布提问失败，请稍后重试" }, 500);
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row || row.ok !== true) {
+    return respond({
+      ok: false,
+      code: String(row?.code || "CREATE_FAILED"),
+      msg: String(row?.msg || "发布提问失败"),
+    });
+  }
+  return respond({
+    ok: true,
+    msg: String(row.msg || "提问已发布"),
+    questionId: row.question_id,
+    state: row.state,
+    revision: Number(row.revision) || 0,
+  });
+}
+
+async function answerQuestion(db: Db, token: unknown, body: Record<string, unknown>): Promise<Response> {
+  const email = await authenticate(token);
+  await ensureNotBanned(db, email);
+  const identity = await getIdentity(db, email);
+  if (identity.shared) throw new AccessError("SHARED_ACCOUNT", "共用账户不能回答提问", 403);
+  if (!identity.profile) {
+    return respond({ ok: false, code: "PROFILE_REQUIRED", msg: "云端存档尚未建立，请刷新主页后再试" }, 409);
+  }
+
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  const answerText = typeof body.answer === "string" ? body.answer.trim() : "";
+  if (!UUID_RE.test(questionId)) {
+    return respond({ ok: false, code: "INVALID_QUESTION", msg: "问题编号无效" }, 400);
+  }
+  if (!answerText || answerText.length > 2000) {
+    return respond({ ok: false, code: "INVALID_ANSWER", msg: "回答需要 1~2000 个字符" }, 400);
+  }
+
+  const { data, error } = await db.rpc("catball_question_answer", {
+    p_email: email,
+    p_question_id: questionId,
+    p_body: answerText,
+    p_display_name: identity.displayName,
+  }).single();
+
+  if (error) {
+    console.error("question answer failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      }, 500);
+    }
+    return respond({ ok: false, msg: "回答发布失败，请稍后重试" }, 500);
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row) return respond({ ok: false, msg: "回答发布失败，请稍后重试" }, 500);
+  return respond({
+    ok: row.ok === true,
+    code: String(row.code || ""),
+    msg: String(row.msg || ""),
+    answerId: row.answer_id || null,
+  });
+}
+
+async function commentQuestion(db: Db, token: unknown, body: Record<string, unknown>): Promise<Response> {
+  const email = await authenticate(token);
+  await ensureNotBanned(db, email);
+  const identity = await getIdentity(db, email);
+  if (identity.shared) throw new AccessError("SHARED_ACCOUNT", "共用账户不能参与讨论", 403);
+  if (!identity.profile) {
+    return respond({ ok: false, code: "PROFILE_REQUIRED", msg: "云端存档尚未建立，请刷新主页后再试" }, 409);
+  }
+
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  const answerId = typeof body.answerId === "string" ? body.answerId.trim() : "";
+  const commentText = typeof body.body === "string" ? body.body.trim() : "";
+  if (!UUID_RE.test(questionId)) {
+    return respond({ ok: false, code: "INVALID_QUESTION", msg: "问题编号无效" }, 400);
+  }
+  if (answerId && !UUID_RE.test(answerId)) {
+    return respond({ ok: false, code: "INVALID_ANSWER", msg: "回答编号无效" }, 400);
+  }
+  if (!commentText || commentText.length > 1000) {
+    return respond({ ok: false, code: "INVALID_COMMENT", msg: "讨论内容需要 1~1000 个字符" }, 400);
+  }
+
+  if (answerId) {
+    const { data: answer, error: answerError } = await db
+      .from("catball_question_answers")
+      .select("id")
+      .eq("id", answerId)
+      .eq("question_id", questionId)
+      .maybeSingle();
+    if (answerError) throw answerError;
+    if (!answer) return respond({ ok: false, code: "ANSWER_NOT_FOUND", msg: "要评论的回答不存在" }, 404);
+  }
+
+  const { data, error } = await db.rpc("catball_question_comment", {
+    p_email: email,
+    p_question_id: questionId,
+    p_answer_id: answerId || null,
+    p_body: commentText,
+    p_display_name: identity.displayName,
+  }).single();
+
+  if (error) {
+    console.error("question comment failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      }, 500);
+    }
+    return respond({ ok: false, msg: "讨论发布失败，请稍后重试" }, 500);
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row) return respond({ ok: false, msg: "讨论发布失败，请稍后重试" }, 500);
+  return respond({
+    ok: row.ok === true,
+    code: String(row.code || ""),
+    msg: String(row.msg || ""),
+    commentId: row.comment_id || null,
+  });
+}
+
+async function acceptAnswer(db: Db, token: unknown, body: Record<string, unknown>): Promise<Response> {
+  const email = await authenticate(token);
+  await ensureNotBanned(db, email);
+  const identity = await getIdentity(db, email);
+  if (identity.shared) throw new AccessError("SHARED_ACCOUNT", "共用账户不能操作提问", 403);
+
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  const answerId = typeof body.answerId === "string" ? body.answerId.trim() : "";
+  if (!UUID_RE.test(questionId) || !UUID_RE.test(answerId)) {
+    return respond({ ok: false, code: "INVALID_ANSWER", msg: "问题或回答编号无效" }, 400);
+  }
+
+  const { data, error } = await db.rpc("catball_question_accept", {
+    p_email: email,
+    p_question_id: questionId,
+    p_answer_id: answerId,
+  }).single();
+
+  if (error) {
+    console.error("question accept failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      }, 500);
+    }
+    return respond({ ok: false, msg: "采纳失败，请稍后重试" }, 500);
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row) return respond({ ok: false, msg: "采纳失败，请稍后重试" }, 500);
+  return respond({
+    ok: row.ok === true,
+    code: String(row.code || ""),
+    msg: String(row.msg || ""),
+    bounty: Number(row.bounty) || 0,
+    winnerName: row.winner_name || "",
+    state: row.state,
+    revision: Number(row.revision) || 0,
+  });
+}
+
+async function closeQuestion(db: Db, token: unknown, body: Record<string, unknown>): Promise<Response> {
+  const email = await authenticate(token);
+  await ensureNotBanned(db, email);
+  const identity = await getIdentity(db, email);
+  if (identity.shared) throw new AccessError("SHARED_ACCOUNT", "共用账户不能操作提问", 403);
+
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  if (!UUID_RE.test(questionId)) {
+    return respond({ ok: false, code: "INVALID_QUESTION", msg: "问题编号无效" }, 400);
+  }
+
+  const { data, error } = await db.rpc("catball_question_close", {
+    p_email: email,
+    p_question_id: questionId,
+    p_is_admin: identity.isAdmin,
+  }).single();
+
+  if (error) {
+    console.error("question close failed", error);
+    if (isMissingSchema(error)) {
+      return respond({
+        ok: false,
+        code: "SETUP_REQUIRED",
+        msg: "提问数据表尚未初始化，请先执行 20261226_problems_questions.sql。",
+      }, 500);
+    }
+    return respond({ ok: false, msg: "关闭问题失败，请稍后重试" }, 500);
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row) return respond({ ok: false, msg: "关闭问题失败，请稍后重试" }, 500);
+  return respond({
+    ok: row.ok === true,
+    code: String(row.code || ""),
+    msg: String(row.msg || ""),
+    refunded: Number(row.refunded) || 0,
+    state: row.state,
+    revision: Number(row.revision) || 0,
+  });
+}
+
 async function me(db: Db, token: unknown): Promise<Response> {
   if (!token) {
     return respond({
@@ -541,6 +1021,7 @@ Deno.serve(async (req) => {
     const db = await getDb();
     let email = "";
     let isAdmin = false;
+    const anonymousActions = new Set(["list", "me", "questions", "questionDetail"]);
 
     if (body.token) {
       try {
@@ -549,7 +1030,7 @@ Deno.serve(async (req) => {
         isAdmin = adminEmails().includes(email);
       } catch (error) {
         if (error instanceof AccessError) throw error;
-        if (action !== "list" && action !== "me") throw error;
+        if (!anonymousActions.has(action)) throw error;
         email = "";
         isAdmin = false;
       }
@@ -560,6 +1041,13 @@ Deno.serve(async (req) => {
     if (action === "create") return await create(db, body.token, body);
     if (action === "submit") return await submit(db, body.token, body);
     if (action === "close") return await close(db, body.token, body);
+    if (action === "questions") return await listQuestions(db, email, isAdmin);
+    if (action === "questionDetail") return await questionDetail(db, email, isAdmin, body);
+    if (action === "ask") return await askQuestion(db, body.token, body);
+    if (action === "answer") return await answerQuestion(db, body.token, body);
+    if (action === "comment") return await commentQuestion(db, body.token, body);
+    if (action === "acceptAnswer") return await acceptAnswer(db, body.token, body);
+    if (action === "closeQuestion") return await closeQuestion(db, body.token, body);
 
     return respond({ ok: false, msg: "未知操作" }, 400);
   } catch (error) {
