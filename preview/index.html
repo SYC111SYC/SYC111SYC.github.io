@@ -3294,17 +3294,6 @@ window.catballIsSharedAccount = function () {
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 24c0-7 6-12 13-12 6 0 11 4 11 10 0 7-6 11-14 11-6 0-10-3-10-9Z" fill="#f3a43b" stroke="#9a5720" stroke-width="2"/><path d="M14 18c2-2 4-2 6 0m5 0c2-2 4-2 6 0" fill="none" stroke="#ffe0a6" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="9" r="3" fill="#ffca66"/><circle cx="28" cy="7" r="2" fill="#ffca66"/></svg>
                             <span class="economy-product-copy"><strong>猫粮 · 15积分/份</strong><small>购买1份猫粮</small></span>
                         </button>
-                        <button class="economy-product" type="button" data-product="catballFightLicense" data-category="utility" data-cost="950">
-                            <svg viewBox="0 0 40 40" aria-hidden="true">
-                                <defs><linearGradient id="cbfLicenseGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5af0c7"/><stop offset=".55" stop-color="#56b5ff"/><stop offset="1" stop-color="#9b7bff"/></linearGradient></defs>
-                                <rect x="5" y="7" width="30" height="26" rx="5" fill="#0d2630" stroke="url(#cbfLicenseGradient)" stroke-width="2.4"/>
-                                <circle cx="20" cy="18" r="7" fill="url(#cbfLicenseGradient)"/>
-                                <path d="M16.5 17.2h.1m6.7 0h.1M17.2 21c1.8 1.4 3.8 1.4 5.6 0" fill="none" stroke="#0d2630" stroke-width="1.7" stroke-linecap="round"/>
-                                <path d="M10 12.2 7.8 9.5M30 12.2l2.2-2.7" stroke="#9fffe6" stroke-width="2" stroke-linecap="round"/>
-                                <path d="M9 28h22" stroke="#6ce7ff" stroke-width="1.4" stroke-dasharray="3 2"/>
-                            </svg>
-                            <span class="economy-product-copy"><strong>Catball Fight 许可证 · 950积分</strong><small>永久解锁 Godot 3D 竞技场；未购买可先在游戏内领取 5 天试用</small></span>
-                        </button>
                         <button class="economy-product" type="button" data-product="sign" data-category="dress" data-cost="25">
                             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 9h24v20H8z" rx="4" fill="#ff6aa2" stroke="#6b4c91" stroke-width="2"/><path d="M10 11h20v16H10z" fill="url(#signGradient)"/><defs><linearGradient id="signGradient"><stop stop-color="#ff5c8a"/><stop offset=".25" stop-color="#ffbd4a"/><stop offset=".5" stop-color="#60cf7b"/><stop offset=".75" stop-color="#55b5ff"/><stop offset="1" stop-color="#bd70ff"/></linearGradient></defs><path d="M13 31v4m14-4v4" stroke="#6b4c91" stroke-width="2"/><path d="M12 17h16" stroke="#fff" stroke-width="2"/></svg>
                             <span class="economy-product-copy"><strong>少见 · 网红灯牌 · 25积分</strong><small>限时15天，可叠加时长</small></span>
@@ -3413,6 +3402,7 @@ window.catballIsSharedAccount = function () {
         <nav>
             <a href="index.html">首页</a>
             <a href="download.html">文件分享</a>
+            <a href="game-store.html">游戏商店</a>
             <a href="rand.html">随机数抽取</a>
             <a href="calendar.html">日历与倒数日</a>
             <a href="clock.html">世界时间</a>
@@ -5951,14 +5941,12 @@ window.catballIsSharedAccount = function () {
             const discount = membershipDiscount();
             document.querySelectorAll('.economy-product').forEach(function(button) {
                 const baseCost = Number(button.dataset.cost) || 0;
-                const isLicense = button.dataset.product === 'catballFightLicense';
-                const cost = isLicense ? baseCost : effectiveShopCost(baseCost);
-                const owned = isLicense && storeInventory.catballFightLicense === true;
-                button.disabled = owned || cost > pointsBalance;
+                const cost = effectiveShopCost(baseCost);
+                button.disabled = cost > pointsBalance;
                 button.dataset.effectiveCost = String(cost);
                 const copy = button.querySelector('.economy-product-copy');
                 let note = button.querySelector('.member-price-note');
-                if (discount < 1 && baseCost > 0 && !isLicense && copy) {
+                if (discount < 1 && baseCost > 0 && copy) {
                     if (!note) {
                         note = document.createElement('small');
                         note.className = 'member-price-note';
@@ -5969,15 +5957,6 @@ window.catballIsSharedAccount = function () {
                     note.remove();
                 }
             });
-            const licenseButton = document.querySelector('.economy-product[data-product="catballFightLicense"]');
-            if (licenseButton) {
-                const licenseTitle = licenseButton.querySelector('strong');
-                if (licenseTitle) {
-                    licenseTitle.textContent = storeInventory.catballFightLicense === true
-                        ? 'Catball Fight 许可证 · 已拥有'
-                        : 'Catball Fight 许可证 · 950积分';
-                }
-            }
             const brushButton = document.querySelector('.economy-product[data-product="brush"]');
             if (brushButton) {
                 const brushTitle = brushButton.querySelector('strong');
@@ -6070,9 +6049,6 @@ window.catballIsSharedAccount = function () {
                     try { hasSession = typeof acc.hasSession === "function" ? Boolean(await acc.hasSession()) : false; } catch (e) { hasSession = false; }
                     if (hasSession) {
                         loggedIn = true;
-                    } else if (product === "catballFightLicense") {
-                        // 许可证是账号权益，必须登录后写入云存档；不提供“仅本地购买”。
-                        loggedIn = Boolean(await acc.ensureLogin("Catball Fight 许可证会写入账号云存档，请先登录再购买。"));
                     } else {
                         const choice = await askPurchaseLoginChoice();
                         if (choice === "local") {
@@ -6095,11 +6071,7 @@ window.catballIsSharedAccount = function () {
                 }
                 return;
             }
-            if (product === 'catballFightLicense' && storeInventory.catballFightLicense === true) {
-                setEconomyMessage('该账号已经拥有 Catball Fight 永久许可证。');
-                return;
-            }
-            cost = product === 'catballFightLicense' ? 950 : effectiveShopCost(cost);
+            cost = effectiveShopCost(cost);
             if (cost > pointsBalance) {
                 setEconomyMessage('积分不足，完成任务获取积分吧。', true);
                 return;
@@ -6168,9 +6140,6 @@ window.catballIsSharedAccount = function () {
             } else if (product === 'brush') {
                 nextInventory.brushOwned = true;
                 nextInventory.equipped = 'brush';
-            } else if (product === 'catballFightLicense') {
-                nextInventory.catballFightLicense = true;
-                nextInventory.catballFightLicenseSince = now;
             } else {
                 setEconomyMessage('无法识别该商品。', true);
                 return;
@@ -6188,8 +6157,6 @@ window.catballIsSharedAccount = function () {
                 ? `速度药水已生效，速度提升150%，剩余 ${Math.ceil((nextInventory.speedPotionUntil - now) / 1000)} 秒。`
                 : product === 'brush'
                     ? '购买成功：画笔已装备，按住猫球拖动就能画画。'
-                    : product === 'catballFightLicense'
-                        ? '购买成功：Catball Fight 永久许可证已写入当前账号，重新登录游戏即可进入。'
                         : '购买成功，饰品已自动装备。');
         }
 
@@ -6269,16 +6236,6 @@ window.catballIsSharedAccount = function () {
 
         renderEconomy();
         setInterval(renderEconomy, 60 * 1000);
-        try {
-            const shopParam = new URLSearchParams(location.search).get('shop');
-            if (shopParam === 'catballFightLicense') {
-                setEconomyPanel('shop');
-                setTimeout(function() {
-                    const target = document.querySelector('.economy-product[data-product="catballFightLicense"]');
-                    if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                }, 260);
-            }
-        } catch (e) { /* 深链接参数异常时仍正常显示首页 */ }
 
         /* =========================================================
            每月大抽奖

@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="js/preview-storage.js" data-preview-storage></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Store · Catball Fight</title>
+<link rel="stylesheet" href="css/account.css">
+<script src="js/account.js"></script>
+<style>
+:root {
+  --ink: #172321;
+  --muted: #61706c;
+  --paper: #f4f1e8;
+  --card: #ffffff;
+  --line: rgba(24, 50, 44, .13);
+  --mint: #58d8b4;
+  --mint-dark: #0f6f5b;
+  --amber: #ffbf69;
+  --shadow: 0 24px 70px rgba(27, 43, 38, .12);
+}
+* { box-sizing: border-box; }
+/* Game Store 页面保持干净，不弹全站公告层；公告仍会在首页展示。 */
+.cb-notice-layer { display: none !important; }
+body {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  line-height: 1.6;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 4%, rgba(88, 216, 180, .15), transparent 31rem),
+    radial-gradient(circle at 94% 2%, rgba(255, 191, 105, .18), transparent 26rem);
+  z-index: -1;
+}
+header {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 26px 28px 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  font-size: 18px;
+}
+.brand img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+nav a {
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  transition: .18s ease;
+}
+nav a:hover { color: var(--ink); background: rgba(88, 216, 180, .13); }
+nav a.active { color: #0b5b49; background: rgba(88, 216, 180, .24); }
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px 28px 72px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  gap: 38px;
+  align-items: center;
+  padding: 18px 0 42px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #173f35;
+  color: #eafff8;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.eyebrow .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 4px rgba(88, 216, 180, .22);
+}
+h1 {
+  margin: 20px 0 10px;
+  font-size: clamp(48px, 7.2vw, 92px);
+  line-height: .94;
+  letter-spacing: -.075em;
+  color: var(--ink);
+}
+h1 span { color: var(--mint-dark); }
+.hero-copy {
+  max-width: 610px;
+  color: #43534e;
+  font-size: 17px;
+  margin: 18px 0 24px;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.chip {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .7);
+  color: #42514d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.price-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.price {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: -.05em;
+}
+.price small { font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+.price-note { color: var(--muted); font-size: 13px; padding-bottom: 4px; }
+.hero-shot {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(255, 255, 255, .7);
+  transform: rotate(1.4deg);
+  background: #112520;
+}
+.hero-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+.hero-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(10, 34, 28, .66));
+  pointer-events: none;
+}
+.hero-shot-caption {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  color: #fff;
+}
+.hero-shot-caption strong { font-size: 15px; }
+.hero-shot-caption span { font-size: 12px; opacity: .8; }
+.section {
+  padding: 34px 0;
+  border-top: 1px solid var(--line);
+}
+.section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.section h2 {
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.section-head p { color: var(--muted); font-size: 14px; max-width: 480px; }
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.shot {
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #122722;
+  box-shadow: 0 10px 30px rgba(27, 43, 38, .1);
+}
+.shot img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  display: block;
+  transition: transform .35s ease;
+}
+.shot:hover img { transform: scale(1.035); }
+.shot figcaption {
+  padding: 11px 14px 13px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.shot figcaption span { font-weight: 600; color: var(--muted); font-size: 12px; }
+.store-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.product {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: 0 18px 50px rgba(27, 43, 38, .08);
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 18px;
+}
+.product-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #dffcf3, #b9f2df);
+  display: grid;
+  place-items: center;
+  color: #0d654f;
+  font-size: 30px;
+  font-weight: 900;
+}
+.product h3 { font-size: 23px; letter-spacing: -.03em; margin-bottom: 4px; }
+.product p { color: var(--muted); font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.tags span {
+  background: #f1f7f4;
+  border: 1px solid #dbece5;
+  color: #346a5c;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.buy-card {
+  background: #173f35;
+  color: #f3fffb;
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 100%;
+}
+.buy-card .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #99d9c9; font-weight: 800; }
+.buy-card .big { font-size: 30px; font-weight: 900; line-height: 1.05; margin-top: 4px; }
+.buy-card .sub { color: #c7e9df; font-size: 13px; }
+.account-line {
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #c7e9df;
+}
+.account-line strong { color: #fff; }
+.buy-button {
+  width: 100%;
+  border: 0;
+  border-radius: 13px;
+  padding: 14px 18px;
+  background: var(--mint);
+  color: #073e32;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 16px;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.buy-button:hover:not(:disabled) { background: #7ce8c7; transform: translateY(-1px); }
+.buy-button:disabled { background: #5f7b72; color: #c6d7d1; cursor: default; }
+.message {
+  min-height: 22px;
+  color: #ffdf9f;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.message.ok { color: #b8ffe5; }
+.message.error { color: #ffc0ae; }
+.note {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.note div {
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 15px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.note strong { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+footer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+  color: #74827e;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .hero, .store-grid { grid-template-columns: 1fr; }
+  .hero { gap: 26px; }
+  .hero-shot { transform: none; }
+  h1 { font-size: clamp(44px, 12vw, 70px); }
+  .gallery { grid-template-columns: 1fr; }
+  .note { grid-template-columns: 1fr; }
+  header { align-items: flex-start; flex-direction: column; }
+  nav { justify-content: flex-start; }
+}
+</style>
+<style>html.pg-pending{visibility:hidden}</style>
+<script>document.documentElement.classList.add("pg-pending");</script>
+<script src="js/preview-guard.js" data-preview-guard></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">
+    <img src="images/catball.png" alt="猫球小站">
+    猫球小站 · Game Store
+  </a>
+  <nav>
+    <a href="index.html">首页</a>
+    <a href="game-store.html" class="active">游戏商店</a>
+    <a href="pvpgame.html">对战游戏</a>
+    <a href="download.html">文件分享</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> 预售中 · Pre-order</span>
+      <h1>Catball<br><span>Fight</span></h1>
+      <p class="hero-copy">第一人称 3D 猫球竞技场。随机武器、宠物与职业装备，在普通训练馆里打一场不普通的猫球大战。</p>
+      <div class="hero-meta">
+        <span class="chip">🎮 第一人称</span>
+        <span class="chip">🐱 小猫球宠物</span>
+        <span class="chip">🧰 职业 / 装备</span>
+        <span class="chip">👥 1V1 / 分屏 / 大战场</span>
+      </div>
+      <div class="price-row">
+        <div class="price">950<small>积分</small></div>
+        <div class="price-note">永久许可证 · 一次购买</div>
+      </div>
+      <p class="hero-copy" style="margin-top:0;font-size:15px;color:#61706c;">正式发售：<strong>2027 年 1 月 1 日</strong>，元旦假期开始。现在预售，发售后无需再次购买。</p>
+    </div>
+    <div class="hero-shot">
+      <img src="images/game-store/team-battle.png" alt="Catball Fight 大战场 3V3 游戏截图">
+      <div class="hero-shot-caption">
+        <strong>大战场 · 3V3 组队</strong>
+        <span>实机截图 · 1080p</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>先看看竞技场</h2>
+      <p>三张刚跑出来的实机画面：人机对战、本地双人分屏和大战场组队。</p>
+    </div>
+    <div class="gallery">
+      <figure class="shot">
+        <img src="images/game-store/duel.png" alt="Catball Fight 人机对战截图" loading="lazy">
+        <figcaption>人机对战 1V1 <span>第一人称</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/game-store/split-screen.png" alt="Catball Fight 本地双人分屏截图" loading="lazy">
+        <figcaption>本地双人分屏 <span>同屏对战</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/game-store/team-battle.png" alt="Catball Fight 大战场组队截图" loading="lazy">
+        <figcaption>大战场 3V3 <span>组队推进</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="buy">
+    <div class="section-head">
+      <h2>预售许可证</h2>
+      <p>许可证绑定猫球小站账号。预售期间购买后可立即体验当前测试版，正式版在元旦假期上线。</p>
+    </div>
+    <div class="store-grid">
+      <article class="product">
+        <div class="product-icon">猫</div>
+        <div>
+          <h3>Catball Fight 永久许可证</h3>
+          <p>解锁 Godot 4.6 第一人称 3D 竞技场。包含人机对战、本地双人分屏、大战场组队/大混战/生存赛，以及宠物、装备和职业技能系统。</p>
+          <div class="tags">
+            <span>永久有效</span>
+            <span>账号云存档</span>
+            <span>首发 950 积分</span>
+            <span>支持 5 天试用</span>
+          </div>
+        </div>
+      </article>
+      <aside class="buy-card">
+        <div>
+          <div class="label">Pre-order License</div>
+          <div class="big">950 积分</div>
+          <div class="sub" style="margin-top:6px;">预售购买 · 正式发售后继续有效</div>
+        </div>
+        <div>
+          <div class="account-line">
+            <span id="accountName">未登录</span>
+            <strong id="accountPoints">— 积分</strong>
+          </div>
+          <div class="message" id="buyMessage">登录后即可用积分预售购买。</div>
+          <button class="buy-button" id="buyButton" type="button">登录账号</button>
+        </div>
+      </aside>
+    </div>
+    <div class="note">
+      <div><strong>发售时间</strong>2027 年 1 月 1 日 · 元旦假期开始</div>
+      <div><strong>预售权益</strong>现在购买可先体验测试版，正式版上线后直接进入</div>
+      <div><strong>免费试用</strong>未购买的新账号可在游戏内领取 5 天试用</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Catball Studio · 猫球小站 Game Store。页面截图来自当前 Godot 4.6 实机运行；游戏仍在持续更新中。
+</footer>
+
+<script>
+(function () {
+  const PRICE = 950;
+  const ACCOUNT_REASON = "Catball Fight 许可证会写入账号云存档，请先登录再预售购买。";
+  const button = document.getElementById("buyButton");
+  const nameEl = document.getElementById("accountName");
+  const pointsEl = document.getElementById("accountPoints");
+  const messageEl = document.getElementById("buyMessage");
+  let buying = false;
+  let finishMessage = "";
+  let finishKind = "";
+
+  function setMessage(text, kind) {
+    messageEl.textContent = text || "";
+    messageEl.className = "message" + (kind ? " " + kind : "");
+  }
+
+  function getAccount() {
+    return window.CatballAccount && typeof window.CatballAccount.ensureLogin === "function"
+      ? window.CatballAccount
+      : null;
+  }
+
+  function snapState() {
+    const acc = getAccount();
+    if (!acc) return null;
+    const snapshot = acc.getSnapshot();
+    return snapshot && snapshot.state ? snapshot : null;
+  }
+
+  function owned(snapshot) {
+    return Boolean(snapshot && snapshot.state && snapshot.state.inventory && snapshot.state.inventory.catballFightLicense);
+  }
+
+  function render() {
+    const acc = getAccount();
+    const user = acc && acc.getUser ? acc.getUser() : null;
+    const snapshot = snapState();
+    const points = snapshot ? Number(snapshot.state.points) || 0 : 0;
+    const isOwned = owned(snapshot);
+    nameEl.textContent = user ? (user.nickname || user.username || user.email || "已登录") : "未登录";
+    pointsEl.textContent = snapshot ? points + " 积分" : (user ? "加载中…" : "— 积分");
+    button.disabled = buying;
+    if (buying) {
+      button.textContent = "正在写入账号…";
+      return;
+    }
+    if (!user) {
+      button.textContent = "登录账号";
+      setMessage("登录后即可用积分预售购买。");
+      return;
+    }
+    if (!snapshot) {
+      button.textContent = "刷新账号状态";
+      setMessage("正在读取云端积分…");
+      return;
+    }
+    if (isOwned) {
+      button.disabled = true;
+      button.textContent = "已拥有 · 已解锁";
+      setMessage("当前账号已拥有 Catball Fight 永久许可证。", "ok");
+      return;
+    }
+    if (points < PRICE) {
+      button.disabled = true;
+      button.textContent = "积分不足 · 还差 " + (PRICE - points);
+      setMessage("当前 " + points + " 积分，预售许可证需要 " + PRICE + " 积分。", "error");
+      return;
+    }
+    button.textContent = "预售购买 · 950 积分";
+    setMessage("预售期间购买，立即写入账号许可证。");
+  }
+
+  async function refreshAccount() {
+    const acc = getAccount();
+    if (!acc) {
+      setMessage("账号组件未加载，请刷新页面。", "error");
+      return;
+    }
+    if (acc.hasSession && acc.hasSession()) {
+      try { await acc.refresh(); } catch (e) { console.error(e); }
+    }
+    render();
+  }
+
+  async function purchase() {
+    if (buying) return;
+    const acc = getAccount();
+    if (!acc) {
+      setMessage("账号组件未加载，请刷新页面。", "error");
+      return;
+    }
+    buying = true;
+    render();
+    try {
+      const ok = await acc.ensureLogin(ACCOUNT_REASON);
+      if (!ok) {
+        setMessage("需要登录后才能预售购买。", "error");
+        return;
+      }
+      await acc.refresh();
+      const snapshot = snapState();
+      if (!snapshot) {
+        setMessage("云端存档还没加载完成，请稍后点“刷新账号状态”。", "error");
+        return;
+      }
+      const state = JSON.parse(JSON.stringify(snapshot.state));
+      state.inventory = state.inventory || {};
+      if (state.inventory.catballFightLicense) {
+        setMessage("该账号已经拥有许可证。", "ok");
+        return;
+      }
+      if ((Number(state.points) || 0) < PRICE) {
+        setMessage("积分不足，无法完成预售购买。", "error");
+        return;
+      }
+      state.points = (Number(state.points) || 0) - PRICE;
+      state.inventory.catballFightLicense = true;
+      state.inventory.catballFightLicenseSince = Date.now();
+      state.inventory.catballFightPreorder = true;
+      acc.applyState(state, snapshot.revision);
+      acc.markDirty();
+      setMessage("已写入账号，正在同步云存档…");
+      await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+      const synced = await acc.refresh();
+      render();
+      if (synced && owned(snapState())) {
+        finishMessage = "预售成功：许可证已写入账号，进入游戏即可解锁。";
+        finishKind = "ok";
+      } else {
+        finishMessage = "已在本机扣款，但云端同步尚未确认，请点“刷新账号状态”复查。";
+        finishKind = "error";
+      }
+    } catch (error) {
+      console.error(error);
+      setMessage("预售购买失败：" + (error && error.message ? error.message : "请稍后重试"), "error");
+    } finally {
+      buying = false;
+      render();
+      if (finishMessage) setMessage(finishMessage, finishKind);
+    }
+  }
+
+  button.addEventListener("click", function () {
+    const acc = getAccount();
+    if (!acc) return;
+    if (!acc.hasSession || !acc.hasSession()) {
+      acc.ensureLogin(ACCOUNT_REASON).then(refreshAccount);
+      return;
+    }
+    if (!snapState()) {
+      refreshAccount();
+      return;
+    }
+    purchase();
+  });
+
+  const acc = getAccount();
+  if (acc && acc.ready) {
+    acc.ready.then(refreshAccount).catch(function () { render(); });
+  } else {
+    render();
+  }
+  window.addEventListener("catball:account-state", render);
+})();
+</script>
+</body>
+</html>
