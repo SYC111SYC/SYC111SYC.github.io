@@ -1623,31 +1623,77 @@
     return request(type, { token: session.token, ...payload });
   }
 
-  async function request(type, payload = {}) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, ...payload }),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok && !data.msg) throw new Error(`服务器返回 ${response.status}`);
-      if (data && (data.code === "BANNED" || data.code === "SHARED_DISABLED")) {
-        const message = data.msg || (data.code === "SHARED_DISABLED" ? "共用账户已被站长关闭" : "账号已被封禁，请联系站长");
-        expireSession();
-        notify(message);
+  const READ_RETRY_ACTIONS = new Set([
+    "check-token",
+    "activation-code-status",
+    "membership-status",
+    "get-nickname",
+    "insider-status",
+    "transfer-history",
+    "guest-transfer-status",
+    "pvp-quota-status",
+    STATE_ACTION
+  ]);
+  const RETRYABLE_HTTP_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+  const REQUEST_TIMEOUT_MS = 30000;
+  const READ_TIMEOUT_MS = 15000;
+
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function isTransientRequestError(error) {
+    if (!error) return false;
+    if (error.name === "AbortError") return true;
+    if (error.name === "TypeError") return true;
+    return RETRYABLE_HTTP_STATUS.has(Number(error.status));
+  }
+
+  async function request(type, payload = {}, options = {}) {
+    const readOnly = READ_RETRY_ACTIONS.has(type);
+    const attempts = Number.isInteger(options.attempts) ? options.attempts : (readOnly ? 1 : 0);
+    const timeoutMs = Number(options.timeoutMs) || (readOnly ? READ_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+    let lastError = null;
+    for (let attempt = 0; attempt <= attempts; attempt += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          // text/plain 是 CORS 简单请求，可省掉一次 OPTIONS 预检，弱网下更稳。
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify({ type, ...payload }),
+          signal: controller.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok && !data.msg) {
+          const error = new Error(`服务器返回 ${response.status}`);
+          error.status = response.status;
+          throw error;
+        }
+        if (data && (data.code === "BANNED" || data.code === "SHARED_DISABLED")) {
+          const message = data.msg || (data.code === "SHARED_DISABLED" ? "共用账户已被站长关闭" : "账号已被封禁，请联系站长");
+          expireSession();
+          notify(message);
+        }
+        return data;
+      } catch (error) {
+        lastError = error;
+        if (attempt >= attempts || !isTransientRequestError(error)) throw error;
+        // 第一次可能是 Edge Function 冷启动或线路抖动，短暂等待后再试一次。
+        await wait(700);
+      } finally {
+        clearTimeout(timeout);
       }
-      return data;
-    } finally {
-      clearTimeout(timeout);
     }
+    throw lastError || new Error("网络请求失败");
   }
 
   function networkMessage(error) {
-    return error && error.name === "AbortError" ? "请求超时，请稍后重试" : "网络请求失败，请检查网络后重试";
+    if (error && error.name === "AbortError") {
+      return "云端响应超时，请重试；如果仍然失败，请切换 Wi‑Fi/移动数据后再试";
+    }
+    return "网络连接失败，请检查网络后重试（必要时切换 Wi‑Fi/移动数据）";
   }
 
   async function sendCode() {
@@ -1721,6 +1767,9 @@
     }
     ui.loginSubmit.disabled = true;
     setLoginMessage("正在验证激活码并注册…");
+    const slowTimer = setTimeout(() => {
+      setLoginMessage("云端响应较慢，仍在连接，请不要关闭弹窗…");
+    }, 8000);
     try {
       const data = await request("register-username", { username, password, code });
       if (!data.ok) {
@@ -1732,6 +1781,7 @@
       console.error("用户名注册失败", error);
       setLoginMessage(networkMessage(error), true);
     } finally {
+      clearTimeout(slowTimer);
       ui.loginSubmit.disabled = false;
     }
   }
@@ -1756,6 +1806,9 @@
     if (!passwordLogin && !/^\d{6}$/.test(code)) return setLoginMessage("验证码必须是 6 位数字。", true);
     ui.loginSubmit.disabled = true;
     setLoginMessage(passwordLogin ? "正在使用密码登录…" : "正在验证…");
+    const slowTimer = setTimeout(() => {
+      setLoginMessage("云端响应较慢，仍在连接，请不要关闭弹窗…");
+    }, 8000);
     try {
       let data;
       if (isUsernameLogin) {
@@ -1770,6 +1823,7 @@
       console.error("登录或云存档读取失败", error);
       setLoginMessage(error.message === "UNAUTHORIZED" ? "登录状态无效，请重新验证" : networkMessage(error), true);
     } finally {
+      clearTimeout(slowTimer);
       ui.loginSubmit.disabled = false;
     }
   }
@@ -2038,7 +2092,9 @@
       renderActivationCodes(data.codes);
     } catch (error) {
       console.error("激活码额度读取失败", error);
-      ui.activationCard.hidden = true;
+      ui.activationCard.hidden = false;
+      ui.activationStatus.textContent = networkMessage(error);
+      ui.activationIssue.disabled = true;
     }
   }
 
@@ -2046,6 +2102,7 @@
     if (!session) return openPanel("login");
     ui.activationIssue.disabled = true;
     setActivationMessage("正在生成激活码…");
+    const slowTimer = setTimeout(() => setActivationMessage("云端响应较慢，仍在生成，请不要关闭…"), 8000);
     try {
       const data = await request("activation-code-issue", { token: session.token });
       if (data.code === "UNAUTHORIZED") {
@@ -2065,6 +2122,8 @@
       console.error("激活码生成失败", error);
       setActivationMessage(networkMessage(error), true);
       ui.activationIssue.disabled = false;
+    } finally {
+      clearTimeout(slowTimer);
     }
   }
 
@@ -2765,6 +2824,7 @@
   }
 
   async function initialize() {
+    warmCloudConnection();
     if (!session) {
       setSyncStatus("未登录");
       updateUi();
@@ -2792,8 +2852,7 @@
       setSyncStatus("正在读取云存档…");
       updateUi();
       const loaded = await hydrate(true);
-      if (loaded) await loadNickname();
-      if (loaded) await loadMembership(false);
+      if (loaded) await Promise.all([loadNickname(), loadMembership(false)]);
       if (loaded) await flushPendingGifts();
       emit("ready");
       readyResolve(loaded);
@@ -2804,6 +2863,16 @@
       emit("offline");
       readyResolve(true);
     }
+  }
+
+  let cloudWarmed = false;
+  function warmCloudConnection() {
+    if (cloudWarmed) return;
+    cloudWarmed = true;
+    // 页面打开后先把 TLS 和 Edge 实例预热；真正登录时少等一次冷启动。
+    setTimeout(() => {
+      request("ping", {}, { attempts: 0, timeoutMs: 10000 }).catch(() => {});
+    }, 300);
   }
 
   // ---------- 站长弹窗通知：全服 + 定向 ----------

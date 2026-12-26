@@ -1,7 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import nodemailer from "npm:nodemailer";
-import bcrypt from "npm:bcryptjs@2.4.3";
 
 const DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60;
 const RESET_CODE_TTL_MS = 5 * 60 * 1000;
@@ -612,7 +610,21 @@ function getSmtpConfig(): SmtpConfig {
   };
 }
 
-function createSmtpTransport(config: SmtpConfig) {
+let nodemailerPromise: Promise<any> | null = null;
+let bcryptPromise: Promise<any> | null = null;
+
+async function getNodemailer() {
+  nodemailerPromise ??= import("npm:nodemailer").then((mod) => mod.default || mod);
+  return nodemailerPromise;
+}
+
+async function getBcrypt() {
+  bcryptPromise ??= import("npm:bcryptjs@2.4.3").then((mod) => mod.default || mod);
+  return bcryptPromise;
+}
+
+async function createSmtpTransport(config: SmtpConfig) {
+  const nodemailer = await getNodemailer();
   const debug = Deno.env.get("SMTP_DEBUG") === "1";
   return nodemailer.createTransport({
     host: config.host,
@@ -735,7 +747,7 @@ async function authenticatePurpose(token: unknown, purpose: string): Promise<str
 
 async function sendLoginEmail(email: string, code: string) {
   const config = getSmtpConfig();
-  const transport = createSmtpTransport(config);
+  const transport = await createSmtpTransport(config);
   const from = config.from;
   await transport.sendMail({
     from,
@@ -756,7 +768,7 @@ async function sendLoginEmail(email: string, code: string) {
 
 async function sendResetEmail(email: string, code: string) {
   const config = getSmtpConfig();
-  const transport = createSmtpTransport(config);
+  const transport = await createSmtpTransport(config);
   const from = config.from;
   await transport.sendMail({
     from,
@@ -778,7 +790,7 @@ async function sendResetEmail(email: string, code: string) {
 // 账号财产转移验证码邮件（毛球来信风格）
 async function sendTransferEmail(email: string, code: string) {
   const config = getSmtpConfig();
-  const transport = createSmtpTransport(config);
+  const transport = await createSmtpTransport(config);
   const from = config.from;
   await transport.sendMail({
     from,
@@ -1716,7 +1728,7 @@ async function sendMembershipBill(email: string, detail: {
   expiresAt: string;
 }) {
   const config = getSmtpConfig();
-  const transport = createSmtpTransport(config);
+  const transport = await createSmtpTransport(config);
   const label = MEMBERSHIP_LABELS[detail.tier];
   const purchasedAt = formatBeijingDateTime(new Date());
   const expiresAt = formatBeijingDateTime(detail.expiresAt);
@@ -2156,6 +2168,9 @@ export default {
     try {
       const body = await req.json() as Record<string, unknown>;
       const type = body.type;
+      if (type === "ping") {
+        return respond(req, { ok: true, ping: true, serverTime: new Date().toISOString() });
+      }
       const db = await getDb();
 
       if (type === "send") {
@@ -2242,7 +2257,7 @@ export default {
           throw existingError;
         }
         if (existing) return respond(req, { ok: false, msg: "这个用户名已经被注册。" });
-        const passwordHash = await bcrypt.hash(password, 10);
+        const passwordHash = await (await getBcrypt()).hash(password, 10);
         const email = await internalUsernameEmail(usernameKey);
         let data: Record<string, unknown>;
         try {
@@ -2285,7 +2300,7 @@ export default {
         }
         if (!validEmail(email)) return respond(req, { ok: false, msg: "邮箱格式不正确" });
         if (!validPassword(password)) return respond(req, { ok: false, msg: "密码长度6~72位" });
-        const hash = await bcrypt.hash(password, 10);
+        const hash = await (await getBcrypt()).hash(password, 10);
         const { error } = await db.from("user_passwords").insert({ email, password_hash: hash });
         if (error) {
           if (error.code === "23505") return respond(req, { ok: false, msg: "该邮箱已注册" });
@@ -2309,7 +2324,7 @@ export default {
         const { data, error } = await db.from("user_passwords").select("password_hash").eq("email", email).maybeSingle();
         if (error) throw error;
         if (!data) return respond(req, { ok: false, msg: isShared ? "共用账户尚未初始化，请联系站长执行最新数据库迁移" : "该邮箱尚未注册" });
-        const ok = await bcrypt.compare(password, data.password_hash);
+        const ok = await (await getBcrypt()).compare(password, data.password_hash);
         if (!ok) return respond(req, { ok: false, msg: "密码错误" });
         const banned = await getBanRecord(db, email);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
@@ -2338,7 +2353,7 @@ export default {
         if (!account) return respond(req, { ok: false, msg: "当前账号不是无邮箱用户名账号。" });
         const password = typeof body.password === "string" ? body.password : "";
         if (!validPassword(password)) return respond(req, { ok: false, msg: "密码长度需为 6~72 位。" });
-        const hash = await bcrypt.hash(password, 10);
+        const hash = await (await getBcrypt()).hash(password, 10);
         const { error } = await db.from("user_passwords").update({ password_hash: hash }).eq("email", email);
         if (error) throw error;
         return respond(req, { ok: true, msg: "用户名账号密码已更新" });
@@ -2371,7 +2386,7 @@ export default {
           .maybeSingle();
         if (passwordError) throw passwordError;
         if (!passwordRow) return respond(req, { ok: false, msg: "用户名或密码错误。" });
-        const passwordOk = await bcrypt.compare(password, passwordRow.password_hash);
+        const passwordOk = await (await getBcrypt()).compare(password, passwordRow.password_hash);
         if (!passwordOk) return respond(req, { ok: false, msg: "用户名或密码错误。" });
         const banned = await getBanRecord(db, email);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
@@ -2424,7 +2439,7 @@ export default {
         if (error) throw error;
         if (!data || new Date(data.expires_at).getTime() <= Date.now()) return respond(req, { ok: false, msg: "重置码不存在或已过期" });
         if (String(data.code) !== code) return respond(req, { ok: false, msg: "重置验证码错误" });
-        const hash = await bcrypt.hash(newPw,10);
+        const hash = await (await getBcrypt()).hash(newPw,10);
         const { error: updateErr } = await db.from("user_passwords").update({ password_hash: hash }).eq("email", email);
         if (updateErr) throw updateErr;
         await db.from("password_reset").delete().eq("email", email);

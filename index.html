@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-canvas-width="1280" data-canvas-height="1000">
 <head>
+  <link rel="preconnect" href="https://sshcmvydvckqkbmvdjvj.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="https://sshcmvydvckqkbmvdjvj.supabase.co">
     <meta charset="UTF-8">
     <meta name="msvalidate.01" content="5D445ED382E153436F8C1621E9F15BC9" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -6444,11 +6446,11 @@ window.catballIsSharedAccount = function () {
             const token = acc && typeof acc.getToken === 'function' ? acc.getToken() : '';
             if (!token) return { ok: false, msg: '登录后才能使用预览大抽奖' };
             const controller = new AbortController();
-            const timer = setTimeout(function() { controller.abort(); }, 15000);
+            const timer = setTimeout(function() { controller.abort(); }, 30000);
             try {
                 const response = await fetch(ACCOUNT_API_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ type: type, token: token, ...payload }),
                     signal: controller.signal
                 });
