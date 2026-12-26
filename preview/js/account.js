@@ -193,6 +193,8 @@
           email: value.email,
           displayEmail: typeof value.displayEmail === "string" ? value.displayEmail : value.email,
           username: typeof value.username === "string" ? value.username : "",
+          accountType: value.accountType === "username" ? "username" : "email",
+          isAdmin: Boolean(value.isAdmin),
           shared: Boolean(value.shared),
           insider: Boolean(value.insider)
         };
@@ -207,6 +209,8 @@
       email: session.email,
       displayEmail: session.displayEmail || session.email,
       username: session.username || "",
+      accountType: session.accountType === "username" ? "username" : "email",
+      isAdmin: Boolean(session.isAdmin),
       shared: Boolean(session.shared),
       insider: Boolean(session.insider)
     }));
@@ -277,6 +281,8 @@
       email: session.displayEmail || session.email,
       accountEmail: session.email,
       username: session.username || "",
+      accountType: session.accountType || "email",
+      isAdmin: Boolean(session.isAdmin),
       shared: Boolean(session.shared),
       nickname: nickname || "",
       insider: Boolean(session.insider)
@@ -429,6 +435,7 @@
             <div class="cb-account-tabs" role="tablist" aria-label="登录方式">
               <button class="cb-account-tab active" type="button" data-auth-mode="code" role="tab">验证码登录</button>
               <button class="cb-account-tab" type="button" data-auth-mode="password" role="tab">密码登录</button>
+              <button class="cb-account-tab" type="button" data-auth-mode="register" role="tab">用户名注册</button>
             </div>
             <p class="cb-account-description cb-account-reason">邮箱验证码即可注册或登录，猫球数据会同步到云端。</p>
             <div class="cb-account-code-mode">
@@ -443,14 +450,30 @@
               </label>
             </div>
             <div class="cb-account-password-mode" hidden>
-              <label class="cb-account-field">邮箱
-                <input class="cb-account-input" name="passwordEmail" type="text" inputmode="email" autocomplete="username" maxlength="254" placeholder="邮箱或共用账户名 PUBLIC">
+              <label class="cb-account-field">邮箱 / 用户名
+                <input class="cb-account-input" name="passwordEmail" type="text" inputmode="text" autocomplete="username" maxlength="254" placeholder="邮箱、用户名或共用账户名 PUBLIC">
               </label>
               <label class="cb-account-field">密码
                 <input class="cb-account-input" name="loginPassword" type="password" autocomplete="current-password" minlength="6" maxlength="72" placeholder="输入密码">
               </label>
               <button class="cb-account-link cb-account-forgot" type="button">忘记密码？</button>
-              <p class="cb-account-hint">还没有密码？先用验证码登录，再点击头像设置。</p>
+              <p class="cb-account-hint">邮箱账号可用邮箱验证码登录后设置密码；无邮箱用户名账号直接在左侧输入用户名和密码。</p>
+            </div>
+            <div class="cb-account-register-mode" hidden>
+              <p class="cb-account-description">无邮箱账号需要绑定邮箱账号提供的激活码才能激活。普通邮箱账号每 7 天可生成 1 个，有效会员 5 个，站长不限。</p>
+              <label class="cb-account-field">用户名（3~20 个字符）
+                <input class="cb-account-input" name="regUsername" type="text" autocomplete="username" maxlength="20" placeholder="例如 catball_syc">
+              </label>
+              <label class="cb-account-field">密码
+                <input class="cb-account-input" name="regPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="6~72 位密码">
+              </label>
+              <label class="cb-account-field">确认密码
+                <input class="cb-account-input" name="regPasswordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="再次输入密码">
+              </label>
+              <label class="cb-account-field">邮箱账号授权码
+                <input class="cb-account-input" name="registerCode" type="text" autocomplete="off" maxlength="16" placeholder="AC-XXXX-XXXX">
+              </label>
+              <p class="cb-account-hint">用户名注册后不能修改；这种账号没有邮箱，忘记密码将无法通过邮箱找回。</p>
             </div>
             <button class="cb-account-primary cb-account-login-submit" type="submit">验证并登录</button>
             <p class="cb-account-message" role="status"></p>
@@ -496,6 +519,24 @@
             </div>
             <button class="cb-account-secondary cb-account-wide-action cb-account-open-set-password" type="button">设置 / 修改密码</button>
             <button class="cb-account-secondary cb-account-wide-action cb-account-open-transfer" type="button">账号财产转移</button>
+            <section class="cb-activation-card" hidden>
+              <div class="cb-activation-head">
+                <div>
+                  <strong class="cb-activation-title">无邮箱账号激活码</strong>
+                  <p class="cb-activation-desc">把激活码发给要注册无邮箱用户名账号的人。普通邮箱账号每 7 天 1 个，有效会员 5 个，站长不限。</p>
+                </div>
+                <span class="cb-activation-badge">每周额度</span>
+              </div>
+              <p class="cb-activation-status">正在读取额度…</p>
+              <div class="cb-activation-result" hidden>
+                <span class="cb-activation-result-label">新激活码</span>
+                <code class="cb-activation-code"></code>
+                <button class="cb-account-secondary cb-activation-copy" type="button">复制激活码</button>
+              </div>
+              <div class="cb-activation-list" hidden></div>
+              <button class="cb-account-primary cb-activation-issue" type="button">生成激活码</button>
+              <p class="cb-account-message cb-activation-message" role="status"></p>
+            </section>
             <section class="cb-insider-card">
               <div class="cb-insider-head">
                 <div>
@@ -536,7 +577,7 @@
             <p class="cb-account-message cb-account-reset-message" role="status"></p>
           </form>
           <form class="cb-account-set-password" novalidate hidden>
-            <p class="cb-account-description">验证码注册的账号可以直接设置密码。已经设置过密码的账号，请使用邮箱验证码修改。</p>
+            <p class="cb-account-description">邮箱账号可以在这里设置密码；无邮箱用户名账号也可以在这里修改密码。</p>
             <label class="cb-account-field">新密码
               <input class="cb-account-input" name="setPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="6~72 位密码">
             </label>
@@ -640,7 +681,7 @@
             </details>
           </div>
           <div class="cb-account-import" hidden>
-            <p class="cb-account-description">这个邮箱还没有云端存档。是否把当前浏览器的猫球数据作为初始存档？不会与云端数据相加。</p>
+            <p class="cb-account-description">这个账号还没有云端存档。是否把当前浏览器的猫球数据作为初始存档？不会与云端数据相加。</p>
             <div class="cb-account-import-summary"></div>
             <div class="cb-account-import-options">
               <button class="cb-account-primary cb-account-import-local" type="button">导入本机数据并登录</button>
@@ -670,6 +711,11 @@
       send: root.querySelector(".cb-account-code-mode .cb-account-send"),
       passwordEmail: root.querySelector("input[name=passwordEmail]"),
       loginPassword: root.querySelector("input[name=loginPassword]"),
+      registerMode: root.querySelector(".cb-account-register-mode"),
+      regUsername: root.querySelector("input[name=regUsername]"),
+      regPassword: root.querySelector("input[name=regPassword]"),
+      regPasswordConfirm: root.querySelector("input[name=regPasswordConfirm]"),
+      registerCode: root.querySelector("input[name=registerCode]"),
       loginSubmit: root.querySelector(".cb-account-login-submit"),
       forgot: root.querySelector(".cb-account-forgot"),
       reason: root.querySelector(".cb-account-reason"),
@@ -690,6 +736,15 @@
       refresh: root.querySelector(".cb-account-refresh"),
       logout: root.querySelector(".cb-account-logout"),
       openSetPassword: root.querySelector(".cb-account-open-set-password"),
+      activationCard: root.querySelector(".cb-activation-card"),
+      activationStatus: root.querySelector(".cb-activation-status"),
+      activationBadge: root.querySelector(".cb-activation-badge"),
+      activationResult: root.querySelector(".cb-activation-result"),
+      activationCode: root.querySelector(".cb-activation-code"),
+      activationCopy: root.querySelector(".cb-activation-copy"),
+      activationList: root.querySelector(".cb-activation-list"),
+      activationIssue: root.querySelector(".cb-activation-issue"),
+      activationMessage: root.querySelector(".cb-activation-message"),
       insiderBadge: root.querySelector(".cb-insider-badge"),
       insiderStatus: root.querySelector(".cb-insider-status"),
       insiderInput: root.querySelector(".cb-insider-input"),
@@ -788,6 +843,12 @@
     });
     ui.email.addEventListener("input", () => { if (!ui.login.hidden) rememberAccountUi("login"); });
     ui.passwordEmail.addEventListener("input", () => { if (!ui.login.hidden) rememberAccountUi("login"); });
+    ui.regUsername.addEventListener("input", () => { if (!ui.login.hidden) rememberAccountUi("login"); });
+    ui.registerCode.addEventListener("input", () => {
+      const raw = ui.registerCode.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const code = raw.length > 8 && raw.startsWith("AC") ? raw.slice(2) : raw;
+      ui.registerCode.value = code.length > 8 ? code.slice(0, 8) : code;
+    });
     ui.resetEmail.addEventListener("input", () => { if (!ui.reset.hidden) rememberAccountUi("reset"); });
     ui.tabs.forEach(tab => tab.addEventListener("click", () => {
       setAuthMode(tab.dataset.authMode);
@@ -795,7 +856,14 @@
     }));
     ui.send.addEventListener("click", sendCode);
     ui.login.addEventListener("submit", verifyLogin);
-    ui.forgot.addEventListener("click", () => openResetPanel("login"));
+    ui.forgot.addEventListener("click", () => {
+      const loginId = ui.passwordEmail.value.trim();
+      if (!validEmail(loginId)) {
+        setLoginMessage("无邮箱用户名账号无法通过邮箱找回密码；如果还记得当前密码，可以登录后在个人中心修改。", true);
+        return;
+      }
+      openResetPanel("login");
+    });
     ui.resetSend.addEventListener("click", sendResetCode);
     ui.reset.addEventListener("submit", resetPassword);
     ui.resetBack.addEventListener("click", () => {
@@ -805,6 +873,13 @@
     });
     ui.nicknameForm.addEventListener("submit", saveNickname);
     ui.openSetPassword.addEventListener("click", () => openPanel("set-password"));
+    ui.activationIssue.addEventListener("click", issueActivationCode);
+    ui.activationCopy.addEventListener("click", copyActivationCode);
+    ui.activationList.addEventListener("click", event => {
+      const button = event.target.closest("[data-activation-copy]");
+      if (!button) return;
+      copyActivationCodeValue(button.dataset.activationCopy || "");
+    });
     ui.insiderApply.addEventListener("click", applyInsider);
     ui.insiderPreview.addEventListener("click", openPreview);
     ui.setPassword.addEventListener("submit", setAccountPassword);
@@ -882,12 +957,17 @@
   }
 
   function setAuthMode(mode) {
-    authMode = mode === "password" ? "password" : "code";
+    authMode = ["password", "register"].includes(mode) ? mode : "code";
     if (authMode === "password" && !ui.passwordEmail.value) ui.passwordEmail.value = ui.email.value;
     if (authMode === "code" && !ui.email.value) ui.email.value = ui.passwordEmail.value;
     ui.codeMode.hidden = authMode !== "code";
     ui.passwordMode.hidden = authMode !== "password";
-    ui.loginSubmit.textContent = authMode === "password" ? "使用密码登录" : "验证并登录";
+    ui.registerMode.hidden = authMode !== "register";
+    ui.loginSubmit.textContent = authMode === "password"
+      ? "使用密码登录"
+      : authMode === "register"
+        ? "使用激活码注册并登录"
+        : "验证并登录";
     ui.tabs.forEach(tab => {
       const active = tab.dataset.authMode === authMode;
       tab.classList.toggle("active", active);
@@ -917,7 +997,13 @@
       return;
     }
     try {
-      const field = panel === "reset" ? ui.resetEmail : (authMode === "password" ? ui.passwordEmail : ui.email);
+      const field = panel === "reset"
+        ? ui.resetEmail
+        : authMode === "password"
+          ? ui.passwordEmail
+          : authMode === "register"
+            ? ui.regUsername
+            : ui.email;
       const email = String(field && field.value || "").trim() || (session ? session.email : "");
       sessionStorage.setItem(ACCOUNT_UI_KEY, JSON.stringify({
         panel: panel,
@@ -958,11 +1044,12 @@
     }
     ready.then(() => {
       if (!ui.overlay.hidden) return;
-      authMode = saved.mode === "password" ? "password" : "code";
+      authMode = ["password", "register"].includes(saved.mode) ? saved.mode : "code";
       if (saved.email) {
         ui.email.value = saved.email;
         ui.passwordEmail.value = saved.email;
         ui.resetEmail.value = saved.email;
+        if (authMode === "register") ui.regUsername.value = saved.email;
       }
       if (saved.panel === "reset") {
         const origin = session && (saved.origin === "profile" || saved.origin === "set") ? saved.origin : "login";
@@ -1010,13 +1097,18 @@
     updateUi();
     setAuthMode(authMode);
     rememberAccountUi(panel);
-    if (panel === "login") setTimeout(() => (authMode === "password" ? ui.passwordEmail : ui.email).focus(), 0);
+    if (panel === "login") setTimeout(() => {
+      if (authMode === "password") ui.passwordEmail.focus();
+      else if (authMode === "register") ui.regUsername.focus();
+      else ui.email.focus();
+    }, 0);
     if (panel === "reset") setTimeout(() => ui.resetEmail.focus(), 0);
     if (panel === "set-password") setTimeout(() => ui.setPasswordInput.focus(), 0);
     if (panel === "transfer") setTimeout(() => ui.transferOldEmail.focus(), 0);
     if (panel === "profile" && session) {
       loadInsiderStatus();
       loadPvpQuota();
+      loadActivationStatus();
     }
   }
 
@@ -1600,14 +1692,64 @@
     }, 1000);
   }
 
+  function validUsername(value) {
+    const reserved = new Set(["public", "admin", "root", "system", "catball", "站长", "猫球"]);
+    return /^[A-Za-z0-9_\-\u4e00-\u9fff]{3,20}$/u.test(value) && !reserved.has(value.toLowerCase());
+  }
+
+  function normalizeRegisterCode(value) {
+    const raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return raw.length > 8 && raw.startsWith("AC") ? raw.slice(2) : raw;
+  }
+
+  async function registerUsername(event) {
+    event.preventDefault();
+    const username = ui.regUsername.value.trim();
+    const password = ui.regPassword.value;
+    const code = normalizeRegisterCode(ui.registerCode.value);
+    if (!validUsername(username)) {
+      return setLoginMessage("用户名需为 3~20 个汉字、字母、数字、下划线或短横线，且不能使用保留名。", true);
+    }
+    if (password.length < 6 || password.length > 72) {
+      return setLoginMessage("密码长度需为 6~72 位。", true);
+    }
+    if (password !== ui.regPasswordConfirm.value) {
+      return setLoginMessage("两次输入的密码不一致。", true);
+    }
+    if (!/^[A-Z2-9]{8}$/.test(code)) {
+      return setLoginMessage("请输入 8 位激活码，例如 AC-XXXX-XXXX。", true);
+    }
+    ui.loginSubmit.disabled = true;
+    setLoginMessage("正在验证激活码并注册…");
+    try {
+      const data = await request("register-username", { username, password, code });
+      if (!data.ok) {
+        setLoginMessage(data.msg || "注册失败，请检查激活码。", true);
+        return;
+      }
+      await completeAuthentication(data, data.email || "");
+    } catch (error) {
+      console.error("用户名注册失败", error);
+      setLoginMessage(networkMessage(error), true);
+    } finally {
+      ui.loginSubmit.disabled = false;
+    }
+  }
+
   async function verifyLogin(event) {
     event.preventDefault();
+    if (authMode === "register") return registerUsername(event);
     const passwordLogin = authMode === "password";
-    const loginId = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim().toLowerCase();
+    const rawLogin = (passwordLogin ? ui.passwordEmail.value : ui.email.value).trim();
+    const loginId = rawLogin.toLowerCase();
+    const isUsernameLogin = passwordLogin && !validEmail(loginId) && validUsername(rawLogin);
     const email = passwordLogin && loginId === SHARED_USERNAME.toLowerCase() ? SHARED_DEFAULT_EMAIL : loginId;
     const code = ui.code.value.trim();
     const password = ui.loginPassword.value;
-    if (!validEmail(email)) return setLoginMessage(passwordLogin ? "请输入正确的邮箱，或输入共用账户名 PUBLIC。" : "请输入正确的邮箱地址。", true);
+    if (!passwordLogin && !validEmail(email)) return setLoginMessage("请输入正确的邮箱地址。", true);
+    if (passwordLogin && !validEmail(loginId) && !isUsernameLogin && loginId !== SHARED_USERNAME.toLowerCase()) {
+      return setLoginMessage("请输入正确的邮箱、用户名，或输入共用账户名 PUBLIC。", true);
+    }
     if (passwordLogin && (password.length < 6 || password.length > 72)) {
       return setLoginMessage("密码长度需为 6~72 位。", true);
     }
@@ -1615,10 +1757,15 @@
     ui.loginSubmit.disabled = true;
     setLoginMessage(passwordLogin ? "正在使用密码登录…" : "正在验证…");
     try {
-      const data = await request(passwordLogin ? "login-password" : "verify", passwordLogin
-        ? { email, password }
-        : { email, code });
-      await completeAuthentication(data, email);
+      let data;
+      if (isUsernameLogin) {
+        data = await request("login-username", { username: rawLogin, password });
+      } else {
+        data = await request(passwordLogin ? "login-password" : "verify", passwordLogin
+          ? { email, password }
+          : { email, code });
+      }
+      await completeAuthentication(data, data.email || email);
     } catch (error) {
       console.error("登录或云存档读取失败", error);
       setLoginMessage(error.message === "UNAUTHORIZED" ? "登录状态无效，请重新验证" : networkMessage(error), true);
@@ -1638,6 +1785,8 @@
       email: data.email || email,
       displayEmail: data.displayEmail || (data.shared ? SHARED_USERNAME : (data.email || email)),
       username: data.username || (data.shared ? SHARED_USERNAME : ""),
+      accountType: data.accountType === "username" ? "username" : "email",
+      isAdmin: Boolean(data.isAdmin),
       shared: Boolean(data.shared),
       insider: Boolean(data.insider)
     };
@@ -1768,13 +1917,16 @@
     ui.setMessage.textContent = "正在保存密码…";
     ui.setMessage.classList.remove("error");
     try {
-      const data = await request("register", { email: session.email, password });
+      const isUsernameAccount = session.accountType === "username";
+      const data = await request(isUsernameAccount ? "set-username-password" : "register", isUsernameAccount
+        ? { token: session.token, password }
+        : { email: session.email, password });
       ui.setMessage.textContent = data.msg || "密码保存失败";
       ui.setMessage.classList.toggle("error", !data.ok);
       if (data.ok) {
         ui.setPasswordInput.value = "";
         ui.setPasswordConfirm.value = "";
-        notify("密码设置成功，下次可以使用邮箱和密码登录");
+        notify(isUsernameAccount ? "用户名账号密码已更新" : "密码设置成功，下次可以使用邮箱和密码登录");
         openPanel("profile");
       }
     } catch (error) {
@@ -1801,6 +1953,134 @@
       console.error("账号昵称读取失败", error);
       return false;
     }
+  }
+
+  function activationDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("zh-CN", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function setActivationMessage(message, error = false) {
+    if (!ui.activationMessage) return;
+    ui.activationMessage.textContent = message || "";
+    ui.activationMessage.classList.toggle("error", Boolean(error));
+  }
+
+  function renderActivationCodes(codes) {
+    if (!ui.activationList) return;
+    ui.activationList.replaceChildren();
+    const list = Array.isArray(codes) ? codes : [];
+    if (!list.length) {
+      ui.activationList.hidden = true;
+      return;
+    }
+    const title = document.createElement("p");
+    title.className = "cb-activation-list-title";
+    title.textContent = "当前有效的激活码";
+    ui.activationList.appendChild(title);
+    list.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "cb-activation-item";
+      const code = document.createElement("code");
+      code.textContent = String(item.displayCode || item.code || "");
+      const meta = document.createElement("span");
+      meta.textContent = item.expiresAt ? `有效至 ${activationDate(item.expiresAt)}` : "";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "cb-account-link";
+      copy.dataset.activationCopy = String(item.displayCode || item.code || "");
+      copy.textContent = "复制";
+      row.append(code, meta, copy);
+      ui.activationList.appendChild(row);
+    });
+    ui.activationList.hidden = false;
+  }
+
+  async function loadActivationStatus() {
+    if (!ui.activationCard) return;
+    if (!session) {
+      ui.activationCard.hidden = true;
+      return;
+    }
+    if (session.accountType === "username" || session.shared) {
+      ui.activationCard.hidden = true;
+      return;
+    }
+    ui.activationCard.hidden = false;
+    ui.activationIssue.disabled = true;
+    ui.activationStatus.textContent = "正在读取额度…";
+    setActivationMessage("");
+    try {
+      const data = await request("activation-code-status", { token: session.token });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return;
+      }
+      if (!data.ok) {
+        ui.activationCard.hidden = true;
+        return;
+      }
+      if (!data.eligible) {
+        ui.activationCard.hidden = true;
+        return;
+      }
+      const unlimited = Boolean(data.unlimited);
+      const limit = Number(data.limit) || 1;
+      const used = Number(data.used) || 0;
+      const remaining = Number(data.remaining);
+      ui.activationBadge.textContent = unlimited ? "站长不限" : (data.member ? "会员 5 个/周" : "普通 1 个/周");
+      ui.activationStatus.textContent = unlimited
+        ? `站长账号可以无限生成；当前有效未使用激活码 ${Array.isArray(data.codes) ? data.codes.length : 0} 个。`
+        : `滚动 7 天已生成 ${used} / ${limit} 个，剩余 ${Number.isFinite(remaining) ? remaining : Math.max(limit - used, 0)} 个。${data.nextAvailableAt ? `下次额度恢复：${activationDate(data.nextAvailableAt)}` : ""}`;
+      ui.activationIssue.disabled = !unlimited && remaining <= 0;
+      renderActivationCodes(data.codes);
+    } catch (error) {
+      console.error("激活码额度读取失败", error);
+      ui.activationCard.hidden = true;
+    }
+  }
+
+  async function issueActivationCode() {
+    if (!session) return openPanel("login");
+    ui.activationIssue.disabled = true;
+    setActivationMessage("正在生成激活码…");
+    try {
+      const data = await request("activation-code-issue", { token: session.token });
+      if (data.code === "UNAUTHORIZED") {
+        expireSession();
+        return;
+      }
+      if (!data.ok) {
+        setActivationMessage(data.msg || "激活码生成失败。", true);
+        ui.activationIssue.disabled = Number.isFinite(Number(data.remaining)) && Number(data.remaining) <= 0;
+        return;
+      }
+      ui.activationCode.textContent = data.displayCode || data.code || "";
+      ui.activationResult.hidden = false;
+      setActivationMessage(`激活码已生成，${activationDate(data.expiresAt)} 前有效，且只能使用一次。`);
+      await loadActivationStatus();
+    } catch (error) {
+      console.error("激活码生成失败", error);
+      setActivationMessage(networkMessage(error), true);
+      ui.activationIssue.disabled = false;
+    }
+  }
+
+  async function copyActivationCodeValue(value) {
+    const code = String(value || "").trim();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      notify("激活码已复制");
+    } catch {
+      notify("复制失败，请手动选择激活码");
+    }
+  }
+
+  function copyActivationCode() {
+    return copyActivationCodeValue(ui.activationCode.textContent);
   }
 
   function setInsiderMessage(message, error = false) {
@@ -2504,6 +2784,8 @@
       session.email = checked.email || session.email;
       session.displayEmail = checked.displayEmail || (checked.shared ? SHARED_USERNAME : session.email);
       session.username = checked.username || (checked.shared ? SHARED_USERNAME : "");
+      session.accountType = checked.accountType === "username" ? "username" : "email";
+      session.isAdmin = Boolean(checked.isAdmin);
       session.shared = Boolean(checked.shared);
       session.insider = Boolean(checked.insider);
       saveSession();

@@ -27,6 +27,108 @@ function validPassword(pw: string): boolean {
   return pw.length >= 6 && pw.length <= 72;
 }
 
+const ACTIVATION_CODE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ACTIVATION_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const USERNAME_PATTERN = /^[A-Za-z0-9_\-\u4e00-\u9fff]{3,20}$/u;
+const RESERVED_USERNAMES = new Set(["public", "admin", "root", "system", "catball", "站长", "猫球"]);
+
+function normalizeUsername(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeUsernameKey(value: unknown): string {
+  return normalizeUsername(value).toLowerCase();
+}
+
+function validUsername(value: string): boolean {
+  return USERNAME_PATTERN.test(value) && !RESERVED_USERNAMES.has(value.toLowerCase());
+}
+
+function normalizeActivationCode(value: unknown): string {
+  const raw = typeof value === "string" ? value.toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
+  // 展示格式是 AC-XXXX-XXXX；如果用户直接输入 8 位码且恰好以 AC 开头，不能误删。
+  return raw.length > 8 && raw.startsWith("AC") ? raw.slice(2) : raw;
+}
+
+function displayActivationCode(code: string): string {
+  return code.length === 8 ? `AC-${code.slice(0, 4)}-${code.slice(4)}` : code;
+}
+
+function makeActivationCode(): string {
+  const values = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(values, (value) => ACTIVATION_CODE_ALPHABET[value % ACTIVATION_CODE_ALPHABET.length]).join("");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function internalUsernameEmail(usernameKey: string): Promise<string> {
+  return `u-${(await sha256Hex(usernameKey)).slice(0, 24)}@users.catball.local`;
+}
+
+async function loadUsernameAccount(
+  db: ReturnType<typeof createClient>,
+  email: string,
+) {
+  const { data, error } = await db.from("catball_username_accounts")
+    .select("username_key,username,email,activated,created_at,activated_at")
+    .eq("email", normalizeEmail(email))
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") return null;
+    throw error;
+  }
+  return data as Record<string, unknown> | null;
+}
+
+async function activeMembershipEmail(
+  db: ReturnType<typeof createClient>,
+  email: string,
+): Promise<boolean> {
+  try {
+    const row = await loadMembershipRow(db, email);
+    const tier = membershipTier(row?.tier);
+    const expiresAt = row?.expires_at ? new Date(String(row.expires_at)).getTime() : 0;
+    return Boolean(tier && expiresAt > Date.now());
+  } catch (error) {
+    if (error instanceof Error && error.message === "MEMBERSHIP_SETUP_REQUIRED") return false;
+    if (isMembershipPermissionError(error)) return false;
+    throw error;
+  }
+}
+
+function activationCodeStatusPayload(
+  email: string,
+  isAdmin: boolean,
+  isMember: boolean,
+  usedCount: number,
+  codes: Record<string, unknown>[],
+  oldestCreatedAt = "",
+) {
+  const unlimited = isAdmin;
+  const limit = unlimited ? -1 : (isMember ? 5 : 1);
+  const remaining = unlimited ? -1 : Math.max(limit - usedCount, 0);
+  const nextAvailableAt = !unlimited && remaining <= 0 && oldestCreatedAt
+    ? new Date(new Date(oldestCreatedAt).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    : "";
+  return {
+    ok: true,
+    eligible: true,
+    email,
+    unlimited,
+    isAdmin,
+    member: isMember,
+    limit,
+    used: usedCount,
+    remaining,
+    windowDays: 7,
+    nextAvailableAt,
+    codes,
+  };
+}
+
 const SHARED_DEFAULT_EMAIL = "public@catball.local";
 const SHARED_USERNAME = "PUBLIC";
 
@@ -2101,7 +2203,78 @@ export default {
         if (banned) return bannedResponse(req, String(banned.reason || ""));
         await db.from("verify_code").delete().eq("email", email);
         const insider = await getInsiderFlag(db, email);
-        return respond(req, { ok: true, msg: "✅ 验证成功", token: await signToken(email), email, insider });
+        return respond(req, {
+          ok: true,
+          msg: "✅ 验证成功",
+          token: await signToken(email),
+          email,
+          displayEmail: email,
+          username: "",
+          accountType: "email",
+          isAdmin: adminEmails().includes(email),
+          insider,
+        });
+      }
+      if (type === "register-username") {
+        const username = normalizeUsername(body.username);
+        const usernameKey = normalizeUsernameKey(username);
+        const password = typeof body.password === "string" ? body.password : "";
+        const activationCode = normalizeActivationCode(body.code);
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (!validUsername(username)) {
+          return respond(req, { ok: false, msg: "用户名需为 3~20 个汉字、字母、数字、下划线或短横线，且不能使用保留名。" });
+        }
+        if (usernameKey === sharedSetting.username.toLowerCase()) {
+          return respond(req, { ok: false, msg: "这个用户名是共用账户保留名，请换一个。" });
+        }
+        if (!validPassword(password)) return respond(req, { ok: false, msg: "密码长度需为 6~72 位。" });
+        if (!/^[A-Z2-9]{8}$/.test(activationCode)) {
+          return respond(req, { ok: false, msg: "请输入 8 位激活码，例如 AC-XXXX-XXXX。" });
+        }
+        const { data: existing, error: existingError } = await db.from("catball_username_accounts")
+          .select("username_key")
+          .eq("username_key", usernameKey)
+          .maybeSingle();
+        if (existingError) {
+          if ((existingError as { code?: string }).code === "42P01") {
+            return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "用户名账号功能尚未初始化，请先执行最新数据库迁移。" }, 500);
+          }
+          throw existingError;
+        }
+        if (existing) return respond(req, { ok: false, msg: "这个用户名已经被注册。" });
+        const passwordHash = await bcrypt.hash(password, 10);
+        const email = await internalUsernameEmail(usernameKey);
+        let data: Record<string, unknown>;
+        try {
+          const result = await db.rpc("catball_username_register", {
+            p_username: username,
+            p_username_key: usernameKey,
+            p_email: email,
+            p_password_hash: passwordHash,
+            p_code: activationCode,
+          }).single();
+          if (result.error) throw result.error;
+          data = result.data as Record<string, unknown>;
+        } catch (error) {
+          const code = (error as { code?: string } | null)?.code;
+          if (code === "42P01" || code === "42883" || code === "PGRST202") {
+            return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "用户名账号功能尚未初始化，请先执行最新数据库迁移。" }, 500);
+          }
+          throw error;
+        }
+        if (!data?.ok) return respond(req, { ok: false, msg: String(data?.msg || "注册失败，请检查激活码。") });
+        const insider = await getInsiderFlag(db, email);
+        return respond(req, {
+          ok: true,
+          msg: "账号已激活，欢迎来到猫球小站",
+          token: await signToken(email),
+          email,
+          displayEmail: username,
+          username,
+          accountType: "username",
+          isAdmin: false,
+          insider,
+        });
       }
       if (type === "register") {
         const email = normalizeEmail(body.email);
@@ -2148,7 +2321,70 @@ export default {
           email,
           displayEmail: isShared ? sharedSetting.username : email,
           username: isShared ? sharedSetting.username : "",
+          accountType: "email",
+          isAdmin: adminEmails().includes(email),
           shared: isShared,
+          insider,
+        });
+      }
+      if (type === "set-username-password") {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "登录已过期，请重新登录");
+        }
+        const account = await loadUsernameAccount(db, email);
+        if (!account) return respond(req, { ok: false, msg: "当前账号不是无邮箱用户名账号。" });
+        const password = typeof body.password === "string" ? body.password : "";
+        if (!validPassword(password)) return respond(req, { ok: false, msg: "密码长度需为 6~72 位。" });
+        const hash = await bcrypt.hash(password, 10);
+        const { error } = await db.from("user_passwords").update({ password_hash: hash }).eq("email", email);
+        if (error) throw error;
+        return respond(req, { ok: true, msg: "用户名账号密码已更新" });
+      }
+      if (type === "login-username") {
+        const username = normalizeUsername(body.username);
+        const usernameKey = normalizeUsernameKey(username);
+        const password = typeof body.password === "string" ? body.password : "";
+        if (!validUsername(username)) {
+          return respond(req, { ok: false, msg: "用户名或密码错误。" });
+        }
+        const { data: account, error: accountError } = await db.from("catball_username_accounts")
+          .select("username_key,username,email,activated")
+          .eq("username_key", usernameKey)
+          .maybeSingle();
+        if (accountError) {
+          if ((accountError as { code?: string }).code === "42P01") {
+            return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "用户名账号功能尚未初始化，请先执行最新数据库迁移。" }, 500);
+          }
+          throw accountError;
+        }
+        if (!account) return respond(req, { ok: false, msg: "用户名或密码错误。" });
+        if (!account.activated) {
+          return respond(req, { ok: false, code: "NOT_ACTIVATED", msg: "这个账号还没有激活，请输入绑定邮箱账号给你的激活码。" });
+        }
+        const email = normalizeEmail(account.email);
+        const { data: passwordRow, error: passwordError } = await db.from("user_passwords")
+          .select("password_hash")
+          .eq("email", email)
+          .maybeSingle();
+        if (passwordError) throw passwordError;
+        if (!passwordRow) return respond(req, { ok: false, msg: "用户名或密码错误。" });
+        const passwordOk = await bcrypt.compare(password, passwordRow.password_hash);
+        if (!passwordOk) return respond(req, { ok: false, msg: "用户名或密码错误。" });
+        const banned = await getBanRecord(db, email);
+        if (banned) return bannedResponse(req, String(banned.reason || ""));
+        const insider = await getInsiderFlag(db, email);
+        return respond(req, {
+          ok: true,
+          msg: "登录成功",
+          token: await signToken(email),
+          email,
+          displayEmail: String(account.username || username),
+          username: String(account.username || username),
+          accountType: "username",
+          isAdmin: false,
           insider,
         });
       }
@@ -2372,18 +2608,158 @@ export default {
         }
         return await handleSharedGiftClaim(req, db, email, body);
       }
+      if (type === "activation-code-status") {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "登录已过期，请重新登录");
+        }
+        const sharedSetting = await getSharedAccountSetting(db);
+        const isShared = isSharedEmail(email, sharedSetting);
+        const usernameAccount = await loadUsernameAccount(db, email);
+        if (isShared || usernameAccount) {
+          return respond(req, {
+            ok: true,
+            eligible: false,
+            reason: isShared ? "SHARED_ACCOUNT" : "USERNAME_ACCOUNT",
+            msg: isShared
+              ? "共用账户不能生成激活码。"
+              : "无邮箱用户名账号没有绑定邮箱，不能生成激活码；激活码需要由绑定邮箱的账号生成。",
+          });
+        }
+        const isAdmin = adminEmails().includes(email);
+        const isMember = await activeMembershipEmail(db, email);
+        const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        const { count, error: countError } = await db.from("catball_activation_codes")
+          .select("id", { count: "exact", head: true })
+          .eq("issuer_email", email)
+          .gte("created_at", since);
+        if (countError) {
+          if ((countError as { code?: string }).code === "42P01") {
+            return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "激活码功能尚未初始化，请先执行最新数据库迁移。" }, 500);
+          }
+          throw countError;
+        }
+        const used = Number(count) || 0;
+        const { data: activeCodes, error: codesError } = await db.from("catball_activation_codes")
+          .select("code,expires_at,created_at")
+          .eq("issuer_email", email)
+          .is("used_at", null)
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (codesError) throw codesError;
+        let oldestCreatedAt = "";
+        const limit = isAdmin ? -1 : (isMember ? 5 : 1);
+        if (!isAdmin && limit - used <= 0) {
+          const { data: oldest } = await db.from("catball_activation_codes")
+            .select("created_at")
+            .eq("issuer_email", email)
+            .gte("created_at", since)
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          oldestCreatedAt = oldest?.created_at ? String(oldest.created_at) : "";
+        }
+        return respond(req, {
+          ...activationCodeStatusPayload(
+            email,
+            isAdmin,
+            isMember,
+            used,
+            (activeCodes || []).map((row: Record<string, unknown>) => ({
+              code: String(row.code || ""),
+              displayCode: displayActivationCode(String(row.code || "")),
+              expiresAt: String(row.expires_at || ""),
+              createdAt: String(row.created_at || ""),
+            })),
+            oldestCreatedAt,
+          ),
+        });
+      }
+      if (type === "activation-code-issue") {
+        let email: string;
+        try {
+          email = await authenticate(body.token);
+        } catch (error) {
+          return authFailure(req, error, "登录已过期，请重新登录");
+        }
+        const sharedSetting = await getSharedAccountSetting(db);
+        if (isSharedEmail(email, sharedSetting)) {
+          return respond(req, { ok: false, code: "SHARED_ACCOUNT", msg: "共用账户不能生成激活码。" }, 403);
+        }
+        const usernameAccount = await loadUsernameAccount(db, email);
+        if (usernameAccount) {
+          return respond(req, {
+            ok: false,
+            code: "USERNAME_ACCOUNT",
+            msg: "无邮箱用户名账号没有绑定邮箱，不能生成激活码；激活码需要由绑定邮箱的账号生成。",
+          }, 403);
+        }
+        const isAdmin = adminEmails().includes(email);
+        const isMember = await activeMembershipEmail(db, email);
+        const profile = await loadProfile(email);
+        const issuerName = String(profile?.nickname || profile?.pet_name || email).slice(0, 80);
+        const code = makeActivationCode();
+        let data: Record<string, unknown>;
+        try {
+          const result = await db.rpc("catball_activation_code_issue", {
+            p_email: email,
+            p_code: code,
+            p_is_admin: isAdmin,
+            p_is_member: isMember,
+            p_issuer_name: issuerName,
+          }).single();
+          if (result.error) throw result.error;
+          data = result.data as Record<string, unknown>;
+        } catch (error) {
+          const errorCode = (error as { code?: string } | null)?.code;
+          if (errorCode === "42P01" || errorCode === "42883" || errorCode === "PGRST202") {
+            return respond(req, { ok: false, code: "SETUP_REQUIRED", msg: "激活码功能尚未初始化，请先执行最新数据库迁移。" }, 500);
+          }
+          throw error;
+        }
+        if (!data?.ok) {
+          return respond(req, {
+            ok: false,
+            code: "ACTIVATION_ISSUE_FAILED",
+            msg: String(data?.msg || "激活码生成失败，请稍后重试。"),
+            limit: Number(data?.limit_count) || 0,
+            used: Number(data?.used_count) || 0,
+            remaining: Number(data?.remaining_count) || 0,
+            unlimited: Boolean(data?.unlimited),
+          });
+        }
+        return respond(req, {
+          ok: true,
+          msg: "激活码已生成，把它发给要注册无邮箱账号的人即可",
+          code: String(data.code || ""),
+          displayCode: displayActivationCode(String(data.code || "")),
+          expiresAt: String(data.expires_at || ""),
+          limit: Number(data.limit_count) || (isAdmin ? -1 : (isMember ? 5 : 1)),
+          used: Number(data.used_count) || 0,
+          remaining: Number(data.remaining_count) || 0,
+          unlimited: Boolean(data.unlimited),
+          member: isMember,
+          isAdmin,
+        });
+      }
       if (type === "check-token") {
         try {
           const email = await authenticate(body.token);
           const sharedSetting = await getSharedAccountSetting(db);
           const isShared = isSharedEmail(email, sharedSetting);
           const insider = await getInsiderFlag(db, email);
+          const usernameAccount = await loadUsernameAccount(db, email);
           return respond(req, {
             ok: true,
             msg: "身份有效",
             email,
-            displayEmail: isShared ? sharedSetting.username : email,
-            username: isShared ? sharedSetting.username : "",
+            displayEmail: isShared ? sharedSetting.username : (usernameAccount ? String(usernameAccount.username || "") : email),
+            username: isShared ? sharedSetting.username : (usernameAccount ? String(usernameAccount.username || "") : ""),
+            accountType: usernameAccount ? "username" : "email",
+            isAdmin: adminEmails().includes(email),
             shared: isShared,
             insider,
           });

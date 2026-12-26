@@ -126,7 +126,7 @@
 
 .cb-account-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   margin-bottom: 16px;
   padding: 4px;
@@ -140,7 +140,7 @@
   border-radius: 8px;
   background: transparent;
   color: #657184;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -688,6 +688,138 @@
 
 .cb-transfer-current strong {
   color: #3d335f;
+}
+
+/* 无邮箱用户名账号激活码 */
+.cb-activation-card {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #e4def5;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #fbf9ff, #f6f3ff);
+}
+
+.cb-activation-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cb-activation-title {
+  display: block;
+  color: #332a4f;
+  font-size: 15px;
+}
+
+.cb-activation-desc {
+  margin: 5px 0 0;
+  color: #657184;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cb-activation-badge {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border: 1px solid #d6c9f5;
+  border-radius: 999px;
+  background: #f0eaff;
+  color: #654c9c;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cb-activation-status {
+  margin: 11px 0 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fff;
+  color: #52627a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cb-activation-result {
+  margin-top: 10px;
+  padding: 11px;
+  border: 1px dashed #cfc2ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.cb-activation-result-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #75688f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cb-activation-code {
+  display: block;
+  margin-bottom: 8px;
+  color: #3d2c68;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  overflow-wrap: anywhere;
+}
+
+.cb-activation-list {
+  margin-top: 10px;
+}
+
+.cb-activation-list-title {
+  margin: 0 0 7px;
+  color: #75688f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cb-activation-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee9f9;
+}
+
+.cb-activation-item:last-child {
+  border-bottom: 0;
+}
+
+.cb-activation-item code {
+  color: #4c3b78;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cb-activation-item span {
+  grid-column: 1;
+  color: #8a7fa4;
+  font-size: 11px;
+}
+
+.cb-activation-item .cb-account-link {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 4px 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cb-activation-issue {
+  margin-top: 10px;
+}
+
+.cb-activation-message {
+  margin-top: 9px;
 }
 
 /* Insider 预览资格 */
