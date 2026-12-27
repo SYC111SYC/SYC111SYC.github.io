@@ -6271,6 +6271,7 @@ window.catballIsSharedAccount = function () {
         let serverLotteryState = null;
         let serverLotteryLoading = false;
         let serverLotteryApplying = false;
+        let pendingLotteryPurchase = null;
 
         // 主站和 Insider 预览空间都显示入口；注单、开奖和结算都由服务端保存。
         lotteryToggle.style.display = '';
@@ -6631,13 +6632,20 @@ window.catballIsSharedAccount = function () {
                     setLotteryMessage('请选择三位 0~5 的数字。', 'error');
                     return;
                 }
-                const requestId = makeLotteryRequestId();
+                // 网络中断时复用同一个请求编号，服务端只认第一次扣分，避免重复投注。
+                const requestId = pendingLotteryPurchase &&
+                    pendingLotteryPurchase.roundId === round.id &&
+                    pendingLotteryPurchase.number === number
+                    ? pendingLotteryPurchase.requestId
+                    : makeLotteryRequestId();
+                pendingLotteryPurchase = { roundId: round.id, number, requestId };
                 const data = await serverLotteryRequest('buy', { number, requestId });
                 if (!data || data.ok !== true) {
                     applyServerLotteryAccountState(data);
                     setLotteryMessage((data && data.msg) || '投注失败，请稍后重试。', 'error');
                     return;
                 }
+                pendingLotteryPurchase = null;
                 applyServerLotteryAccountState(data);
                 if (serverLotteryState) {
                     serverLotteryState.tickets = serverLotteryState.tickets || [];
