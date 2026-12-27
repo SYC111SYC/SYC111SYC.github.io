@@ -3356,7 +3356,7 @@ window.catballIsSharedAccount = function () {
                 <div class="lottery-head">
                     <div>
                         <h2 id="lotteryTitle">12月大抽奖</h2>
-                        <p id="lotterySubtitle">选一个三位数，开奖后按命中位数领奖。每次 225 积分，可重复参与。</p>
+                        <p id="lotterySubtitle">选一个三位数，开奖后按命中位数领奖。每次 100 积分，可重复参与。</p>
                     </div>
                     <button class="lottery-close" id="lotteryClose" type="button" aria-label="关闭">×</button>
                 </div>
@@ -3380,7 +3380,7 @@ window.catballIsSharedAccount = function () {
                     <select class="lottery-digit" id="lotteryDigit0" aria-label="第一位数字"></select>
                     <select class="lottery-digit" id="lotteryDigit1" aria-label="第二位数字"></select>
                     <select class="lottery-digit" id="lotteryDigit2" aria-label="第三位数字"></select>
-                    <button class="lottery-draw-btn" id="lotteryDrawBtn" type="button">抽这个号 · 225积分</button>
+                    <button class="lottery-draw-btn" id="lotteryDrawBtn" type="button">抽这个号 · 100积分</button>
                 </div>
                 <p class="lottery-message" id="lotteryMessage" aria-live="polite"></p>
 
@@ -6278,7 +6278,9 @@ window.catballIsSharedAccount = function () {
         let previewLotteryLoading = false;
         let previewLotteryApplying = false;
 
-        if (IS_PREVIEW) lotteryToggle.style.display = '';
+        // 每月大抽奖已移植到主站：主站和预览空间都显示入口，
+        // 主站使用本地存档，预览空间仍走服务端隔离抽奖。
+        lotteryToggle.style.display = '';
 
         lotteryDigits.forEach(function(select) {
             for (let i = 0; i <= 5; i += 1) {
@@ -7612,13 +7614,13 @@ window.catballIsSharedAccount = function () {
         const FORTUNE_UID_KEY    = 'catball_fortune_uid_v1';
 
         const FORTUNE_LEVELS = [
-            { name: '大吉',   weight: 8,  cls: 'lv-daji' },
-            { name: '中吉',   weight: 15, cls: 'lv-zhongji' },
-            { name: '小吉',   weight: 20, cls: 'lv-xiaoji' },
-            { name: '平',     weight: 22, cls: 'lv-ping' },
-            { name: '小凶',   weight: 15, cls: 'lv-xiaoxiong' },
-            { name: '凶',     weight: 10, cls: 'lv-xiong' },
-            { name: '大凶',   weight: 8,  cls: 'lv-daxiong' },
+            { name: '大吉',   weight: 10, cls: 'lv-daji' },
+            { name: '中吉',   weight: 18, cls: 'lv-zhongji' },
+            { name: '小吉',   weight: 24, cls: 'lv-xiaoji' },
+            { name: '平',     weight: 31, cls: 'lv-ping' },
+            { name: '小凶',   weight: 9,  cls: 'lv-xiaoxiong' },
+            { name: '凶',     weight: 4,  cls: 'lv-xiong' },
+            { name: '大凶',   weight: 2,  cls: 'lv-daxiong' },
             { name: '？？？', weight: 2,  cls: 'lv-mystery' }
         ];
 
@@ -7657,8 +7659,12 @@ window.catballIsSharedAccount = function () {
         }
 
         function pickFortuneLevel(rand, ingotBoost = false) {
-            const greatWeight = ingotBoost ? 8 * 1.6 : 8;
-            const otherWeightMultiplier = ingotBoost ? (100 - greatWeight) / 92 : 1;
+            // 元宝把「大吉」权重提高 60%，其余等级按非大吉总权重等比例缩放。
+            const greatWeight = ingotBoost ? 10 * 1.6 : 10;
+            const otherTotal = FORTUNE_LEVELS.reduce(function(sum, level) {
+                return sum + (level.name === '大吉' ? 0 : level.weight);
+            }, 0);
+            const otherWeightMultiplier = ingotBoost ? (100 - greatWeight) / otherTotal : 1;
             const levels = FORTUNE_LEVELS.map(function(level) {
                 return {
                     ...level,
