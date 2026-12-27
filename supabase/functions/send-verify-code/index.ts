@@ -950,6 +950,14 @@ function previewSetupRequired(req: Request) {
   }, 500);
 }
 
+function mainSetupRequired(req: Request) {
+  return respond(req, {
+    ok: false,
+    code: "SETUP_REQUIRED",
+    msg: "主站大抽奖还在初始化，请先执行 20261227_main_lottery.sql",
+  }, 500);
+}
+
 function conflict(req: Request, profile: Record<string, unknown> | null) {
   return respond(req, {
     ok: false,
@@ -1116,6 +1124,33 @@ async function ensurePreviewRound(db: ReturnType<typeof createClient>, round: Re
   if (error) throw error;
 }
 
+async function ensureMainRound(db: ReturnType<typeof createClient>, round: ReturnType<typeof previewActiveRound>) {
+  const { error } = await db.from("catball_lottery_rounds").upsert({
+    scope: "main",
+    round_id: round.id,
+    start_at: new Date(round.startAt).toISOString(),
+    draw_at: new Date(round.drawAt).toISOString(),
+    winning: round.winning,
+  }, { onConflict: "scope,round_id", ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+async function loadMainRound(db: ReturnType<typeof createClient>, round: ReturnType<typeof previewActiveRound>) {
+  const { data, error } = await db.from("catball_lottery_rounds")
+    .select("start_at,draw_at,winning")
+    .eq("scope", "main")
+    .eq("round_id", round.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("本期抽奖尚未初始化");
+  return {
+    ...round,
+    startAt: Date.parse(String(data.start_at)),
+    drawAt: Date.parse(String(data.draw_at)),
+    winning: String(data.winning || round.winning),
+  };
+}
+
 function ticketPayload(ticket: Record<string, unknown>) {
   return {
     id: String(ticket.id || ""),
@@ -1149,6 +1184,33 @@ async function settleDuePreviewRounds(db: ReturnType<typeof createClient>, email
       p_round_id: roundId,
     });
     if (settleError) throw settleError;
+  }
+}
+
+async function settleDueMainRounds(db: ReturnType<typeof createClient>, email: string) {
+  const { data: tickets, error } = await db.from("catball_lottery_tickets")
+    .select("round_id")
+    .eq("scope", "main")
+    .eq("email", email)
+    .is("settled_at", null);
+  if (error) throw error;
+  const roundIds = [...new Set((tickets || []).map((ticket) => String(ticket.round_id || "")).filter(Boolean))];
+  for (const roundId of roundIds) {
+    const { data: round, error: roundError } = await db.from("catball_lottery_rounds")
+      .select("draw_at")
+      .eq("scope", "main")
+      .eq("round_id", roundId)
+      .maybeSingle();
+    if (roundError) throw roundError;
+    if (!round || Date.now() < Date.parse(String(round.draw_at || ""))) continue;
+    const { data: settle, error: settleError } = await db.rpc("catball_main_lottery_settle", {
+      p_email: email,
+      p_round_id: roundId,
+    }).single();
+    if (settleError) throw settleError;
+    if (!settle || (settle as Record<string, unknown>).ok !== true) {
+      throw new Error(String((settle as Record<string, unknown> | null)?.msg || "往期抽奖结算失败"));
+    }
   }
 }
 
@@ -1224,6 +1286,10 @@ async function handlePreviewLotteryBuy(req: Request, email: string, body: Record
   if (!/^[0-5]{3}$/.test(number)) {
     return respond(req, { ok: false, msg: "号码必须是三位 0~5 的数字" }, 400);
   }
+  const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+  if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(requestId)) {
+    return respond(req, { ok: false, msg: "投注请求编号无效，请重试" }, 400);
+  }
   const init = await db.rpc("catball_preview_init", { p_email: email }).single();
   if (init.error) {
     if (missingPreviewSchema(init.error)) return previewSetupRequired(req);
@@ -1240,9 +1306,128 @@ async function handlePreviewLotteryBuy(req: Request, email: string, body: Record
     p_email: email,
     p_round_id: round.id,
     p_number: number,
+    p_request_id: requestId,
   }).single();
   if (error) {
     if (missingPreviewSchema(error)) return previewSetupRequired(req);
+    throw error;
+  }
+  const row = data as Record<string, unknown>;
+  if (!row || row.ok !== true) {
+    return respond(req, {
+      ok: false,
+      msg: String(row?.msg || "投注失败"),
+      state: row?.state || null,
+      revision: Number(row?.revision || 0),
+    }, 409);
+  }
+  return respond(req, {
+    ok: true,
+    msg: String(row.msg || "投注成功"),
+    ticketId: row.ticket_id,
+    round: roundPayload(round),
+    state: row.state,
+    revision: Number(row.revision || 0),
+  });
+}
+
+async function handleMainLotteryState(req: Request, email: string) {
+  const db = await getDb();
+  const profile = await loadProfile(email);
+  if (!profile) {
+    return respond(req, {
+      ok: false,
+      code: "NO_ARCHIVE",
+      msg: "云存档尚未创建，请先让当前账号同步一次猫球数据",
+    }, 409);
+  }
+  const initialRound = previewActiveRound();
+  await ensureMainRound(db, initialRound);
+  const round = await loadMainRound(db, initialRound);
+  await settleDueMainRounds(db, email);
+  const { data: settle, error: settleError } = await db.rpc("catball_main_lottery_settle", {
+    p_email: email,
+    p_round_id: round.id,
+  }).single();
+  if (settleError) {
+    if (missingPreviewSchema(settleError)) return mainSetupRequired(req);
+    throw settleError;
+  }
+  const settleRow = settle as Record<string, unknown>;
+  if (!settleRow || settleRow.ok !== true) {
+    return respond(req, { ok: false, msg: String(settleRow?.msg || "抽奖存档读取失败") }, 500);
+  }
+  const { data: tickets, error: ticketError } = await db.from("catball_lottery_tickets")
+    .select("id,number,created_at,tier,matched,reward,settled_at")
+    .eq("scope", "main")
+    .eq("email", email)
+    .eq("round_id", round.id)
+    .order("created_at", { ascending: true });
+  if (ticketError) throw ticketError;
+  const now = Date.now();
+  const closed = now >= round.drawAt;
+  const ticketRows = (tickets || []).map((ticket) => ticketPayload(ticket as Record<string, unknown>));
+  const results = ticketRows
+    .filter((ticket) => ticket.settled && ticket.tier)
+    .map((ticket) => ({
+      ticketId: ticket.id,
+      number: ticket.number,
+      matched: ticket.matched,
+      tier: ticket.tier,
+      label: ticket.tier === "special" ? "特等奖"
+        : ticket.tier === "first" ? "一等奖"
+          : ticket.tier === "second" ? "二等奖"
+            : ticket.tier === "third" ? "三等奖" : "参与奖",
+      reward: ticket.reward,
+    }));
+  return respond(req, {
+    ok: true,
+    round: roundPayload(round),
+    winning: closed ? round.winning : "",
+    tickets: ticketRows,
+    results,
+    state: settleRow.state,
+    revision: Number(settleRow.revision || 0),
+    points: settleRow.state && typeof settleRow.state === "object"
+      ? Number((settleRow.state as Record<string, unknown>).points || 0)
+      : 0,
+    settledCount: Number(settleRow.settled_count || 0),
+    totalReward: Number(settleRow.total_reward || 0),
+    serverNow: now,
+  });
+}
+
+async function handleMainLotteryBuy(req: Request, email: string, body: Record<string, unknown>) {
+  const db = await getDb();
+  const number = typeof body.number === "string" ? body.number.trim() : "";
+  if (!/^[0-5]{3}$/.test(number)) {
+    return respond(req, { ok: false, msg: "号码必须是三位 0~5 的数字" }, 400);
+  }
+  const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+  if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(requestId)) {
+    return respond(req, { ok: false, msg: "投注请求编号无效，请重试" }, 400);
+  }
+  const profile = await loadProfile(email);
+  if (!profile) {
+    return respond(req, {
+      ok: false,
+      code: "NO_ARCHIVE",
+      msg: "云存档尚未创建，请先让当前账号同步一次猫球数据",
+    }, 409);
+  }
+  const initialRound = previewActiveRound();
+  await ensureMainRound(db, initialRound);
+  const round = await loadMainRound(db, initialRound);
+  if (Date.now() < round.startAt) return respond(req, { ok: false, msg: "本期抽奖尚未开始" }, 409);
+  if (Date.now() >= round.drawAt) return respond(req, { ok: false, msg: "本期已经截止，不能再投注" }, 409);
+  const { data, error } = await db.rpc("catball_main_lottery_buy", {
+    p_email: email,
+    p_round_id: round.id,
+    p_number: number,
+    p_request_id: requestId,
+  }).single();
+  if (error) {
+    if (missingPreviewSchema(error)) return mainSetupRequired(req);
     throw error;
   }
   const row = data as Record<string, unknown>;
@@ -2811,7 +2996,7 @@ export default {
           throw error;
         }
       }
-      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-lottery-state", "preview-lottery-buy"].includes(String(type))) {
+      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-lottery-state", "preview-lottery-buy", "main-lottery-state", "main-lottery-buy"].includes(String(type))) {
         let email: string;
         try {
           email = await authenticate(body.token);
@@ -2833,6 +3018,8 @@ export default {
         if (type === "preview-sync") return await handlePreviewSync(req, email, body);
         if (type === "preview-lottery-state") return await handlePreviewLotteryState(req, email);
         if (type === "preview-lottery-buy") return await handlePreviewLotteryBuy(req, email, body);
+        if (type === "main-lottery-state") return await handleMainLotteryState(req, email);
+        if (type === "main-lottery-buy") return await handleMainLotteryBuy(req, email, body);
         if (type === "redeem") return await handleRedeem(req, email, body);
         return respond(req, { ok: true, msg: "已退出登录（令牌到期后自动失效）", email });
       }

@@ -3086,6 +3086,7 @@
     getUser,
     getSnapshot,
     markDirty,
+    syncNow,
     applyState: applyServerState,
     refresh,
     signOut,
