@@ -11,7 +11,7 @@
 }());
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Catball Store：浏览猫球小站全部游戏，管理已入库游戏、下载和账号设置。">
+<meta name="description" content="Catball Store：浏览猫球小站全部游戏，管理已入库游戏、许可证和账号设置。">
 <title>仓库 · Catball Store</title>
 <link rel="icon" href="images/catball.png">
 <link rel="stylesheet" href="css/account.css">
@@ -653,7 +653,7 @@ a { color: inherit; }
       <div class="view-head">
         <div>
           <h2>已购买的游戏</h2>
-          <p>已购买的游戏会放在这里，可以直接下载或查看详情。</p>
+          <p>已购买的游戏会放在这里；客户端安装包暂未开放。</p>
         </div>
         <div class="view-actions">
           <button class="btn secondary" type="button" id="libraryRefresh" hidden>刷新账号</button>
@@ -666,7 +666,7 @@ a { color: inherit; }
       <div class="view-head">
         <div>
           <h2>账号概览</h2>
-          <p>管理猫球账号、积分、许可证和下载偏好。</p>
+          <p>管理猫球账号、积分、许可证和账号安全。</p>
         </div>
       </div>
 
@@ -769,9 +769,9 @@ a { color: inherit; }
       badge: "预售中",
       studio: "Catball Studio",
       release: "2027-01-01",
-      downloadUrl: "https://github.com/SYC111SYC/SYC111SYC.github.io/releases/download/catballf0.5/cb.exe",
-      downloadLabel: "下载测试包",
-      downloadMeta: "Windows · v0.5 测试包",
+      downloadUrl: "",
+      downloadLabel: "",
+      downloadMeta: "Windows 桌面版 · 暂未开放",
       featured: true
     },
     {
@@ -1026,7 +1026,7 @@ a { color: inherit; }
   function renderLibrary() {
     const user = currentUser();
     if (!user) {
-      els.libraryContent.innerHTML = '<div class="empty-state"><strong>登录后查看已入库游戏</strong><p>已购买的许可证会显示在这里，可以直接下载。</p><button class="btn" type="button" data-login>登录账号</button></div>';
+      els.libraryContent.innerHTML = '<div class="empty-state"><strong>登录后查看已入库游戏</strong><p>已购买的许可证会显示在这里；客户端安装包开放后会提供。</p><button class="btn" type="button" data-login>登录账号</button></div>';
       els.libraryRefresh.hidden = true;
       return;
     }
@@ -1039,13 +1039,10 @@ a { color: inherit; }
     const snapshot = snapState();
     const since = snapshot && snapshot.state.inventory.catballFightLicenseSince;
     const date = since ? new Date(since).toLocaleDateString("zh-CN") : "已购买";
-    const download = game.downloadUrl
-      ? '<a class="btn" href="' + escapeHtml(game.downloadUrl) + '" target="_blank" rel="noopener" download>下载</a>'
-      : '<button class="btn" type="button" data-download>下载</button>';
     els.libraryContent.innerHTML = '<div class="library-list"><article class="library-item">' +
       '<img class="library-cover" src="' + escapeHtml(game.hero || game.cover) + '" alt="' + escapeHtml(game.title) + '">' +
       '<div class="library-copy"><span class="library-label">已入库 · 已购买</span><h3>' + escapeHtml(game.title) + '</h3><p>' + escapeHtml(game.downloadMeta || "Windows 桌面版") + '</p><div class="library-meta">许可证写入：' + escapeHtml(date) + '</div></div>' +
-      '<div class="library-actions">' + download + '<button class="btn secondary" type="button" data-detail="catball-fight">查看详情</button></div>' +
+      '<div class="library-actions"><button class="btn secondary" type="button" data-detail="catball-fight">查看详情</button></div>' +
       '</div></article></div>';
   }
 
@@ -1251,7 +1248,7 @@ a { color: inherit; }
       const synced = await acc.refresh();
       renderAll();
       if (synced && owned()) {
-        setDetailMessage("预售成功：许可证已写入账号，已入库页面可以下载。", "ok");
+        setDetailMessage("预售成功：许可证已写入账号，已入库页面可以查看详情。", "ok");
         showToast("Catball Fight 已入库");
       } else {
         setDetailMessage("本机已扣款，但云端同步尚未确认，请刷新账号状态复查。", "error");
@@ -1327,9 +1324,6 @@ a { color: inherit; }
       }
       const detail = event.target.closest("[data-detail]");
       if (detail) openGame(detail.getAttribute("data-detail"));
-      if (event.target.closest("[data-download]")) {
-        showToast("下载链接正在接入，请先使用账号中的测试包。");
-      }
     });
   }
   if (els.libraryRefresh) els.libraryRefresh.addEventListener("click", refreshAccount);
