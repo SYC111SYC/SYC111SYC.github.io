@@ -5,7 +5,8 @@
 <script src="js/preview-storage.js" data-preview-storage></script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Store · Catball Fight</title>
+<meta name="description" content="猫球小站游戏商店：按分类浏览、搜索 Catball Studio 游戏。首批上架 Catball Fight 3D 竞技场，更多作品会陆续加入。">
+<title>游戏商店 · 猫球小站 Game Store</title>
 <link rel="stylesheet" href="css/account.css">
 <script src="js/account.js"></script>
 <style>
@@ -215,6 +216,125 @@ h1 span { color: var(--mint-dark); }
   line-height: 1.1;
 }
 .section-head p { color: var(--muted); font-size: 14px; max-width: 480px; }
+.section-kicker { display: block; color: var(--mint-dark); font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 6px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.hero-primary, .hero-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 900;
+  transition: .18s ease;
+}
+.hero-primary { background: #173f35; color: #fff; }
+.hero-primary:hover { background: #0f2f28; transform: translateY(-1px); }
+.hero-secondary { background: rgba(255, 255, 255, .82); color: #17483c; border: 1px solid var(--line); }
+.hero-secondary:hover { background: #fff; transform: translateY(-1px); }
+.hero-footnote { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
+.hero-footnote strong { color: var(--ink); }
+.catalog-layout { min-width: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; align-items: start; }
+.filter-panel {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  position: sticky;
+  top: 18px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 16px 38px rgba(27, 43, 38, .06);
+}
+.filter-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 14px; font-weight: 900; }
+.filter-title span:last-child { color: var(--muted); font-size: 11px; font-weight: 700; }
+.filter-list { display: flex; flex-direction: column; gap: 6px; }
+.filter-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #f4f8f6;
+  color: #43534e;
+  font: 800 13px/1.3 inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: .16s ease;
+}
+.filter-button:hover { background: #edf7f2; color: var(--ink); }
+.filter-button.active { background: #173f35; color: #fff; border-color: #173f35; }
+.filter-count { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: rgba(23, 63, 53, .08); color: inherit; font-size: 11px; font-weight: 900; }
+.filter-button.active .filter-count { background: rgba(255, 255, 255, .16); }
+.filter-note { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.7; }
+.catalog-main { min-width: 0; }
+.catalog-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.search-box {
+  flex: 1 1 330px;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(27, 43, 38, .04);
+}
+.search-box > span { color: #7b8b87; font-size: 20px; line-height: 1; }
+.search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 650 14px/1.2 inherit; }
+.search-box input::placeholder { color: #8b9995; }
+.search-box kbd { padding: 3px 7px; border: 1px solid #dbe6e2; border-bottom-width: 2px; border-radius: 6px; background: #f6faf8; color: #75857f; font: 800 11px/1 inherit; }
+.sort-box { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 800; }
+.sort-box select { height: 46px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 800 13px/1 inherit; cursor: pointer; }
+.result-count { color: var(--muted); font-size: 12px; font-weight: 700; margin-left: auto; white-space: nowrap; }
+.game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.game-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgba(27, 43, 38, .07);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.game-card:hover { transform: translateY(-3px); box-shadow: 0 20px 46px rgba(27, 43, 38, .12); }
+.game-cover { position: relative; display: block; aspect-ratio: 16/9; overflow: hidden; background: #112520; }
+.game-cover img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .35s ease; }
+.game-card:hover .game-cover img { transform: scale(1.035); }
+.game-status { position: absolute; left: 12px; top: 12px; padding: 5px 9px; border-radius: 999px; background: rgba(23, 63, 53, .9); color: #eafff8; font-size: 11px; font-weight: 900; backdrop-filter: blur(6px); }
+.game-status.is-coming { background: rgba(255, 255, 255, .92); color: #42514d; }
+.cover-placeholder { height: 100%; display: grid; place-items: center; align-content: center; gap: 6px; background: radial-gradient(circle at 25% 20%, rgba(88, 216, 180, .2), transparent 45%), radial-gradient(circle at 80% 75%, rgba(255, 191, 105, .2), transparent 40%), #173f35; color: #eafff8; text-align: center; }
+.cover-placeholder strong { font-size: 42px; line-height: 1; opacity: .9; }
+.cover-placeholder small { color: #a8d8ca; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.game-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+.game-title-row { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.game-title-row h3 { margin: 0; font-size: 23px; line-height: 1.15; letter-spacing: -.035em; }
+.game-price { flex: none; padding-top: 3px; color: #0f6f5b; font-size: 13px; font-weight: 900; white-space: nowrap; }
+.game-subtitle { margin: 0; color: #43534e; font-size: 13px; font-weight: 800; }
+.game-desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.game-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-tags span { padding: 4px 8px; border: 1px solid #dbece5; border-radius: 999px; background: #f1f7f4; color: #346a5c; font-size: 11px; font-weight: 800; }
+.game-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.game-meta { color: #7a8984; font-size: 11px; font-weight: 700; }
+.game-link { padding: 7px 11px; border-radius: 9px; background: #173f35; color: #fff; text-decoration: none; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.game-link:hover { background: #0f2f28; }
+.game-link.disabled { background: #f0f4f2; color: #8b9995; cursor: default; }
+.empty-state { padding: 38px 22px; border: 1px dashed #cfded8; border-radius: 16px; background: rgba(255, 255, 255, .72); text-align: center; }
+.empty-state strong { display: block; font-size: 19px; letter-spacing: -.03em; }
+.empty-state p { margin: 8px 0 16px; color: var(--muted); font-size: 13px; }
+.empty-state button { border: 1px solid var(--line); border-radius: 9px; padding: 9px 14px; background: #fff; color: var(--ink); font: 800 13px/1 inherit; cursor: pointer; }
+.empty-state button:hover { background: #f3faf7; }
+.catalog-footnote { margin: 16px 2px 0; color: #7a8984; font-size: 12px; }
 .gallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -377,6 +497,30 @@ footer {
   .note { grid-template-columns: 1fr; }
   header { align-items: flex-start; flex-direction: column; }
   nav { justify-content: flex-start; }
+  .catalog-layout { grid-template-columns: 1fr; }
+  .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .section-head p { max-width: 100%; }
+  .filter-panel { position: static; padding: 14px; }
+  .filter-list { width: 100%; max-width: 100%; min-width: 0; flex-direction: row; overflow-x: auto; padding-bottom: 3px; scrollbar-width: thin; }
+  .filter-button { width: auto; flex: none; white-space: nowrap; }
+  .filter-note { display: none; }
+  .catalog-tools { align-items: stretch; }
+  .search-box { flex-basis: 100%; }
+  .search-box kbd { display: none; }
+  .sort-box { justify-content: space-between; }
+  .result-count { align-self: center; }
+  .game-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-primary, .hero-secondary { width: 100%; }
+  .catalog-tools { gap: 8px; }
+  .sort-box { width: 100%; }
+  .sort-box select { flex: 1; }
+  .game-body { padding: 14px 15px 16px; }
+  .game-title-row h3 { font-size: 21px; }
+  .game-footer { align-items: flex-start; flex-direction: column; }
+  .game-link { width: 100%; text-align: center; }
 }
 </style>
 <style>html.pg-pending{visibility:hidden}</style>
@@ -400,26 +544,67 @@ footer {
 <main>
   <section class="hero">
     <div>
-      <span class="eyebrow"><span class="dot"></span> 预售中 · Pre-order</span>
-      <h1>Catball<br><span>Fight</span></h1>
-      <p class="hero-copy">第一人称 3D 猫球竞技场。随机武器、宠物与职业装备。</p>
+      <span class="eyebrow"><span class="dot"></span> Catball Studio · Game Store</span>
+      <h1>游戏<br><span>商店</span></h1>
+      <p class="hero-copy">不止 Catball Fight。这里会持续上架猫球宇宙的新游戏、试玩版和扩展内容；按分类浏览，或直接搜索你想玩的玩法。</p>
       <div class="hero-meta">
-        <span class="chip">🎮 第一人称</span>
-        <span class="chip">🐱 小猫球宠物</span>
-        <span class="chip">🧰 职业 / 装备</span>
-        <span class="chip">👥 1V1 / 分屏 / 大战场</span>
+        <span class="chip">🛒 首批作品已上架</span>
+        <span class="chip">💾 账号云存档</span>
+        <span class="chip">🔎 分类 / 搜索</span>
       </div>
-      <div class="price-row">
-        <div class="price">950<small>积分</small></div>
-        <div class="price-note">永久许可证 · 一次购买</div>
+      <div class="hero-actions">
+        <a class="hero-primary" href="#catalog">浏览全部游戏</a>
+        <a class="hero-secondary" href="#buy">Catball Fight 预售 · 950 积分</a>
       </div>
-      <p class="hero-copy" style="margin-top:0;font-size:15px;color:#61706c;">正式发售：<strong>2027 年 1 月 1 日</strong>，元旦假期开始。现在预售，发售后无需再次购买。</p>
+      <p class="hero-footnote">正式发售：<strong>2027 年 1 月 1 日</strong>。预售购买后立即解锁测试版，发售后无需再次购买。</p>
     </div>
     <div class="hero-shot">
       <img src="images/game-store/team-battle.png" alt="Catball Fight 大战场 3V3 游戏截图">
       <div class="hero-shot-caption">
-        <strong>大战场 · 3V3 组队</strong>
-        <span>实机截图 · 1080p</span>
+        <strong>本周主打 · Catball Fight</strong>
+        <span>大战场 3V3 · 实机截图</span>
+      </div>
+    </div>
+  </section>
+
+
+
+  <section class="section" id="catalog">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">Browse the store</span>
+        <h2>全部游戏</h2>
+      </div>
+      <p>按分类浏览，或搜索游戏名、标签和玩法。后续作品会陆续加入这里。</p>
+    </div>
+    <div class="catalog-layout">
+      <aside class="filter-panel" aria-label="游戏分类">
+        <div class="filter-title"><span>分类</span><span id="filterHint">全部 2</span></div>
+        <div class="filter-list" id="categoryList"></div>
+        <div class="filter-note">分类会随着新作品上架持续增加。也可以用顶部搜索直接找玩法。</div>
+      </aside>
+      <div class="catalog-main">
+        <div class="catalog-tools">
+          <label class="search-box" for="gameSearch">
+            <span aria-hidden="true">⌕</span>
+            <input id="gameSearch" type="search" placeholder="搜索游戏、标签或玩法…" autocomplete="off">
+          </label>
+          <label class="sort-box" for="gameSort"><span>排序</span>
+            <select id="gameSort">
+              <option value="recommended">推荐排序</option>
+              <option value="price-asc">价格从低到高</option>
+              <option value="price-desc">价格从高到低</option>
+            </select>
+          </label>
+          <span class="result-count" id="resultCount" aria-live="polite">全部 2 款</span>
+        </div>
+        <div class="game-grid" id="gameGrid"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <strong>没有找到匹配的游戏</strong>
+          <p>换个关键词，或清除分类筛选再试一次。</p>
+          <button type="button" id="resetFilters">清除筛选</button>
+        </div>
+        <p class="catalog-footnote">商店仍在扩充中。更多猫球宇宙作品会陆续加入列表。</p>
       </div>
     </div>
   </section>
@@ -494,6 +679,169 @@ footer {
 
 <script>
 (function () {
+  // 商品目录是数据驱动的；以后新增游戏只要往 STORE_GAMES 里加一条。
+  const STORE_GAMES = [
+    {
+      id: "catball-fight",
+      title: "Catball Fight",
+      subtitle: "3D 第一人称猫球竞技场",
+      description: "随机武器、宠物、职业与装备；支持人机对战、本地双人分屏和大战场组队。",
+      cover: "images/game-store/team-battle.png",
+      coverAlt: "Catball Fight 大战场 3V3 游戏截图",
+      categories: ["competitive", "fps", "multiplayer", "survival"],
+      tags: ["竞技对战", "第一人称", "多人联机", "生存挑战"],
+      price: 950,
+      status: "preorder",
+      badge: "预售中",
+      studio: "Catball Studio",
+      release: "2027-01-01",
+      cta: "查看详情",
+      href: "#buy"
+    },
+    {
+      id: "next-catball-game",
+      title: "下一款猫球游戏",
+      subtitle: "新作筹备中",
+      description: "更多猫球宇宙作品正在制作。商店会继续按分类和搜索整理新作，方便你找到想玩的类型。",
+      cover: "",
+      coverAlt: "",
+      categories: ["coming"],
+      tags: ["即将上架", "未公布"],
+      price: null,
+      status: "coming",
+      badge: "筹备中",
+      studio: "Catball Studio",
+      release: "待公布",
+      cta: "敬请期待",
+      href: ""
+    }
+  ];
+
+  const STORE_CATEGORIES = [
+    { key: "all", label: "全部游戏" },
+    { key: "competitive", label: "竞技对战" },
+    { key: "fps", label: "第一人称" },
+    { key: "multiplayer", label: "多人联机" },
+    { key: "survival", label: "生存挑战" },
+    { key: "coming", label: "即将上架" }
+  ];
+
+  const categoryList = document.getElementById("categoryList");
+  const gameGrid = document.getElementById("gameGrid");
+  const gameSearch = document.getElementById("gameSearch");
+  const gameSort = document.getElementById("gameSort");
+  const resultCount = document.getElementById("resultCount");
+  const emptyState = document.getElementById("emptyState");
+  const resetFilters = document.getElementById("resetFilters");
+  const filterHint = document.getElementById("filterHint");
+  let activeCategory = "all";
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+
+  function normalize(value) {
+    return String(value == null ? "" : value).toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function categoryCount(key) {
+    if (key === "all") return STORE_GAMES.length;
+    return STORE_GAMES.filter(function (game) { return game.categories.indexOf(key) >= 0; }).length;
+  }
+
+  function renderCategories() {
+    categoryList.innerHTML = STORE_CATEGORIES.map(function (category) {
+      return '<button type="button" class="filter-button' + (activeCategory === category.key ? " active" : "") +
+        '" data-category="' + category.key + '" aria-pressed="' + (activeCategory === category.key ? "true" : "false") + '">' +
+        '<span>' + escapeHtml(category.label) + '</span><span class="filter-count">' + categoryCount(category.key) + '</span></button>';
+    }).join("");
+  }
+
+  function matchGame(game, query) {
+    if (!query) return true;
+    const haystack = normalize([
+      game.title,
+      game.subtitle,
+      game.description,
+      game.studio,
+      game.release,
+      game.status,
+      (game.tags || []).join(" "),
+      (game.categories || []).join(" ")
+    ].join(" "));
+    return haystack.indexOf(query) >= 0;
+  }
+
+  function sortGames(list) {
+    const mode = gameSort ? gameSort.value : "recommended";
+    if (mode !== "price-asc" && mode !== "price-desc") return list;
+    return list.slice().sort(function (a, b) {
+      const aNone = a.price == null;
+      const bNone = b.price == null;
+      if (aNone !== bNone) return aNone ? 1 : -1;
+      if (aNone && bNone) return 0;
+      return mode === "price-asc" ? a.price - b.price : b.price - a.price;
+    });
+  }
+
+  function cardHtml(game) {
+    const isComing = game.status === "coming";
+    const price = game.price == null ? "待定" : game.price + " 积分";
+    const cover = game.cover
+      ? '<img src="' + escapeHtml(game.cover) + '" alt="' + escapeHtml(game.coverAlt || game.title) + '" loading="lazy">'
+      : '<div class="cover-placeholder"><strong>?</strong><small>未公布</small></div>';
+    const action = game.href
+      ? '<a class="game-link" href="' + escapeHtml(game.href) + '">' + escapeHtml(game.cta) + '</a>'
+      : '<span class="game-link disabled">' + escapeHtml(game.cta) + '</span>';
+    return '<article class="game-card' + (isComing ? " is-coming" : "") + '">' +
+      '<div class="game-cover">' + cover + '<span class="game-status' + (isComing ? " is-coming" : "") + '">' + escapeHtml(game.badge) + '</span></div>' +
+      '<div class="game-body">' +
+        '<div class="game-title-row"><h3>' + escapeHtml(game.title) + '</h3><span class="game-price">' + escapeHtml(price) + '</span></div>' +
+        '<p class="game-subtitle">' + escapeHtml(game.subtitle) + '</p>' +
+        '<p class="game-desc">' + escapeHtml(game.description) + '</p>' +
+        '<div class="game-tags">' + (game.tags || []).map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
+        '<div class="game-footer"><span class="game-meta">' + escapeHtml(game.studio) + ' · ' + escapeHtml(game.release) + '</span>' + action + '</div>' +
+      '</div></article>';
+  }
+
+  function renderCatalog() {
+    const query = normalize(gameSearch ? gameSearch.value : "");
+    const filtered = STORE_GAMES.filter(function (game) {
+      return (activeCategory === "all" || game.categories.indexOf(activeCategory) >= 0) && matchGame(game, query);
+    });
+    const sorted = sortGames(filtered);
+    gameGrid.innerHTML = sorted.map(cardHtml).join("");
+    emptyState.hidden = sorted.length > 0;
+    const activeLabel = STORE_CATEGORIES.find(function (item) { return item.key === activeCategory; });
+    if (filterHint) filterHint.textContent = activeCategory === "all" ? "全部 " + STORE_GAMES.length : (activeLabel ? activeLabel.label + " " + sorted.length : "筛选");
+    if (resultCount) resultCount.textContent = query || activeCategory !== "all" ? sorted.length + " 款结果" : "全部 " + sorted.length + " 款";
+    renderCategories();
+  }
+
+  if (categoryList) {
+    categoryList.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      activeCategory = button.getAttribute("data-category") || "all";
+      renderCatalog();
+    });
+  }
+  if (gameSearch) gameSearch.addEventListener("input", renderCatalog);
+  if (gameSort) gameSort.addEventListener("change", renderCatalog);
+  if (resetFilters) {
+    resetFilters.addEventListener("click", function () {
+      activeCategory = "all";
+      if (gameSearch) gameSearch.value = "";
+      if (gameSort) gameSort.value = "recommended";
+      renderCatalog();
+      if (gameSearch) gameSearch.focus();
+    });
+  }
+  renderCategories();
+  renderCatalog();
+
   const PRICE = 950;
   const ACCOUNT_REASON = "Catball Fight 许可证会写入账号云存档，请先登录再预售购买。";
   const button = document.getElementById("buyButton");
