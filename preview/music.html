@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="猫球小站 MIDI 工坊：多轨多乐器在线 MIDI 编辑器，支持点选音符、拖拽、拉伸、键盘实时录制，可导出 MIDI / WAV / MP3，也能保存谱面并分享到谱面讨论室。">
+<title>MIDI 工坊 · 猫球小站</title>
+<link rel="stylesheet" href="css/account.css">
+<style>
+:root{
+  --bg:#070d18;
+  --bg2:#0b1424;
+  --panel:#0f1a2c;
+  --panel-2:#0b1524;
+  --panel-3:#121f34;
+  --line:rgba(159,190,230,.16);
+  --line-strong:rgba(159,190,230,.28);
+  --text:#edf4ff;
+  --muted:#8fa3c2;
+  --muted-2:#6d809f;
+  --mint:#63f0c2;
+  --mint-deep:#22c99d;
+  --amber:#ffce78;
+  --red:#ff7189;
+  --blue:#7ba7ff;
+  --shadow:0 28px 80px rgba(0,0,0,.38);
+  --radius:20px;
+  --cell-h:14px;
+  --ruler-h:26px;
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(circle at 12% -8%,rgba(68,120,255,.18),transparent 34rem),
+    radial-gradient(circle at 92% 4%,rgba(34,201,157,.16),transparent 30rem),
+    radial-gradient(circle at 55% 100%,rgba(255,206,120,.08),transparent 36rem),
+    linear-gradient(180deg,#060c17 0%,#081221 46%,#070e1b 100%);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  overflow-x:hidden;
+}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+[hidden]{display:none!important}
+::selection{background:rgba(99,240,194,.3);color:#fff}
+::-webkit-scrollbar{height:10px;width:9px}
+::-webkit-scrollbar-track{background:#0a1322}
+::-webkit-scrollbar-thumb{background:#233552;border-radius:999px;border:2px solid #0a1322}
+::-webkit-scrollbar-thumb:hover{background:#30486c}
+
+.wrap{width:min(1360px,calc(100% - 36px));margin:0 auto}
+.site-head{padding:20px 0 0;position:relative;z-index:3}
+.nav-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-right:176px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.025em;margin-right:auto;text-decoration:none;color:var(--text)}
+.brand-mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#59e8bd,#2b7bff);display:grid;place-items:center;box-shadow:0 10px 26px rgba(47,138,255,.36)}
+.brand-mark svg{width:23px;height:23px}
+.brand small{display:block;margin-top:1px;font-size:9px;letter-spacing:.22em;color:var(--mint);font-weight:800}
+.site-nav{display:flex;gap:6px;flex-wrap:wrap}
+.site-nav a{text-decoration:none;padding:7px 11px;border-radius:999px;font-size:12px;color:#a6b8d4;background:rgba(15,26,44,.74);border:1px solid rgba(155,185,225,.14);transition:.18s}
+.site-nav a:hover{background:#15243c;color:#fff;transform:translateY(-1px)}
+.site-nav a.active{background:linear-gradient(135deg,rgba(99,240,194,.18),rgba(123,167,255,.16));border-color:rgba(99,240,194,.4);color:var(--mint);box-shadow:0 8px 22px rgba(39,198,155,.12)}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.55fr);gap:22px;align-items:stretch;padding:22px 0 18px}
+.hero-copy{position:relative;overflow:hidden;border-radius:28px;padding:32px 36px;background:linear-gradient(150deg,rgba(16,30,52,.95),rgba(10,19,34,.92));border:1px solid rgba(150,190,235,.16);box-shadow:var(--shadow)}
+.hero-copy::before{content:"";position:absolute;width:340px;height:340px;right:-100px;top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(99,240,194,.3),transparent 67%);pointer-events:none}
+.hero-copy::after{content:"";position:absolute;left:-90px;bottom:-160px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(123,167,255,.2),transparent 68%);pointer-events:none}
+.eyebrow{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--mint);background:rgba(99,240,194,.08);border:1px solid rgba(99,240,194,.25)}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+.hero h1{position:relative;z-index:1;margin:16px 0 10px;font-size:clamp(34px,4.8vw,60px);line-height:1.03;letter-spacing:-.06em}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero p{position:relative;z-index:1;max-width:680px;margin:0;color:#a8bad7;font-size:14px;line-height:1.85}
+.hero-tags{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.hero-tags span{padding:6px 10px;border-radius:999px;font-size:11px;color:#c8d7ee;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.hero-side{display:flex;flex-direction:column;gap:12px}
+.stat-card{position:relative;overflow:hidden;border-radius:22px;padding:20px;background:linear-gradient(145deg,rgba(18,33,57,.9),rgba(9,18,32,.9));border:1px solid rgba(150,190,235,.15);box-shadow:0 18px 50px rgba(0,0,0,.24)}
+.stat-card.mini{flex:1;display:flex;flex-direction:column;justify-content:center}
+.stat-label{font-size:10px;letter-spacing:.16em;color:var(--muted-2);font-weight:800}
+.stat-value{margin-top:7px;font-size:25px;font-weight:900;letter-spacing:-.04em;color:#fff}
+.stat-value span{font-size:12px;color:var(--muted);font-weight:600}
+.account-line{display:flex;align-items:center;gap:11px;margin-top:12px}
+.account-orb{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#ffe0a3,#ffbd52);display:grid;place-items:center;color:#6f4500;font-weight:900;flex:none}
+.account-copy{min-width:0}
+.account-copy strong{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-copy small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.account-login{margin-top:12px;width:100%;border:1px solid rgba(99,240,194,.3);border-radius:13px;padding:9px 12px;color:var(--mint);background:rgba(99,240,194,.08);font-weight:800;font-size:12px;transition:.18s}
+.account-login:hover{background:rgba(99,240,194,.16);transform:translateY(-1px)}
+.hero-note{margin-top:10px;font-size:11px;line-height:1.6;color:var(--muted-2)}
+.hero-note b{color:var(--mint);font-weight:700}
+
+.tabs{display:flex;align-items:center;gap:8px;margin:4px 0 16px;padding:6px;border-radius:999px;background:rgba(11,20,34,.78);border:1px solid rgba(150,190,235,.12);width:max-content;max-width:100%}
+.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);padding:9px 18px;font-size:12px;font-weight:800;letter-spacing:.03em;transition:.18s;white-space:nowrap}
+.tab:hover{color:#fff}
+.tab.active{background:linear-gradient(135deg,#163d45,#153052);color:var(--mint);box-shadow:inset 0 0 0 1px rgba(99,240,194,.25)}
+.badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 6px;margin-left:5px;border-radius:999px;background:rgba(255,206,120,.16);color:var(--amber);font-size:10px;font-weight:900;vertical-align:1px}
+
+.studio{display:grid;grid-template-columns:238px minmax(0,1fr);gap:12px;align-items:stretch}
+.panel{border-radius:var(--radius);background:linear-gradient(160deg,rgba(15,26,44,.94),rgba(9,17,30,.94));border:1px solid rgba(153,188,230,.14);box-shadow:0 18px 52px rgba(0,0,0,.24)}
+.tracks{display:flex;flex-direction:column;min-height:0;padding:14px}
+.tracks-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:2px 2px 12px}
+.tracks-head small{display:block;font-size:9px;letter-spacing:.2em;color:var(--mint);font-weight:900}
+.tracks-head h2{margin:3px 0 0;font-size:18px;letter-spacing:-.04em}
+.add-track{width:32px;height:32px;border-radius:10px;border:1px solid rgba(99,240,194,.28);background:rgba(99,240,194,.08);color:var(--mint);font-size:18px;font-weight:800;display:grid;place-items:center;transition:.18s}
+.add-track:hover{background:rgba(99,240,194,.16)}
+.track-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:552px;padding-right:2px}
+.track-card{position:relative;border-radius:13px;padding:10px;background:rgba(9,18,31,.78);border:1px solid rgba(154,187,225,.12);transition:.16s;cursor:pointer}
+.track-card:hover{border-color:rgba(154,187,225,.26);background:rgba(13,26,45,.86)}
+.track-card.active{border-color:rgba(99,240,194,.4);background:linear-gradient(135deg,rgba(22,61,69,.45),rgba(16,37,61,.55));box-shadow:inset 3px 0 0 var(--track-color,var(--mint))}
+.track-line{display:flex;align-items:center;gap:7px}
+.track-dot{width:9px;height:9px;border-radius:50%;background:var(--track-color,var(--mint));box-shadow:0 0 10px color-mix(in srgb,var(--track-color,var(--mint)) 60%,transparent);flex:none}
+.track-name{flex:1;min-width:0;border:0;background:transparent;color:#edf4ff;font-size:12.5px;font-weight:800;padding:2px 0;outline:none;border-bottom:1px solid transparent}
+.track-name:focus{border-bottom-color:rgba(99,240,194,.4)}
+.track-name::placeholder{color:var(--muted-2)}
+.track-menu{border:0;background:transparent;color:var(--muted-2);font-size:14px;padding:0 2px}
+.track-meta{display:flex;align-items:center;gap:6px;margin-top:8px}
+.track-meta select{flex:1;min-width:0;border:1px solid rgba(154,187,225,.14);border-radius:8px;background:#0a1524;color:#aec0d9;font-size:10.5px;padding:4px 5px;outline:none}
+.track-flags{display:flex;gap:4px}
+.flag{height:22px;min-width:22px;padding:0 5px;border-radius:7px;border:1px solid rgba(154,187,225,.14);background:rgba(255,255,255,.03);color:var(--muted);font-size:9px;font-weight:900}
+.flag.on{color:#08131d;background:var(--mint);border-color:var(--mint)}
+.flag.solo.on{background:var(--amber);border-color:var(--amber)}
+.track-gain{display:flex;align-items:center;gap:6px;margin-top:8px}
+.track-gain span{font-size:9px;color:var(--muted-2);letter-spacing:.08em}
+.track-gain input{width:100%;accent-color:var(--track-color,var(--mint));height:14px}
+.track-tip{margin-top:auto;padding:12px 4px 2px;font-size:10px;line-height:1.65;color:var(--muted-2)}
+.track-tip b{color:#c9d8ee}
+
+.editor-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.transport{padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.transport-group{display:flex;align-items:center;gap:5px}
+.tbtn{height:34px;min-width:34px;padding:0 9px;border-radius:9px;border:1px solid rgba(154,187,225,.16);background:rgba(255,255,255,.035);color:#dfeaff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.16s}
+.tbtn svg{width:14px;height:14px}
+.tbtn:hover{border-color:rgba(154,187,225,.35);background:rgba(255,255,255,.07)}
+.tbtn.play{background:linear-gradient(135deg,#1d6a5b,#1b4f64);border-color:rgba(99,240,194,.38);color:#d8fff5;min-width:74px}
+.tbtn.play.playing{background:linear-gradient(135deg,#236f92,#19375f);border-color:rgba(123,167,255,.5)}
+.tbtn.record{color:var(--red);border-color:rgba(255,113,137,.22)}
+.tbtn.record.armed{background:rgba(255,113,137,.14);border-color:rgba(255,113,137,.5);box-shadow:0 0 18px rgba(255,113,137,.16)}
+.tbtn.active{color:var(--mint);border-color:rgba(99,240,194,.35);background:rgba(99,240,194,.08)}
+.transport-sep{width:1px;height:22px;background:rgba(154,187,225,.14);margin:0 2px}
+.field-mini{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted)}
+.field-mini input,.field-mini select{height:30px;border-radius:8px;border:1px solid rgba(154,187,225,.16);background:#091422;color:#eaf2ff;font-size:11px;font-weight:800;padding:0 7px;outline:none}
+.field-mini input:focus,.field-mini select:focus{border-color:rgba(99,240,194,.4)}
+#bpmInput{width:54px;text-align:center}
+.time{font-variant-numeric:tabular-nums;font-size:12px;font-weight:900;color:var(--amber);min-width:66px;text-align:center}
+.spacer{flex:1;min-width:4px}
+.range-wrap{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:9px}
+.range-wrap input{width:82px;accent-color:var(--mint)}
+
+.roll-shell{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);min-width:0;border-radius:16px;overflow:hidden;border:1px solid rgba(154,187,225,.12);background:#091321}
+#pitchCanvas{display:block;background:#08111e;border-right:1px solid rgba(154,187,225,.13)}
+#rollScroll{overflow-x:auto;overflow-y:hidden;min-width:0;background:#08111e;overscroll-behavior-x:contain}
+#rollInner{position:relative;height:530px;min-width:100%}
+#rollCanvas{display:block;height:530px;touch-action:none;cursor:crosshair}
+#playhead{position:absolute;top:0;width:2px;height:530px;background:linear-gradient(180deg,var(--mint),rgba(99,240,194,.16));box-shadow:0 0 12px rgba(99,240,194,.5);pointer-events:none;transform:translateX(-1px);display:none}
+.roll-hint{position:absolute;right:10px;bottom:8px;z-index:2;padding:5px 8px;border-radius:8px;background:rgba(4,10,18,.8);color:var(--muted);font-size:9.5px;pointer-events:none;border:1px solid rgba(154,187,225,.1)}
+
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) 260px;gap:10px;margin-top:10px}
+.section{padding:14px}
+.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.section-head small{display:block;font-size:9px;letter-spacing:.2em;color:var(--mint);font-weight:900}
+.section-head h3{margin:3px 0 0;font-size:15px;letter-spacing:-.03em}
+.section-head .sub{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
+.live-status{font-size:10px;color:var(--muted);padding:5px 8px;border-radius:999px;border:1px solid rgba(154,187,225,.12);background:rgba(255,255,255,.03);white-space:nowrap}
+.live-status.on{color:var(--red);border-color:rgba(255,113,137,.35);background:rgba(255,113,137,.08)}
+.keyboard-wrap{position:relative;height:118px;overflow:hidden;border-radius:11px;background:#0a1523;border:1px solid rgba(154,187,225,.12)}
+.live-keys{position:relative;display:flex;height:100%;padding:6px 7px;gap:2px}
+.wkey{position:relative;flex:1;border-radius:4px 4px 7px 7px;background:linear-gradient(180deg,#dbe8fb,#aebfd9);border:1px solid #eef6ff;min-width:18px;cursor:pointer;color:#32455e;font-size:8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;user-select:none}
+.wkey:active,.wkey.down{background:linear-gradient(180deg,#7cf5d0,#42c8a8);color:#06251e}
+.bkey{position:absolute;top:6px;width:16px;height:68px;border-radius:3px 3px 5px 5px;background:linear-gradient(180deg,#26364e,#101a2a);border:1px solid #3b516e;z-index:2;cursor:pointer;color:#b8cbe1;font-size:7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;user-select:none}
+.bkey.down{background:linear-gradient(180deg,#2c8b78,#134b42);border-color:#63f0c2}
+.key-help{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted);line-height:1.5}
+.key-help b{color:#d9e6f9}
+.key-help .rec{color:var(--red);font-weight:800}
+
+.note-empty{display:flex;flex-direction:column;gap:6px;padding:18px 0;color:var(--muted);font-size:11px;line-height:1.65}
+.note-empty b{color:#d8e5f8}
+.note-readout{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.readout{border-radius:9px;padding:8px;background:rgba(255,255,255,.035);border:1px solid rgba(154,187,225,.1)}
+.readout small{display:block;font-size:9px;color:var(--muted-2);letter-spacing:.08em}
+.readout b{display:block;margin-top:3px;font-size:13px;color:#fff;font-variant-numeric:tabular-nums}
+.note-actions{display:flex;gap:6px;flex-wrap:wrap}
+.note-actions button{flex:1;min-width:56px}
+.note-tip{margin-top:10px;font-size:10px;line-height:1.6;color:var(--muted-2)}
+.note-tip kbd{display:inline-block;padding:1px 5px;border-radius:4px;background:#16263d;border:1px solid #2a405f;color:#c6d7ee;font-size:9px}
+
+.project-title{width:100%;height:36px;border-radius:9px;border:1px solid rgba(154,187,225,.16);background:#091422;color:#fff;padding:0 10px;outline:none;font-weight:800;font-size:12px}
+.project-title:focus{border-color:rgba(99,240,194,.4)}
+.project-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.pbtn{height:34px;border-radius:9px;border:1px solid rgba(154,187,225,.16);background:rgba(255,255,255,.035);color:#dbe8fb;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.16s;text-decoration:none}
+.pbtn:hover{background:rgba(255,255,255,.07);border-color:rgba(154,187,225,.34)}
+.pbtn.primary{background:linear-gradient(135deg,#1b6a5a,#174463);border-color:rgba(99,240,194,.34);color:#dcfff6}
+.pbtn.gold{color:var(--amber);border-color:rgba(255,206,120,.24)}
+.pbtn.red{color:var(--red);border-color:rgba(255,113,137,.2)}
+.pbtn.full{grid-column:1/-1}
+.export-row{display:flex;gap:6px;margin-top:7px}
+.export-row .pbtn{flex:1;padding:0 4px}
+.project-status{margin-top:9px;min-height:28px;font-size:10px;line-height:1.6;color:var(--muted)}
+.project-status.ok{color:var(--mint)}
+.project-status.err{color:var(--red)}
+
+/* community */
+.community-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:4px 0 14px;flex-wrap:wrap}
+.community-head h2{margin:0;font-size:30px;letter-spacing:-.05em}
+.community-head p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.7;max-width:560px}
+.community-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.seg{display:flex;padding:3px;border-radius:999px;background:#0b1524;border:1px solid rgba(154,187,225,.13)}
+.seg button{border:0;border-radius:999px;padding:7px 12px;background:transparent;color:var(--muted);font-size:10.5px;font-weight:800}
+.seg button.active{background:rgba(99,240,194,.12);color:var(--mint)}
+.score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.score-card{position:relative;overflow:hidden;border-radius:18px;padding:16px;background:linear-gradient(155deg,rgba(17,31,52,.94),rgba(9,17,29,.94));border:1px solid rgba(154,187,225,.14);box-shadow:0 16px 44px rgba(0,0,0,.2);transition:.18s;display:flex;flex-direction:column;min-height:220px}
+.score-card:hover{transform:translateY(-2px);border-color:rgba(99,240,194,.3);box-shadow:0 22px 52px rgba(0,0,0,.28)}
+.score-card::before{content:"";position:absolute;width:160px;height:160px;right:-70px;top:-80px;border-radius:50%;background:radial-gradient(circle,rgba(99,240,194,.18),transparent 68%);pointer-events:none}
+.score-top{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.score-avatar{width:28px;height:28px;border-radius:9px;background:linear-gradient(145deg,#264b69,#1b2c4b);display:grid;place-items:center;color:var(--mint);font-size:11px;font-weight:900;flex:none}
+.score-author{min-width:0;font-size:10px;color:var(--muted)}
+.score-author b{display:block;color:#cddcf0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-date{margin-left:auto;font-size:9px;color:var(--muted-2)}
+.score-card h3{position:relative;z-index:1;margin:13px 0 5px;font-size:19px;line-height:1.25;letter-spacing:-.04em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.score-desc{position:relative;z-index:1;margin:0;color:#92a6c2;font-size:11px;line-height:1.65;min-height:36px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.score-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px;position:relative;z-index:1}
+.score-meta span{padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);font-size:9px;color:#a9bbd4}
+.score-foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:14px;position:relative;z-index:1}
+.icon-stat{border:1px solid rgba(154,187,225,.12);background:rgba(255,255,255,.03);border-radius:8px;height:30px;padding:0 8px;color:var(--muted);font-size:10px;display:inline-flex;align-items:center;gap:4px}
+.icon-stat.liked{color:var(--amber);border-color:rgba(255,206,120,.3);background:rgba(255,206,120,.08)}
+.icon-stat svg{width:12px;height:12px}
+.score-open{margin-left:auto;height:30px;border-radius:8px;padding:0 10px;border:1px solid rgba(99,240,194,.3);background:rgba(99,240,194,.08);color:var(--mint);font-size:10.5px;font-weight:800}
+.score-open:hover{background:rgba(99,240,194,.16)}
+.empty-state{border-radius:20px;padding:48px 24px;text-align:center;border:1px dashed rgba(154,187,225,.18);background:rgba(9,18,31,.55);color:var(--muted)}
+.empty-state strong{display:block;color:#eaf3ff;font-size:18px;margin-bottom:7px}
+.empty-state p{margin:0 auto;max-width:420px;font-size:12px;line-height:1.7}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px}
+.modal-mask{position:absolute;inset:0;background:rgba(1,5,10,.76);backdrop-filter:blur(8px)}
+.modal-panel{position:relative;width:min(820px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:22px;background:linear-gradient(160deg,#0e1a2c,#08111f);border:1px solid rgba(154,187,225,.22);box-shadow:0 32px 90px rgba(0,0,0,.55);padding:22px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+.modal-head h2{margin:0;font-size:23px;letter-spacing:-.04em}
+.modal-head p{margin:5px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted);max-width:620px}
+.close{border:1px solid rgba(154,187,225,.16);background:rgba(255,255,255,.03);width:32px;height:32px;border-radius:9px;color:#cddcf0;font-size:16px;line-height:1;display:grid;place-items:center;flex:none}
+.form-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.form-field label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.04em}
+.form-field input,.form-field textarea{width:100%;border:1px solid rgba(154,187,225,.16);border-radius:10px;background:#091422;color:#edf4ff;padding:10px 11px;outline:none;font-size:12px}
+.form-field textarea{min-height:88px;resize:vertical;line-height:1.6}
+.form-field input:focus,.form-field textarea:focus{border-color:rgba(99,240,194,.42)}
+.form-hint{font-size:10px;color:var(--muted-2);line-height:1.55}
+.form-error{min-height:18px;color:var(--red);font-size:10.5px;line-height:1.5}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btn{border-radius:9px;border:1px solid rgba(154,187,225,.18);background:rgba(255,255,255,.04);color:#e6f0ff;height:36px;padding:0 14px;font-size:11px;font-weight:800}
+.btn.primary{background:linear-gradient(135deg,#1b6a5a,#174463);border-color:rgba(99,240,194,.35);color:#dcfff6}
+.btn.gold{background:rgba(255,206,120,.1);border-color:rgba(255,206,120,.28);color:var(--amber)}
+
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.75fr);gap:16px}
+.detail-left{min-width:0}
+.detail-title{margin:0 0 4px;font-size:26px;line-height:1.2;letter-spacing:-.05em}
+.detail-sub{font-size:10.5px;color:var(--muted)}
+.detail-roll-wrap{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid rgba(154,187,225,.14);background:#08111e}
+#detailRoll{display:block;width:100%;height:208px}
+#detailPlayhead{position:absolute;top:0;width:2px;height:208px;background:var(--mint);box-shadow:0 0 10px rgba(99,240,194,.5);display:none}
+.detail-transport{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.detail-progress{flex:1;min-width:120px;height:5px;border-radius:999px;background:#122238;overflow:hidden}
+.detail-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--blue))}
+.detail-stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.detail-stats span{padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:#9fb2cd;font-size:9.5px}
+.detail-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.comments{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(154,187,225,.12);padding-left:16px}
+.comments-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.comments-head b{font-size:12px}
+.comments-head small{font-size:9.5px;color:var(--muted-2)}
+.comment-list{display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;padding-right:4px}
+.comment{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(154,187,225,.08)}
+.comment-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.comment-head b{font-size:10.5px;color:#dce9fa}
+.comment-head small{font-size:8.5px;color:var(--muted-2)}
+.comment p{margin:0;font-size:10.5px;line-height:1.6;color:#aabdd6;word-break:break-word}
+.comment-form{display:flex;gap:7px;margin-top:10px}
+.comment-form input{flex:1;min-width:0;border:1px solid rgba(154,187,225,.16);border-radius:9px;background:#091422;color:#fff;padding:0 10px;height:36px;outline:none;font-size:11px}
+.comment-form input:focus{border-color:rgba(99,240,194,.42)}
+.detail-loading{padding:40px 0;text-align:center;color:var(--muted);font-size:12px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);z-index:100;padding:10px 15px;border-radius:10px;background:rgba(8,22,26,.94);border:1px solid rgba(99,240,194,.3);color:#dffff6;font-size:11.5px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.22s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:rgba(255,113,137,.4);color:#ffe5ea}
+
+@media (max-width:1100px){
+  .hero{grid-template-columns:1fr}
+  .hero-side{display:grid;grid-template-columns:1fr 1fr}
+  .studio{grid-template-columns:210px minmax(0,1fr)}
+  .lower{grid-template-columns:1fr 1fr}
+  .lower .project{grid-column:1/-1}
+  .score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .wrap{width:min(100% - 22px,1360px)}
+  .nav-row{padding-right:0;gap:10px}
+  .site-nav{order:3;width:100%;gap:5px}
+  .site-nav a{font-size:10.5px;padding:6px 9px}
+  .hero{padding-top:16px}
+  .hero-copy{padding:24px 20px;border-radius:22px}
+  .hero h1{font-size:clamp(30px,9vw,44px)}
+  .hero-side{grid-template-columns:1fr}
+  .studio{grid-template-columns:minmax(0,1fr)}
+  .editor-main{width:100%;max-width:100%;min-width:0;overflow:hidden}
+  .transport{width:100%;max-width:100%;min-width:0;overflow-x:auto}
+  .roll-shell{width:100%;max-width:100%}
+  .tracks{order:2}
+  .track-list{max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden}
+  .track-card{min-width:190px}
+  .track-tip{display:none}
+  .editor-main{order:1}
+  .transport{gap:6px;padding:8px}
+  .tbtn{height:32px;min-width:32px;padding:0 7px}
+  .time{min-width:56px}
+  .roll-shell{grid-template-columns:58px minmax(0,1fr)}
+  #pitchCanvas{width:58px}
+  .lower{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+  .comments{border-left:0;border-top:1px solid rgba(154,187,225,.12);padding-left:0;padding-top:12px}
+  .modal-panel{padding:16px}
+  .score-grid{grid-template-columns:1fr}
+  .community-head h2{font-size:25px}
+}
+@media (max-width:520px){
+  .hero-tags span:nth-child(n+4){display:none}
+  .transport-sep{display:none}
+  .field-mini.bpm{order:3}
+  .range-wrap{display:none}
+  .lower .section.note-panel{display:none}
+  .lower .project{grid-column:auto}
+  .detail-actions .btn{flex:1}
+}
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap nav-row">
+    <a class="brand" href="index.html" aria-label="猫球小站首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5c0 8.5 3.6 13 8 13s8-4.5 8-13"/><path d="M4 5.5 8 9M20 5.5 16 9"/><circle cx="9" cy="14" r=".8" fill="currentColor"/><circle cx="15" cy="14" r=".8" fill="currentColor"/><path d="M10 17c1.2.8 2.8.8 4 0"/></svg>
+      </span>
+      <span>猫球小站<small>CATBALL MUSIC LAB</small></span>
+    </a>
+    <nav class="site-nav" aria-label="站点导航">
+      <a href="index.html">首页</a>
+      <a href="problems.html">题目悬赏</a>
+      <a href="music.html" class="active">MIDI 工坊</a>
+      <a href="pvpgame.html">对战游戏</a>
+      <a href="chess.html">猫球象棋</a>
+      <a href="game-store.html">游戏商店</a>
+      <a href="download.html">文件分享</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><i></i> CATBALL MUSIC LAB · 2026</span>
+      <h1>把点子，<em>写成一首歌。</em></h1>
+      <p>多轨、多乐器、在线 MIDI 编辑器。点亮音符块，拖动它们的位置，拉伸时值；也可以直接敲键盘实时录制。写完可以导出 MIDI、WAV、MP3，保存草稿，或者把谱面丢进讨论室，让大家一起听、一起点赞、一起聊。</p>
+      <div class="hero-tags">
+        <span>多轨音序器</span><span>实时键盘录制</span><span>MIDI / WAV / MP3</span><span>云端续编</span><span>谱面讨论室</span>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="stat-card">
+        <div class="stat-label">CURRENT SESSION</div>
+        <div class="account-line">
+          <span class="account-orb" id="accountOrb">猫</span>
+          <div class="account-copy">
+            <strong id="accountName">未登录</strong>
+            <small id="accountState">本机草稿自动保存</small>
+          </div>
+        </div>
+        <button class="account-login" id="accountLogin" type="button">登录猫球账号 · 开启云端</button>
+        <div class="hero-note">谱面保存在浏览器里；登录后可以跨设备继续编辑，也能分享到社区。</div>
+      </div>
+      <div class="stat-card mini">
+        <div class="stat-label">WORKSPACE</div>
+        <div class="stat-value" id="projectStat">8 <span>小节</span></div>
+        <div class="hero-note" id="projectSub">3 条轨道 · 48 个音符</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="MIDI 工坊视图">
+    <button class="tab active" id="tabEditor" type="button" role="tab" aria-selected="true">编辑器</button>
+    <button class="tab" id="tabCommunity" type="button" role="tab" aria-selected="false">谱面讨论室<span class="badge" id="communityBadge">0</span></button>
+  </div>
+
+  <section id="viewEditor" role="tabpanel" aria-labelledby="tabEditor">
+    <div class="studio">
+      <aside class="panel tracks">
+        <div class="tracks-head">
+          <div><small>TRACKS</small><h2>轨道</h2></div>
+          <button class="add-track" id="addTrackBtn" type="button" aria-label="新增轨道">+</button>
+        </div>
+        <div class="track-list" id="trackList"></div>
+        <div class="track-tip">点击轨道切换编辑对象。<b>M</b> 静音，<b>S</b> 独奏；音符只写入当前轨道。</div>
+      </aside>
+
+      <div class="editor-main">
+        <div class="transport panel">
+          <div class="transport-group">
+            <button class="tbtn play" id="playBtn" type="button" title="播放 / 暂停">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span id="playLabel">播放</span>
+            </button>
+            <button class="tbtn record" id="recordBtn" type="button" title="键盘录制">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>
+            </button>
+            <button class="tbtn" id="stopBtn" type="button" title="停止">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10"/></svg>
+            </button>
+            <div class="time" id="timeLabel">00:00.0</div>
+          </div>
+          <div class="transport-sep"></div>
+          <label class="field-mini bpm">BPM <input id="bpmInput" type="number" min="40" max="240" step="1" value="120"></label>
+          <label class="field-mini">小节
+            <select id="barsSelect">
+              <option value="4">4</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option><option value="24">24</option>
+            </select>
+          </label>
+          <button class="tbtn" id="loopToggle" type="button" title="循环播放">循环</button>
+          <button class="tbtn" id="metroToggle" type="button" title="节拍器">节拍</button>
+          <div class="transport-sep"></div>
+          <button class="tbtn active" id="drawMode" type="button" title="画笔">画笔</button>
+          <button class="tbtn" id="eraseMode" type="button" title="橡皮">橡皮</button>
+          <button class="tbtn" id="undoBtn" type="button" title="撤销">↶</button>
+          <button class="tbtn" id="redoBtn" type="button" title="重做">↷</button>
+          <div class="spacer"></div>
+          <label class="range-wrap">缩放 <input id="zoomRange" type="range" min="10" max="26" step="1" value="16"></label>
+        </div>
+
+        <div class="panel roll-shell">
+          <canvas id="pitchCanvas" width="58"></canvas>
+          <div id="rollScroll">
+            <div id="rollInner">
+              <canvas id="rollCanvas"></canvas>
+              <div id="playhead"></div>
+            </div>
+          </div>
+          <div class="roll-hint">点击空白 = 放音符 · 拖动音符 = 移动 · 拖右边缘 = 改时值 · 双击 = 删除</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lower">
+      <section class="panel section keyboard-panel">
+        <div class="section-head">
+          <div><small>LIVE RECORD</small><h3>键盘现场录制</h3></div>
+          <span class="live-status" id="recordState">未录制</span>
+        </div>
+        <div class="keyboard-wrap"><div class="live-keys" id="liveKeys"></div></div>
+        <div class="key-help"><span>电脑键：<b>Z S X D C V G B H N J M</b> 低八度 · <b>Q 2 W 3 E R 5 T 6 Y 7 U</b> 高八度</span><span class="rec">点录制后，按键会写进当前轨道</span></div>
+      </section>
+
+      <section class="panel section note-panel">
+        <div class="section-head">
+          <div><small>NOTE</small><h3>音符属性</h3></div>
+        </div>
+        <div id="noteInspector">
+          <div class="note-empty"><b>没有选中音符</b>点燃一个音符块，或用键盘录一段；选中后可以在这里改时值和删除。</div>
+        </div>
+      </section>
+
+      <section class="panel section project-panel">
+        <div class="section-head">
+          <div><small>PROJECT</small><h3>谱面与导出</h3></div>
+        </div>
+        <input class="project-title" id="projectTitle" maxlength="80" placeholder="给这首谱子起个名字" value="猫球的第一首歌">
+        <div class="project-actions">
+          <button class="pbtn" id="saveLocalBtn" type="button">保存草稿</button>
+          <button class="pbtn primary" id="saveCloudBtn" type="button">保存到云端</button>
+          <button class="pbtn gold full" id="shareBtn" type="button">分享到谱面讨论室</button>
+        </div>
+        <div class="export-row">
+          <button class="pbtn" id="midiBtn" type="button">MIDI</button>
+          <button class="pbtn" id="wavBtn" type="button">WAV</button>
+          <button class="pbtn" id="mp3Btn" type="button">MP3</button>
+        </div>
+        <div class="project-status" id="projectStatus">正在恢复本机草稿…</div>
+      </section>
+    </div>
+  </section>
+
+  <section id="viewCommunity" role="tabpanel" aria-labelledby="tabCommunity" hidden>
+    <div class="community-head">
+      <div>
+        <h2>谱面讨论室</h2>
+        <p>这里是 MIDI 工坊的公共客厅。听别人写的谱子，点个赞，留一句评论；喜欢的谱面可以复制回编辑器继续改。</p>
+      </div>
+      <div class="community-tools">
+        <div class="seg" role="tablist" aria-label="谱面筛选">
+          <button id="communityAll" class="active" type="button">公开谱面</button>
+          <button id="communityMine" type="button">我的作品</button>
+        </div>
+        <button class="pbtn" id="communityRefresh" type="button">刷新</button>
+      </div>
+    </div>
+    <div class="score-grid" id="communityList"></div>
+  </section>
+</main>
+
+<div class="modal" id="shareModal" hidden>
+  <div class="modal-mask" data-close="share"></div>
+  <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-head">
+      <div><h2 id="shareTitle">把谱子放到讨论室</h2><p>公开后会出现在「谱面讨论室」，所有人都能试听、点赞和评论。之后仍可以回来修改并更新公开版本。</p></div>
+      <button class="close" type="button" data-close="share" aria-label="关闭">×</button>
+    </div>
+    <form id="shareForm">
+      <div class="form-field"><label for="shareName">标题</label><input id="shareName" maxlength="80" required placeholder="例如：雨夜猫球练习曲"></div>
+      <div class="form-field"><label for="shareDesc">简介（可选）</label><textarea id="shareDesc" maxlength="500" placeholder="写点创作灵感、使用的乐器，或者想让大家给建议的地方…"></textarea></div>
+      <div class="form-hint">公开的是当前这份谱面快照；评论和点赞会保留在讨论室。</div>
+      <div class="form-error" id="shareError" role="alert"></div>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close="share">取消</button>
+        <button class="btn primary" id="shareSubmit" type="submit">公开到讨论室</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal" id="scoreModal" hidden>
+  <div class="modal-mask" data-close="score"></div>
+  <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
+    <div class="modal-head">
+      <div><h2 id="scoreModalTitle">谱面试听</h2><p id="scoreModalSub">正在载入…</p></div>
+      <button class="close" type="button" data-close="score" aria-label="关闭">×</button>
+    </div>
+    <div id="scoreModalBody"><div class="detail-loading">正在读取谱面…</div></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/preview-guard.js" data-preview-guard></script>
+<script src="js/account.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     基础常量与工具
+     ========================================================= */
+  const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/music-room";
+  const LOCAL_KEY = "catball_music_project_v1";
+  const MAX_TRACKS = 8;
+  const STEPS_PER_BAR = 16;
+  const ROWS = 36;
+  const MIN_PITCH = 48;
+  const MAX_PITCH = 83;
+  const CELL_H = 14;
+  const RULER_H = 26;
+  const COLORS = ["#63f0c2", "#7ba7ff", "#ffce78", "#ff8fa3", "#b79cff", "#73d7ff", "#f4a261", "#9be56f"];
+  const INSTRUMENTS = [
+    ["piano", "钢琴 Piano"],
+    ["epiano", "电钢琴 E.Piano"],
+    ["synth", "合成器 Synth"],
+    ["bass", "贝斯 Bass"],
+    ["strings", "弦乐 Strings"],
+    ["bell", "钟琴 Bell"],
+    ["organ", "风琴 Organ"],
+    ["pluck", "拨弦 Pluck"],
+    ["pad", "氛围 Pad"],
+  ];
+  const INSTRUMENT_LABEL = Object.fromEntries(INSTRUMENTS);
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const WHITE_PITCHES = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71];
+  const BLACK_PITCHES = [49, 51, 54, 56, 58, 61, 63, 66, 68, 70];
+  const BLACK_AFTER_WHITE = { 49: 0, 51: 1, 54: 3, 56: 4, 58: 5, 61: 7, 63: 8, 66: 10, 68: 11, 70: 12 };
+  const KEYMAP = {
+    KeyZ: 48, KeyS: 49, KeyX: 50, KeyD: 51, KeyC: 52, KeyV: 53,
+    KeyG: 54, KeyB: 55, KeyH: 56, KeyN: 57, KeyJ: 58, KeyM: 59,
+    KeyQ: 60, Digit2: 61, KeyW: 62, Digit3: 63, KeyE: 64, KeyR: 65,
+    Digit5: 66, KeyT: 67, Digit6: 68, KeyY: 69, Digit7: 70, KeyU: 71,
+  };
+  const KEY_LABEL = Object.fromEntries(Object.entries(KEYMAP).map(([code, pitch]) => [pitch, code.replace("Key", "").replace("Digit", "").toUpperCase()]));
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const uid = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const pitchName = (pitch) => `${NOTE_NAMES[((pitch % 12) + 12) % 12]}${Math.floor(pitch / 12) - 1}`;
+  const timeLabel = (seconds) => {
+    const s = Math.max(0, seconds);
+    const m = Math.floor(s / 60);
+    const ss = Math.floor(s % 60).toString().padStart(2, "0");
+    const tenth = Math.floor((s * 10) % 10);
+    return `${String(m).padStart(2, "0")}:${ss}.${tenth}`;
+  };
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeFile = (name) => (String(name || "catball-music").trim() || "catball-music").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 80);
+  const debounce = (fn, wait) => {
+    let timer = 0;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
+    };
+  };
+  const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+  function makeNote(pitch, start, dur = 1) {
+    return { id: uid("n"), pitch: clamp(Math.round(pitch), 0, 127), start: Math.max(0, Math.round(start)), dur: Math.max(1, Math.round(dur)) };
+  }
+
+  function demoTrack(name, instrument, color, notes) {
+    return { id: uid("t"), name, instrument, color, mute: false, solo: false, gain: 0.8, notes };
+  }
+
+  function demoProject() {
+    const lead = [];
+    const leadNotes = [
+      [0, 60, 3], [4, 64, 3], [8, 67, 3], [12, 72, 4],
+      [16, 69, 3], [20, 67, 3], [24, 64, 3], [28, 67, 4],
+      [32, 65, 3], [36, 69, 3], [40, 72, 3], [44, 69, 4],
+      [48, 67, 3], [52, 64, 3], [56, 62, 3], [60, 67, 4],
+      [64, 60, 3], [68, 64, 3], [72, 67, 3], [76, 72, 4],
+      [80, 69, 3], [84, 67, 3], [88, 64, 3], [92, 62, 4],
+      [96, 65, 3], [100, 69, 3], [104, 72, 4], [108, 74, 3],
+      [112, 67, 3], [116, 64, 3], [120, 62, 3], [124, 60, 4],
+    ];
+    for (const [start, pitch, dur] of leadNotes) lead.push(makeNote(pitch, start, dur));
+
+    const bass = [];
+    const bassNotes = [[0, 48], [16, 55], [32, 57], [48, 53], [64, 48], [80, 55], [96, 53], [112, 55]];
+    for (const [start, pitch] of bassNotes) bass.push(makeNote(pitch, start, 12));
+
+    const pad = [];
+    const chords = [
+      [0, [60, 64, 67]], [16, [64, 67, 71]], [32, [57, 60, 64]], [48, [53, 57, 60]],
+      [64, [60, 64, 67]], [80, [55, 59, 62]], [96, [53, 57, 60]], [112, [55, 59, 62]],
+    ];
+    for (const [start, pitches] of chords) for (const pitch of pitches) pad.push(makeNote(pitch, start, 16));
+
+    return {
+      version: 1,
+      bpm: 120,
+      bars: 8,
+      beatsPerBar: 4,
+      grid: 16,
+      tracks: [
+        demoTrack("主旋律", "piano", COLORS[0], lead),
+        demoTrack("低音", "bass", COLORS[1], bass),
+        demoTrack("氛围和弦", "pad", COLORS[2], pad),
+      ],
+    };
+  }
+
+  function normalizeLoadedProject(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const bpm = clamp(Number(source.bpm) || 120, 40, 240);
+    const bars = clamp(Number(source.bars) || 8, 1, 24);
+    const steps = bars * STEPS_PER_BAR;
+    const rawTracks = Array.isArray(source.tracks) ? source.tracks : [];
+    const tracks = (rawTracks.length ? rawTracks : demoProject().tracks).slice(0, MAX_TRACKS).map((track, index) => {
+      const safe = track && typeof track === "object" ? track : {};
+      const notes = (Array.isArray(safe.notes) ? safe.notes : []).map((note) => {
+        const n = note && typeof note === "object" ? note : {};
+        const pitch = clamp(Number(n.pitch) || 60, 0, 127);
+        const start = clamp(Number(n.start) || 0, 0, Math.max(0, steps - 1));
+        const dur = clamp(Number(n.dur) || 1, 1, steps - start);
+        return { id: String(n.id || uid("n")), pitch, start, dur };
+      });
+      return {
+        id: String(safe.id || uid("t")),
+        name: String(safe.name || `轨道 ${index + 1}`).slice(0, 20),
+        instrument: INSTRUMENT_LABEL[safe.instrument] ? safe.instrument : "piano",
+        color: /^#[0-9a-f]{6}$/i.test(String(safe.color || "")) ? safe.color : COLORS[index % COLORS.length],
+        mute: Boolean(safe.mute),
+        solo: Boolean(safe.solo),
+        gain: clamp(Number(safe.gain) || 0.8, 0, 1),
+        notes,
+      };
+    });
+    if (!tracks.length) tracks.push(demoTrack("轨道 1", "piano", COLORS[0], []));
+    return { version: 1, bpm, bars, beatsPerBar: 4, grid: 16, tracks };
+  }
+
+  const localState = (() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
+      if (parsed && typeof parsed === "object" && parsed.project) {
+        return {
+          project: normalizeLoadedProject(parsed.project),
+          title: String(parsed.title || "猫球的第一首歌").slice(0, 80),
+          description: String(parsed.description || "").slice(0, 500),
+          cloudScoreId: typeof parsed.cloudScoreId === "string" ? parsed.cloudScoreId : "",
+          shared: Boolean(parsed.shared),
+        };
+      }
+    } catch { /* 本机存档损坏时使用示例谱面 */ }
+    return { project: demoProject(), title: "猫球的第一首歌", description: "", cloudScoreId: "", shared: false };
+  })();
+
+  const state = {
+    project: localState.project,
+    projectTitle: localState.title,
+    description: localState.description,
+    cloudScoreId: localState.cloudScoreId,
+    shared: localState.shared,
+    activeTrackId: localState.project.tracks[0].id,
+    selectedNoteId: "",
+    mode: "draw",
+    zoom: 16,
+    step: 0,
+    playing: false,
+    recording: false,
+    loop: false,
+    metro: true,
+    ctx: null,
+    sources: [],
+    startAt: 0,
+    startStep: 0,
+    raf: 0,
+    heldKeys: new Map(),
+    drag: null,
+    history: [],
+    historyIndex: -1,
+    restoringHistory: false,
+    communityFilter: "all",
+    community: [],
+    detail: null,
+    audition: null,
+    shareOpen: false,
+  };
+
+  const els = {
+    trackList: $("trackList"), addTrack: $("addTrackBtn"),
+    play: $("playBtn"), record: $("recordBtn"), stop: $("stopBtn"), playLabel: $("playLabel"),
+    bpm: $("bpmInput"), bars: $("barsSelect"), loop: $("loopToggle"), metro: $("metroToggle"),
+    time: $("timeLabel"), zoom: $("zoomRange"), draw: $("drawMode"), erase: $("eraseMode"),
+    undo: $("undoBtn"), redo: $("redoBtn"),
+    pitchCanvas: $("pitchCanvas"), rollScroll: $("rollScroll"), rollInner: $("rollInner"),
+    rollCanvas: $("rollCanvas"), playhead: $("playhead"),
+    noteInspector: $("noteInspector"), recordState: $("recordState"),
+    liveKeys: $("liveKeys"), projectTitle: $("projectTitle"), projectStatus: $("projectStatus"),
+    saveLocal: $("saveLocalBtn"), saveCloud: $("saveCloudBtn"), share: $("shareBtn"),
+    midi: $("midiBtn"), wav: $("wavBtn"), mp3: $("mp3Btn"),
+    tabEditor: $("tabEditor"), tabCommunity: $("tabCommunity"),
+    viewEditor: $("viewEditor"), viewCommunity: $("viewCommunity"),
+    communityBadge: $("communityBadge"), communityList: $("communityList"),
+    communityAll: $("communityAll"), communityMine: $("communityMine"), communityRefresh: $("communityRefresh"),
+    accountLogin: $("accountLogin"), accountName: $("accountName"), accountState: $("accountState"),
+    accountOrb: $("accountOrb"), projectStat: $("projectStat"), projectSub: $("projectSub"),
+    shareModal: $("shareModal"), shareForm: $("shareForm"), shareName: $("shareName"),
+    shareDesc: $("shareDesc"), shareError: $("shareError"), shareSubmit: $("shareSubmit"),
+    scoreModal: $("scoreModal"), scoreModalBody: $("scoreModalBody"), scoreModalTitle: $("scoreModalTitle"), scoreModalSub: $("scoreModalSub"),
+    toast: $("toast"),
+  };
+
+  let toastTimer = 0;
+  function toast(message, error = false) {
+    clearTimeout(toastTimer);
+    els.toast.textContent = message;
+    els.toast.classList.toggle("err", error);
+    els.toast.classList.add("show");
+    toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+  }
+
+  function setStatus(message, kind = "") {
+    els.projectStatus.textContent = message;
+    els.projectStatus.className = `project-status ${kind}`;
+  }
+
+  function activeTrack() {
+    return state.project.tracks.find((track) => track.id === state.activeTrackId) || state.project.tracks[0];
+  }
+
+  function allNotes(track = activeTrack()) {
+    return track ? track.notes : [];
+  }
+
+  function selectedNote() {
+    const track = activeTrack();
+    if (!track) return null;
+    return track.notes.find((note) => note.id === state.selectedNoteId) || null;
+  }
+
+  function totalSteps() {
+    return state.project.bars * STEPS_PER_BAR;
+  }
+
+  function secPerStep() {
+    return 60 / Math.max(40, state.project.bpm) / 4;
+  }
+
+  function noteCount() {
+    return state.project.tracks.reduce((sum, track) => sum + track.notes.length, 0);
+  }
+
+  function resetHistory() {
+    state.history = [JSON.stringify(state.project)];
+    state.historyIndex = 0;
+    updateHistoryButtons();
+  }
+
+  function commitHistory() {
+    if (state.restoringHistory) return;
+    const snapshot = JSON.stringify(state.project);
+    if (state.history[state.historyIndex] === snapshot) return;
+    state.history = state.history.slice(0, state.historyIndex + 1);
+    state.history.push(snapshot);
+    if (state.history.length > 60) state.history.shift();
+    state.historyIndex = state.history.length - 1;
+    updateHistoryButtons();
+  }
+
+  function updateHistoryButtons() {
+    els.undo.disabled = state.historyIndex <= 0;
+    els.redo.disabled = state.historyIndex >= state.history.length - 1;
+  }
+
+  function applySnapshot(snapshot) {
+    state.restoringHistory = true;
+    state.project = normalizeLoadedProject(JSON.parse(snapshot));
+    if (!state.project.tracks.some((track) => track.id === state.activeTrackId)) {
+      state.activeTrackId = state.project.tracks[0].id;
+    }
+    state.selectedNoteId = "";
+    syncControls();
+    renderTracks();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    state.restoringHistory = false;
+    scheduleLocalSave();
+  }
+
+  function undo() {
+    if (state.historyIndex <= 0) return;
+    state.historyIndex -= 1;
+    applySnapshot(state.history[state.historyIndex]);
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (state.historyIndex >= state.history.length - 1) return;
+    state.historyIndex += 1;
+    applySnapshot(state.history[state.historyIndex]);
+    updateHistoryButtons();
+  }
+
+  /* =========================================================
+     合成器 / 音色引擎
+     ========================================================= */
+  function audioContext() {
+    if (!state.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error("当前浏览器不支持 Web Audio");
+      state.ctx = new Ctx();
+    }
+    if (state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
+    return state.ctx;
+  }
+
+  function createMaster(ctx) {
+    const master = ctx.createGain();
+    master.gain.value = 0.72;
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -20;
+    compressor.knee.value = 24;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.006;
+    compressor.release.value = 0.22;
+    master.connect(compressor);
+    compressor.connect(ctx.destination);
+    return master;
+  }
+
+  function addTone(ctx, dest, type, freq, when, dur, gain, detune = 0, filter = null) {
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, freq), when);
+    if (detune) osc.detune.setValueAtTime(detune, when);
+    let node = osc;
+    if (filter) {
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(filter, when);
+      f.Q.value = 0.7;
+      osc.connect(f);
+      node = f;
+    }
+    node.connect(env);
+    env.connect(dest);
+    const attack = Math.min(0.18, Math.max(0.004, dur * 0.16));
+    const release = Math.min(0.24, Math.max(0.02, dur * 0.18));
+    env.gain.setValueAtTime(0.0001, when);
+    env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), when + attack);
+    env.gain.exponentialRampToValueAtTime(Math.max(0.0001, gain * 0.38), when + Math.max(attack + 0.02, dur * 0.55));
+    env.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(attack + release, dur));
+    osc.start(when);
+    osc.stop(when + Math.max(0.08, dur + release + 0.04));
+    return osc;
+  }
+
+  function playVoice(ctx, dest, instrument, pitch, when, dur, velocity = 1) {
+    const freq = 440 * Math.pow(2, (pitch - 69) / 12);
+    const v = clamp(velocity, 0.2, 1);
+    const sources = [];
+    if (instrument === "piano") {
+      sources.push(addTone(ctx, dest, "triangle", freq, when, dur, 0.36 * v));
+      sources.push(addTone(ctx, dest, "sine", freq * 2.01, when, dur * 0.8, 0.1 * v, 0, 2400));
+    } else if (instrument === "epiano") {
+      sources.push(addTone(ctx, dest, "sine", freq, when, dur, 0.34 * v));
+      sources.push(addTone(ctx, dest, "sine", freq * 2.02, when, dur * 0.7, 0.13 * v));
+    } else if (instrument === "synth") {
+      sources.push(addTone(ctx, dest, "sawtooth", freq, when, dur, 0.2 * v, -7, 1800));
+      sources.push(addTone(ctx, dest, "sawtooth", freq, when, dur, 0.12 * v, 7, 2200));
+    } else if (instrument === "bass") {
+      sources.push(addTone(ctx, dest, "triangle", freq, when, dur, 0.42 * v, 0, 900));
+      sources.push(addTone(ctx, dest, "sine", freq / 2, when, dur, 0.12 * v));
+    } else if (instrument === "strings") {
+      sources.push(addTone(ctx, dest, "sawtooth", freq, when, dur, 0.16 * v, -5, 1100));
+      sources.push(addTone(ctx, dest, "sawtooth", freq, when, dur, 0.12 * v, 5, 1300));
+    } else if (instrument === "bell") {
+      sources.push(addTone(ctx, dest, "sine", freq * 2, when, dur, 0.28 * v, 0, 3200));
+      sources.push(addTone(ctx, dest, "sine", freq * 3.01, when, dur * 0.65, 0.12 * v, 0, 3800));
+    } else if (instrument === "organ") {
+      sources.push(addTone(ctx, dest, "square", freq, when, dur, 0.2 * v, 0, 1600));
+      sources.push(addTone(ctx, dest, "sine", freq * 2, when, dur, 0.1 * v));
+    } else if (instrument === "pluck") {
+      sources.push(addTone(ctx, dest, "triangle", freq, when, Math.min(dur, 0.14), 0.34 * v, 0, 1800));
+    } else if (instrument === "pad") {
+      sources.push(addTone(ctx, dest, "sine", freq, when, dur, 0.22 * v));
+      sources.push(addTone(ctx, dest, "sawtooth", freq, when, dur, 0.08 * v, 4, 700));
+    }
+    return sources;
+  }
+
+  function scheduleProject(project, ctx, dest, startAt, fromStep = 0, options = {}) {
+    const sources = [];
+    const spb = 60 / Math.max(40, project.bpm) / 4;
+    const hasSolo = project.tracks.some((track) => track.solo);
+    const threshold = Math.floor(fromStep);
+    for (const track of project.tracks) {
+      if (track.mute || (hasSolo && !track.solo)) continue;
+      const trackGain = clamp(Number(track.gain) || 0, 0, 1);
+      if (trackGain <= 0) continue;
+      for (const note of track.notes) {
+        if (note.start < threshold) continue;
+        const when = startAt + (note.start - threshold) * spb;
+        const dur = Math.max(1, note.dur) * spb;
+        const noteSources = playVoice(ctx, dest, track.instrument, note.pitch, when, dur, trackGain);
+        for (const source of noteSources) sources.push(source);
+      }
+    }
+    if (options.metronome) {
+      const steps = project.bars * STEPS_PER_BAR;
+      for (let step = threshold; step < steps; step += 4) {
+        if (step < 0) continue;
+        const when = startAt + (step - threshold) * spb;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = step % STEPS_PER_BAR === 0 ? 660 : 440;
+        env.gain.setValueAtTime(0.0001, when);
+        env.gain.linearRampToValueAtTime(0.045, when + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, when + 0.08);
+        osc.connect(env);
+        env.connect(dest);
+        osc.start(when);
+        osc.stop(when + 0.1);
+        sources.push(osc);
+      }
+    }
+    return sources;
+  }
+
+  function stopSources(sources) {
+    for (const source of sources || []) {
+      try { source.stop(0); } catch { /* 已停止 */ }
+    }
+  }
+
+  /* =========================================================
+     钢琴卷帘绘制
+     ========================================================= */
+  const dpr = Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+  const rollCtx = els.rollCanvas.getContext("2d");
+  const pitchCtx = els.pitchCanvas.getContext("2d");
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function isBlackPitch(pitch) {
+    return [1, 3, 5, 7, 9, 11].includes(((pitch % 12) + 12) % 12);
+  }
+
+  function drawPitchLabels() {
+    const h = RULER_H + ROWS * CELL_H;
+    els.pitchCanvas.width = Math.round(58 * dpr);
+    els.pitchCanvas.height = Math.round(h * dpr);
+    els.pitchCanvas.style.width = "58px";
+    els.pitchCanvas.style.height = `${h}px`;
+    pitchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pitchCtx.clearRect(0, 0, 58, h);
+    pitchCtx.fillStyle = "#08111e";
+    pitchCtx.fillRect(0, 0, 58, h);
+    pitchCtx.fillStyle = "#0a1524";
+    pitchCtx.fillRect(0, 0, 58, RULER_H);
+    pitchCtx.strokeStyle = "rgba(159,190,230,.16)";
+    pitchCtx.beginPath();
+    pitchCtx.moveTo(57, 0);
+    pitchCtx.lineTo(57, h);
+    pitchCtx.stroke();
+    for (let pitch = MAX_PITCH; pitch >= MIN_PITCH; pitch--) {
+      const row = MAX_PITCH - pitch;
+      const y = RULER_H + row * CELL_H;
+      const black = isBlackPitch(pitch);
+      pitchCtx.fillStyle = black ? "#091321" : "#0c1929";
+      pitchCtx.fillRect(0, y, 58, CELL_H);
+      pitchCtx.strokeStyle = black ? "rgba(159,190,230,.08)" : "rgba(159,190,230,.13)";
+      pitchCtx.beginPath();
+      pitchCtx.moveTo(0, y + CELL_H - 0.5);
+      pitchCtx.lineTo(58, y + CELL_H - 0.5);
+      pitchCtx.stroke();
+      if (pitch % 12 === 0 || pitch % 12 === 7 || pitch === MAX_PITCH) {
+        pitchCtx.fillStyle = pitch % 12 === 0 ? "#9fb5d3" : "#6e84a3";
+        pitchCtx.font = `600 ${pitch % 12 === 0 ? 9.5 : 8.5}px system-ui, sans-serif`;
+        pitchCtx.textAlign = "right";
+        pitchCtx.fillText(pitchName(pitch), 51, y + 10.5);
+      }
+    }
+    pitchCtx.fillStyle = "#5d7393";
+    pitchCtx.font = "700 8px system-ui, sans-serif";
+    pitchCtx.textAlign = "center";
+    pitchCtx.fillText("PITCH", 29, 16);
+  }
+
+  function drawRoll() {
+    const steps = totalSteps();
+    const width = steps * state.zoom;
+    const height = RULER_H + ROWS * CELL_H;
+    if (els.rollCanvas.width !== Math.round(width * dpr) || els.rollCanvas.height !== Math.round(height * dpr)) {
+      els.rollCanvas.width = Math.round(width * dpr);
+      els.rollCanvas.height = Math.round(height * dpr);
+      els.rollCanvas.style.width = `${width}px`;
+      els.rollCanvas.style.height = `${height}px`;
+      els.rollInner.style.width = `${width}px`;
+      els.rollInner.style.height = `${height}px`;
+    }
+    rollCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rollCtx.clearRect(0, 0, width, height);
+
+    // 音高行背景
+    for (let row = 0; row < ROWS; row++) {
+      const pitch = MAX_PITCH - row;
+      const y = RULER_H + row * CELL_H;
+      rollCtx.fillStyle = isBlackPitch(pitch) ? "#091321" : "#0c1929";
+      rollCtx.fillRect(0, y, width, CELL_H);
+    }
+
+    // 当前编辑列微光
+    const playStepX = state.step * state.zoom;
+    if (playStepX >= 0 && playStepX < width) {
+      rollCtx.fillStyle = "rgba(99,240,194,.035)";
+      rollCtx.fillRect(playStepX, RULER_H, state.zoom, height - RULER_H);
+    }
+
+    // 网格
+    for (let step = 0; step <= steps; step++) {
+      const x = step * state.zoom + 0.5;
+      if (step % STEPS_PER_BAR === 0) {
+        rollCtx.strokeStyle = "rgba(123,167,255,.24)";
+        rollCtx.lineWidth = 1;
+      } else if (step % 4 === 0) {
+        rollCtx.strokeStyle = "rgba(159,190,230,.12)";
+        rollCtx.lineWidth = 1;
+      } else if (state.zoom >= 13) {
+        rollCtx.strokeStyle = "rgba(159,190,230,.045)";
+        rollCtx.lineWidth = 1;
+      } else {
+        continue;
+      }
+      rollCtx.beginPath();
+      rollCtx.moveTo(x, RULER_H);
+      rollCtx.lineTo(x, height);
+      rollCtx.stroke();
+    }
+
+    // 行分隔线
+    rollCtx.strokeStyle = "rgba(159,190,230,.07)";
+    rollCtx.lineWidth = 1;
+    for (let row = 0; row <= ROWS; row++) {
+      const y = RULER_H + row * CELL_H + 0.5;
+      rollCtx.beginPath();
+      rollCtx.moveTo(0, y);
+      rollCtx.lineTo(width, y);
+      rollCtx.stroke();
+    }
+
+    // 顶部小节尺
+    rollCtx.fillStyle = "#0a1626";
+    rollCtx.fillRect(0, 0, width, RULER_H);
+    rollCtx.strokeStyle = "rgba(159,190,230,.18)";
+    rollCtx.beginPath();
+    rollCtx.moveTo(0, RULER_H - 0.5);
+    rollCtx.lineTo(width, RULER_H - 0.5);
+    rollCtx.stroke();
+    for (let bar = 0; bar < state.project.bars; bar++) {
+      const barX = bar * STEPS_PER_BAR * state.zoom;
+      for (let beat = 0; beat < 4; beat++) {
+        const beatX = barX + beat * 4 * state.zoom;
+        rollCtx.strokeStyle = beat === 0 ? "rgba(123,167,255,.45)" : "rgba(159,190,230,.2)";
+        rollCtx.beginPath();
+        rollCtx.moveTo(beatX + 0.5, RULER_H - (beat === 0 ? 10 : 6));
+        rollCtx.lineTo(beatX + 0.5, RULER_H);
+        rollCtx.stroke();
+      }
+      rollCtx.fillStyle = "#8299b8";
+      rollCtx.font = "700 10px system-ui, sans-serif";
+      rollCtx.textAlign = "left";
+      rollCtx.fillText(String(bar + 1).padStart(2, "0"), barX + 6, 16);
+    }
+
+    const hasSolo = state.project.tracks.some((track) => track.solo);
+    const ordered = [...state.project.tracks].sort((a, b) => (a.id === state.activeTrackId ? 1 : 0) - (b.id === state.activeTrackId ? 1 : 0));
+    for (const track of ordered) {
+      const isActive = track.id === state.activeTrackId;
+      const audible = !track.mute && (!hasSolo || track.solo);
+      let alpha = isActive ? 0.92 : 0.35;
+      if (!audible) alpha = 0.09;
+      rollCtx.globalAlpha = alpha;
+      for (const note of track.notes) {
+        const x = note.start * state.zoom + 1;
+        const y = RULER_H + (MAX_PITCH - note.pitch) * CELL_H + 1;
+        const w = Math.max(3, note.dur * state.zoom - 2);
+        const h = CELL_H - 2;
+        const selected = isActive && note.id === state.selectedNoteId;
+        rollCtx.fillStyle = track.color;
+        roundedRect(rollCtx, x, y, w, h, 4);
+        rollCtx.fill();
+        if (selected) {
+          rollCtx.save();
+          rollCtx.strokeStyle = "#fff";
+          rollCtx.lineWidth = 1.5;
+          rollCtx.shadowColor = track.color;
+          rollCtx.shadowBlur = 10;
+          roundedRect(rollCtx, x, y, w, h, 4);
+          rollCtx.stroke();
+          rollCtx.restore();
+        }
+        // 右边缘抓取提示
+        if (isActive && selected && w > 8) {
+          rollCtx.fillStyle = "rgba(7,15,26,.7)";
+          rollCtx.fillRect(x + w - 3.5, y + 2, 1.5, h - 4);
+        }
+        if (w > 30 && h > 10) {
+          rollCtx.fillStyle = "rgba(5,15,24,.7)";
+          rollCtx.font = "700 8px system-ui, sans-serif";
+          rollCtx.textAlign = "left";
+          rollCtx.fillText(pitchName(note.pitch), x + 5, y + h / 2 + 3);
+        }
+      }
+    }
+    rollCtx.globalAlpha = 1;
+    if (noteCount() === 0) {
+      rollCtx.fillStyle = "rgba(159,190,230,.40)";
+      rollCtx.font = "600 11px system-ui, sans-serif";
+      rollCtx.textAlign = "center";
+      rollCtx.fillText("点击空白格放一个音符，或者按键盘现场录一段", width / 2, RULER_H + 120);
+    }
+    updatePlayhead();
+  }
+
+  /* =========================================================
+     轨道面板 / 属性面板
+     ========================================================= */
+  function updatePlayhead() {
+    const x = state.step * state.zoom;
+    els.playhead.style.display = state.playing || state.step > 0 ? "block" : "none";
+    els.playhead.style.left = `${x}px`;
+  }
+
+  /* =========================================================
+     钢琴卷帘交互
+     ========================================================= */
+  function noteRect(note) {
+    return {
+      x: note.start * state.zoom + 1,
+      y: RULER_H + (MAX_PITCH - note.pitch) * CELL_H + 1,
+      w: Math.max(3, note.dur * state.zoom - 2),
+      h: CELL_H - 2,
+    };
+  }
+
+  function pointInfo(event) {
+    const rect = els.rollCanvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    return {
+      x, y,
+      step: clamp(Math.floor(x / state.zoom), 0, totalSteps() - 1),
+      pitch: clamp(MAX_PITCH - Math.floor((y - RULER_H) / CELL_H), MIN_PITCH, MAX_PITCH),
+      inRuler: y < RULER_H,
+    };
+  }
+
+  function hitNoteAt(x, y) {
+    const track = activeTrack();
+    if (!track) return null;
+    const ordered = [...track.notes].sort((a, b) => b.start - a.start);
+    for (const note of ordered) {
+      const r = noteRect(note);
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+        return { note, edge: x >= r.x + r.w - Math.min(6, Math.max(4, r.w * 0.35)) };
+      }
+    }
+    return null;
+  }
+
+  function cellHasNote(step, pitch) {
+    return allNotes().find((note) => note.start === step && note.pitch === pitch) || null;
+  }
+
+  function seekTo(step, resume = false) {
+    const wasPlaying = state.playing;
+    if (wasPlaying) stopPlayback(false);
+    state.step = clamp(step, 0, totalSteps() - (wasPlaying ? 0.01 : 0));
+    updatePlayhead();
+    els.time.textContent = timeLabel(state.step * secPerStep());
+    if (wasPlaying || resume) playFrom(state.step);
+  }
+
+  function onRollPointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    const point = pointInfo(event);
+    if (point.inRuler) {
+      seekTo(point.step);
+      return;
+    }
+    els.rollCanvas.setPointerCapture?.(event.pointerId);
+    const hit = hitNoteAt(point.x, point.y);
+
+    if (state.mode === "erase") {
+      if (hit) {
+        deleteNoteById(hit.note.id);
+        commitHistory();
+        scheduleLocalSave();
+      }
+      return;
+    }
+
+    if (hit) {
+      state.selectedNoteId = hit.note.id;
+      state.drag = {
+        type: hit.edge ? "resize" : "move",
+        noteId: hit.note.id,
+        startX: point.x,
+        startY: point.y,
+        origStart: hit.note.start,
+        origPitch: hit.note.pitch,
+        origDur: hit.note.dur,
+        moved: false,
+      };
+      drawRoll();
+      renderInspector();
+      return;
+    }
+
+    const existing = cellHasNote(point.step, point.pitch);
+    if (existing) {
+      state.selectedNoteId = existing.id;
+      state.drag = {
+        type: "move",
+        noteId: existing.id,
+        startX: point.x,
+        startY: point.y,
+        origStart: existing.start,
+        origPitch: existing.pitch,
+        origDur: existing.dur,
+        moved: false,
+      };
+      drawRoll();
+      renderInspector();
+      return;
+    }
+
+    const note = makeNote(point.pitch, point.step, 1);
+    activeTrack().notes.push(note);
+    state.selectedNoteId = note.id;
+    state.drag = {
+      type: "paint",
+      noteId: note.id,
+      startX: point.x,
+      startY: point.y,
+      origStart: point.step,
+      origPitch: point.pitch,
+      origDur: 1,
+      moved: true,
+      created: true,
+    };
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+  }
+
+  function onRollPointerMove(event) {
+    const drag = state.drag;
+    const point = pointInfo(event);
+    if (!drag) {
+      const hit = hitNoteAt(point.x, point.y);
+      els.rollCanvas.style.cursor = state.mode === "erase" ? (hit ? "not-allowed" : "crosshair") : hit ? (hit.edge ? "ew-resize" : "grab") : "crosshair";
+      return;
+    }
+    const note = drag.noteId ? allNotes().find((item) => item.id === drag.noteId) : null;
+    if (!note) return;
+    const dx = point.x - drag.startX;
+    const dy = point.y - drag.startY;
+
+    if (drag.type === "move" || drag.type === "paint") {
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && !drag.created) return;
+      drag.moved = true;
+      const newStart = clamp(drag.origStart + Math.round(dx / state.zoom), 0, totalSteps() - drag.origDur);
+      const newPitch = clamp(drag.origPitch - Math.round(dy / CELL_H), MIN_PITCH, MAX_PITCH);
+      note.start = newStart;
+      note.pitch = newPitch;
+      drawRoll();
+      renderInspector();
+    } else if (drag.type === "resize") {
+      drag.moved = true;
+      note.dur = clamp(drag.origDur + Math.round(dx / state.zoom), 1, totalSteps() - note.start);
+      drawRoll();
+      renderInspector();
+    }
+  }
+
+  function onRollPointerUp() {
+    const drag = state.drag;
+    state.drag = null;
+    if (!drag) return;
+    if (drag.type === "paint" || drag.type === "resize" || drag.type === "move") {
+      commitHistory();
+      updateProjectMeta();
+      scheduleLocalSave();
+    }
+  }
+
+  function deleteNoteById(id) {
+    const track = activeTrack();
+    if (!track) return;
+    const note = track.notes.find((item) => item.id === id);
+    if (!note) return;
+    track.notes = track.notes.filter((item) => item.id !== id);
+    if (state.selectedNoteId === id) state.selectedNoteId = "";
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+  }
+
+  els.rollCanvas.addEventListener("pointerdown", onRollPointerDown);
+  els.rollCanvas.addEventListener("pointermove", onRollPointerMove);
+  els.rollCanvas.addEventListener("pointerup", onRollPointerUp);
+  els.rollCanvas.addEventListener("pointercancel", onRollPointerUp);
+  els.rollCanvas.addEventListener("pointerleave", () => { if (!state.drag) els.rollCanvas.style.cursor = "crosshair"; });
+  els.rollCanvas.addEventListener("dblclick", (event) => {
+    const p = pointInfo(event);
+    const hit = hitNoteAt(p.x, p.y);
+    if (hit) {
+      deleteNoteById(hit.note.id);
+      commitHistory();
+      scheduleLocalSave();
+      toast("音符已删除");
+    }
+  });
+  els.rollScroll.addEventListener("scroll", () => {
+    if (state.playing) {
+      const x = state.step * state.zoom;
+      const left = els.rollScroll.scrollLeft;
+      if (x < left || x > left + els.rollScroll.clientWidth - 30) {
+        els.rollScroll.scrollLeft = Math.max(0, x - 60);
+      }
+    }
+  });
+
+  /* =========================================================
+     播放 / 录音
+     ========================================================= */
+  function currentStepFloat() {
+    if (!state.playing || !state.ctx) return state.step;
+    return clamp(state.startStep + Math.max(0, (state.ctx.currentTime - state.startAt) / secPerStep()), 0, totalSteps());
+  }
+
+  function animate() {
+    if (!state.playing) return;
+    const current = currentStepFloat();
+    if (current >= totalSteps()) {
+      if (state.loop) {
+        playFrom(0);
+        return;
+      }
+      state.step = totalSteps();
+      stopSources(state.sources);
+      state.sources = [];
+      state.playing = false;
+      finishHeldNotes();
+      syncControls();
+      updatePlayhead();
+      els.time.textContent = timeLabel(totalSteps() * secPerStep());
+      drawRoll();
+      return;
+    }
+    state.step = current;
+    updatePlayhead();
+    els.time.textContent = timeLabel(current * secPerStep());
+    if (state.recording) updateHeldDurations();
+    state.raf = requestAnimationFrame(animate);
+  }
+
+  function playFrom(step) {
+    stopSources(state.sources);
+    cancelAnimationFrame(state.raf);
+    const ctx = audioContext();
+    const startStep = clamp(Math.floor(step), 0, totalSteps() - 1);
+    const master = createMaster(ctx);
+    const startAt = ctx.currentTime + 0.08;
+    state.startAt = startAt;
+    state.startStep = startStep;
+    state.step = startStep;
+    state.sources = scheduleProject(state.project, ctx, master, startAt, startStep, { metronome: state.metro });
+    state.playing = true;
+    syncControls();
+    drawRoll();
+    state.raf = requestAnimationFrame(animate);
+  }
+
+  function pausePlayback() {
+    const current = currentStepFloat();
+    stopSources(state.sources);
+    state.sources = [];
+    cancelAnimationFrame(state.raf);
+    state.playing = false;
+    state.step = clamp(Math.floor(current), 0, totalSteps() - 1);
+    syncControls();
+    updatePlayhead();
+    drawRoll();
+  }
+
+  function stopPlayback(reset = true) {
+    stopSources(state.sources);
+    state.sources = [];
+    cancelAnimationFrame(state.raf);
+    state.playing = false;
+    state.recording = false;
+    finishHeldNotes();
+    if (reset) state.step = 0;
+    syncControls();
+    updatePlayhead();
+    els.time.textContent = timeLabel(state.step * secPerStep());
+    drawRoll();
+  }
+
+  function togglePlay() {
+    try {
+      if (state.playing) pausePlayback();
+      else playFrom(state.step >= totalSteps() ? 0 : state.step);
+    } catch (error) {
+      toast(error.message || "音频无法启动", true);
+    }
+  }
+
+  function toggleRecord() {
+    try {
+      if (!state.recording) {
+        audioContext();
+        state.recording = true;
+        if (!state.playing) playFrom(state.step >= totalSteps() ? 0 : state.step);
+        syncControls();
+        toast("录制已开启：按键盘或点琴键");
+      } else {
+        state.recording = false;
+        finishHeldNotes();
+        syncControls();
+        toast("录制已停止");
+      }
+    } catch (error) {
+      toast(error.message || "录音无法启动", true);
+    }
+  }
+
+  function updateHeldDurations() {
+    let changed = false;
+    const current = currentStepFloat();
+    for (const held of state.heldKeys.values()) {
+      if (!held.noteId) continue;
+      const note = allNotes().find((item) => item.id === held.noteId);
+      if (!note) continue;
+      const dur = clamp(Math.max(1, Math.ceil(current) - note.start), 1, totalSteps() - note.start);
+      if (dur !== note.dur) {
+        note.dur = dur;
+        changed = true;
+      }
+    }
+    if (changed) {
+      drawRoll();
+      renderInspector();
+    }
+  }
+
+  function finishHeldNotes() {
+    if (!state.heldKeys.size) return;
+    let changed = false;
+    const current = currentStepFloat();
+    for (const held of state.heldKeys.values()) {
+      if (!held.noteId) continue;
+      const note = allNotes().find((item) => item.id === held.noteId);
+      if (!note) continue;
+      const dur = clamp(Math.max(1, Math.ceil(current) - note.start), 1, totalSteps() - note.start);
+      if (dur !== note.dur) {
+        note.dur = dur;
+        changed = true;
+      }
+    }
+    state.heldKeys.clear();
+    if (changed) {
+      commitHistory();
+      drawRoll();
+      renderInspector();
+      updateProjectMeta();
+      scheduleLocalSave();
+    }
+  }
+
+  function noteDown(pitch) {
+    if (state.heldKeys.has(pitch)) return;
+    let ctx;
+    try { ctx = audioContext(); } catch (error) { toast(error.message, true); return; }
+    const track = activeTrack();
+    const previewSources = playVoice(ctx, createMaster(ctx), track.instrument, pitch, ctx.currentTime + 0.02, 0.28, 0.9);
+    const held = { previewSources, noteId: "", start: 0 };
+    state.heldKeys.set(pitch, held);
+    setKeyVisual(pitch, true);
+
+    if (state.recording) {
+      if (!state.playing) playFrom(state.step >= totalSteps() ? 0 : state.step);
+      const start = clamp(Math.floor(currentStepFloat()), 0, totalSteps() - 1);
+      const note = makeNote(pitch, start, 1);
+      track.notes.push(note);
+      held.noteId = note.id;
+      held.start = start;
+      state.selectedNoteId = note.id;
+      drawRoll();
+      renderInspector();
+      updateProjectMeta();
+    }
+  }
+
+  function noteUp(pitch) {
+    const held = state.heldKeys.get(pitch);
+    if (!held) return;
+    state.heldKeys.delete(pitch);
+    setKeyVisual(pitch, false);
+    if (held.noteId) {
+      const note = allNotes().find((item) => item.id === held.noteId);
+      if (note) {
+        note.dur = clamp(Math.max(1, Math.ceil(currentStepFloat()) - note.start), 1, totalSteps() - note.start);
+        commitHistory();
+        drawRoll();
+        renderInspector();
+        updateProjectMeta();
+        scheduleLocalSave();
+      }
+    }
+  }
+
+  function setKeyVisual(pitch, down) {
+    els.liveKeys.querySelectorAll(`[data-pitch="${pitch}"]`).forEach((key) => key.classList.toggle("down", down));
+  }
+
+  function buildKeyboard() {
+    const whiteWidth = 100 / WHITE_PITCHES.length;
+    els.liveKeys.innerHTML = WHITE_PITCHES.map((pitch) => {
+      const label = KEY_LABEL[pitch] || "";
+      return `<button type="button" class="wkey" data-pitch="${pitch}" aria-label="${pitchName(pitch)}"><span>${label || pitchName(pitch)}</span></button>`;
+    }).join("") + BLACK_PITCHES.map((pitch) => {
+      const after = BLACK_AFTER_WHITE[pitch];
+      const left = (after + 1) * whiteWidth;
+      const label = KEY_LABEL[pitch] || "";
+      return `<button type="button" class="bkey" data-pitch="${pitch}" style="left:calc(${left}% - 7px)" aria-label="${pitchName(pitch)}"><span>${label}</span></button>`;
+    }).join("");
+  }
+
+  function keyboardPitch(event) {
+    return KEYMAP[event.code] || 0;
+  }
+
+  function isTypingTarget(target) {
+    return target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (isTypingTarget(event.target)) return;
+    if ((event.ctrlKey || event.metaKey) && event.code === "KeyZ") {
+      event.preventDefault();
+      if (event.shiftKey) redo(); else undo();
+      return;
+    }
+    if (event.code === "Space" && !event.repeat) {
+      event.preventDefault();
+      togglePlay();
+      return;
+    }
+    if ((event.code === "Delete" || event.code === "Backspace") && state.selectedNoteId) {
+      event.preventDefault();
+      deleteSelected();
+      return;
+    }
+    const pitch = keyboardPitch(event);
+    if (!pitch) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    noteDown(pitch);
+  });
+
+  document.addEventListener("keyup", (event) => {
+    if (isTypingTarget(event.target)) return;
+    const pitch = keyboardPitch(event);
+    if (!pitch) return;
+    noteUp(pitch);
+  });
+
+  window.addEventListener("blur", () => {
+    for (const pitch of [...state.heldKeys.keys()]) noteUp(pitch);
+  });
+
+  els.liveKeys.addEventListener("pointerdown", (event) => {
+    const key = event.target.closest("[data-pitch]");
+    if (!key) return;
+    event.preventDefault();
+    const pitch = Number(key.dataset.pitch);
+    key.setPointerCapture?.(event.pointerId);
+    noteDown(pitch);
+  });
+  els.liveKeys.addEventListener("pointerup", (event) => {
+    const key = event.target.closest("[data-pitch]");
+    if (!key) return;
+    noteUp(Number(key.dataset.pitch));
+  });
+  els.liveKeys.addEventListener("pointercancel", (event) => {
+    const key = event.target.closest("[data-pitch]");
+    if (key) noteUp(Number(key.dataset.pitch));
+  });
+
+  /* =========================================================
+     本机保存 / 云端 / 导出
+     ========================================================= */
+  function projectSnapshot() {
+    return {
+      version: 1,
+      bpm: state.project.bpm,
+      bars: state.project.bars,
+      beatsPerBar: 4,
+      grid: 16,
+      tracks: state.project.tracks.map((track) => ({
+        id: track.id,
+        name: track.name,
+        instrument: track.instrument,
+        color: track.color,
+        mute: Boolean(track.mute),
+        solo: Boolean(track.solo),
+        gain: track.gain,
+        notes: track.notes.map((note) => ({ id: note.id, pitch: note.pitch, start: note.start, dur: note.dur })),
+      })),
+    };
+  }
+
+  function saveLocal(silent = false) {
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({
+        project: projectSnapshot(),
+        title: state.projectTitle,
+        description: state.description,
+        cloudScoreId: state.cloudScoreId,
+        shared: state.shared,
+        savedAt: new Date().toISOString(),
+      }));
+      if (!silent) {
+        setStatus(`已保存到本机 · ${new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`, "ok");
+        toast("本机草稿已保存");
+      }
+      return true;
+    } catch {
+      if (!silent) setStatus("本机保存失败：浏览器存储空间可能已满", "err");
+      return false;
+    }
+  }
+
+  const scheduleLocalSave = debounce(() => saveLocal(true), 650);
+
+  async function api(action, payload = {}) {
+    const token = window.CatballAccount && window.CatballAccount.getToken ? window.CatballAccount.getToken() : "";
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, token, ...payload }),
+    });
+    let data = null;
+    try { data = await response.json(); } catch { data = null; }
+    if (!response.ok || !data || data.ok === false) {
+      throw new Error((data && (data.msg || data.error || data.message)) || `请求失败（${response.status}）`);
+    }
+    return data;
+  }
+
+  async function ensureLogin(reason) {
+    if (!window.CatballAccount) throw new Error("账号组件未加载，请刷新页面");
+    if (window.CatballAccount.getToken && window.CatballAccount.getToken()) return true;
+    await window.CatballAccount.ensureLogin?.(reason || "登录后才能保存和分享谱面");
+    return Boolean(window.CatballAccount.getToken && window.CatballAccount.getToken());
+  }
+
+  function updateAccountUI() {
+    const user = window.CatballAccount && window.CatballAccount.getUser ? window.CatballAccount.getUser() : null;
+    if (user) {
+      const name = user.nickname || user.username || user.name || "猫球玩家";
+      els.accountName.textContent = name;
+      els.accountState.textContent = "已登录 · 云端谱面已开启";
+      els.accountOrb.textContent = name.slice(0, 1).toUpperCase();
+      els.accountLogin.hidden = true;
+    } else {
+      els.accountName.textContent = "未登录";
+      els.accountState.textContent = "本机草稿自动保存";
+      els.accountOrb.textContent = "猫";
+      els.accountLogin.hidden = false;
+    }
+  }
+
+  async function saveCloud(shareOverride = null) {
+    try {
+      if (!await ensureLogin("登录后才能保存到云端")) {
+        setStatus("登录未完成，谱面仍保存在本机", "err");
+        return false;
+      }
+      const title = (state.projectTitle || els.projectTitle.value || "未命名谱面").trim().slice(0, 80);
+      state.projectTitle = title;
+      setStatus("正在保存到云端…");
+      const data = await api("save", {
+        scoreId: state.cloudScoreId || null,
+        title,
+        description: state.description || "",
+        share: shareOverride === null ? (state.shared ? true : null) : Boolean(shareOverride),
+        project: projectSnapshot(),
+      });
+      if (data.scoreId) {
+        state.cloudScoreId = data.scoreId;
+        if (shareOverride !== null) state.shared = Boolean(shareOverride);
+        saveLocal(true);
+        updateProjectMeta();
+        setStatus(`已保存到云端 · ${title}${state.shared ? " · 已公开" : " · 仅自己可见"}`, "ok");
+        toast(shareOverride ? "已公开到谱面讨论室" : "云端保存成功");
+        if (state.shared || shareOverride) loadCommunity(state.communityFilter, true);
+        return true;
+      }
+      throw new Error("服务器没有返回谱面 ID");
+    } catch (error) {
+      setStatus(error.message || "云端保存失败", "err");
+      toast(error.message || "云端保存失败", true);
+      return false;
+    }
+  }
+
+  function midiProgram(instrument) {
+    return { piano: 0, epiano: 4, synth: 81, bass: 33, strings: 48, bell: 9, organ: 19, pluck: 46, pad: 89 }[instrument] ?? 0;
+  }
+
+  function midiBytes(project) {
+    const bytes = [];
+    const push = (...values) => bytes.push(...values);
+    const str = (value) => { for (const char of value) push(char.charCodeAt(0)); };
+    const u16 = (value) => push((value >> 8) & 255, value & 255);
+    const u32 = (value) => push((value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255);
+    const vlq = (value) => {
+      let v = Math.max(0, Math.round(value));
+      const buffer = [v & 127];
+      v >>= 7;
+      while (v > 0) { buffer.unshift((v & 127) | 128); v >>= 7; }
+      return buffer;
+    };
+    const chunk = (type, data) => { str(type); u32(data.length); push(...data); };
+
+    const header = [];
+    header.push(0, 1);
+    const trackCount = project.tracks.length + 1;
+    header.push((trackCount >> 8) & 255, trackCount & 255);
+    header.push((480 >> 8) & 255, 480 & 255);
+    chunk("MThd", header);
+
+    const tempo = [];
+    tempo.push(0, 0xFF, 0x51, 0x03);
+    const usPerQuarter = Math.round(60000000 / Math.max(40, project.bpm));
+    tempo.push((usPerQuarter >> 16) & 255, (usPerQuarter >> 8) & 255, usPerQuarter & 255);
+    tempo.push(0, 0xFF, 0x2F, 0x00);
+    chunk("MTrk", tempo);
+
+    project.tracks.forEach((track, index) => {
+      const events = [];
+      const channel = index % 4;
+      events.push({ tick: 0, order: 0, data: [0xC0 | channel, midiProgram(track.instrument)] });
+      if (track.name) {
+        const name = Array.from(new TextEncoder().encode(track.name.slice(0, 20)));
+        events.push({ tick: 0, order: 0, data: [0xFF, 0x03, name.length, ...name] });
+      }
+      for (const note of track.notes) {
+        const start = Math.round(note.start * 120);
+        const end = Math.round((note.start + note.dur) * 120);
+        events.push({ tick: start, order: 1, data: [0x90 | channel, clamp(note.pitch, 0, 127), 100] });
+        events.push({ tick: end, order: 0, data: [0x80 | channel, clamp(note.pitch, 0, 127), 0] });
+      }
+      events.sort((a, b) => a.tick - b.tick || a.order - b.order || a.data[1] - b.data[1]);
+      const trackBytes = [];
+      let lastTick = 0;
+      for (const event of events) {
+        trackBytes.push(...vlq(event.tick - lastTick), ...event.data);
+        lastTick = event.tick;
+      }
+      trackBytes.push(0, 0xFF, 0x2F, 0x00);
+      chunk("MTrk", trackBytes);
+    });
+    return new Uint8Array(bytes);
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
+  function exportMidi() {
+    try {
+      const name = safeFile(state.projectTitle || els.projectTitle.value);
+      downloadBlob(new Blob([midiBytes(projectSnapshot())], { type: "audio/midi" }), `${name}.mid`);
+      setStatus("MIDI 已导出 · 480 PPQ · 可导入 DAW", "ok");
+      toast("MIDI 文件已导出");
+    } catch (error) {
+      setStatus(error.message || "MIDI 导出失败", "err");
+    }
+  }
+
+  async function renderProjectAudio(project) {
+    const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Ctx) throw new Error("当前浏览器不支持离线音频渲染");
+    const seconds = Math.max(1.2, (project.bars * STEPS_PER_BAR + 4) * (60 / project.bpm / 4) + 0.35);
+    const sampleRate = 44100;
+    const ctx = new Ctx(2, Math.ceil(seconds * sampleRate), sampleRate);
+    const master = createMaster(ctx);
+    scheduleProject(project, ctx, master, 0.08, 0, { metronome: false });
+    return await ctx.startRendering();
+  }
+
+  function encodeWav(buffer) {
+    const channels = Math.min(2, buffer.numberOfChannels);
+    const sampleRate = buffer.sampleRate;
+    const frames = buffer.length;
+    const bytesPerSample = 2;
+    const blockAlign = channels * bytesPerSample;
+    const dataSize = frames * blockAlign;
+    const array = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(array);
+    const writeString = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+    writeString(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * blockAlign, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, 16, true);
+    writeString(36, "data");
+    view.setUint32(40, dataSize, true);
+    let offset = 44;
+    const channelData = Array.from({ length: channels }, (_, i) => buffer.getChannelData(i));
+    for (let frame = 0; frame < frames; frame++) {
+      for (let channel = 0; channel < channels; channel++) {
+        const sample = clamp(channelData[channel][frame], -1, 1);
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        offset += 2;
+      }
+    }
+    return new Blob([array], { type: "audio/wav" });
+  }
+
+  async function exportWav() {
+    try {
+      setStatus("正在离线渲染 WAV…");
+      toast("正在渲染音频，请稍等");
+      const buffer = await renderProjectAudio(projectSnapshot());
+      const name = safeFile(state.projectTitle || els.projectTitle.value);
+      downloadBlob(encodeWav(buffer), `${name}.wav`);
+      setStatus("WAV 已导出 · 44.1kHz / 16bit", "ok");
+      toast("WAV 文件已导出");
+    } catch (error) {
+      setStatus(error.message || "WAV 导出失败", "err");
+      toast(error.message || "WAV 导出失败", true);
+    }
+  }
+
+  let lameLoading = null;
+  function loadLamejs() {
+    if (window.lamejs) return Promise.resolve(window.lamejs);
+    if (lameLoading) return lameLoading;
+    lameLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://fastly.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+      script.async = true;
+      script.onload = () => window.lamejs ? resolve(window.lamejs) : reject(new Error("MP3 编码器加载失败"));
+      script.onerror = () => reject(new Error("MP3 编码器加载失败，可先导出 WAV"));
+      document.head.appendChild(script);
+    });
+    return lameLoading;
+  }
+
+  async function exportMp3() {
+    try {
+      setStatus("正在渲染 MP3…");
+      toast("正在渲染音频并编码 MP3，请稍等");
+      const buffer = await renderProjectAudio(projectSnapshot());
+      const lame = await loadLamejs();
+      const channels = Math.min(2, buffer.numberOfChannels);
+      const encoder = new lame.Mp3Encoder(channels, buffer.sampleRate, 160);
+      const left = new Int16Array(buffer.length);
+      const right = new Int16Array(buffer.length);
+      const leftData = buffer.getChannelData(0);
+      const rightData = channels > 1 ? buffer.getChannelData(1) : leftData;
+      for (let i = 0; i < buffer.length; i++) {
+        left[i] = clamp(leftData[i], -1, 1) < 0 ? clamp(leftData[i], -1, 1) * 0x8000 : clamp(leftData[i], -1, 1) * 0x7FFF;
+        right[i] = clamp(rightData[i], -1, 1) < 0 ? clamp(rightData[i], -1, 1) * 0x8000 : clamp(rightData[i], -1, 1) * 0x7FFF;
+      }
+      const chunks = [];
+      for (let i = 0; i < left.length; i += 1152) {
+        const encoded = encoder.encodeBuffer(left.subarray(i, i + 1152), right.subarray(i, i + 1152));
+        if (encoded.length > 0) chunks.push(new Int8Array(encoded));
+      }
+      const tail = encoder.flush();
+      if (tail.length > 0) chunks.push(new Int8Array(tail));
+      const name = safeFile(state.projectTitle || els.projectTitle.value);
+      downloadBlob(new Blob(chunks, { type: "audio/mpeg" }), `${name}.mp3`);
+      setStatus("MP3 已导出 · 160kbps", "ok");
+      toast("MP3 文件已导出");
+    } catch (error) {
+      setStatus(`${error.message || "MP3 导出失败"}；可改用 WAV`, "err");
+      toast(error.message || "MP3 导出失败，可改用 WAV", true);
+    }
+  }
+
+  /* =========================================================
+     谱面讨论室
+     ========================================================= */
+  function formatDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" });
+  }
+
+  function renderCommunityEmpty(title, text) {
+    els.communityList.innerHTML = `<div class="empty-state"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div>`;
+  }
+
+  async function loadCommunity(filter = state.communityFilter, silent = false) {
+    state.communityFilter = filter === "mine" ? "mine" : "all";
+    els.communityAll.classList.toggle("active", state.communityFilter === "all");
+    els.communityMine.classList.toggle("active", state.communityFilter === "mine");
+    if (!silent) els.communityList.innerHTML = `<div class="empty-state"><strong>正在读取谱面…</strong><p>稍等一下，正在把讨论室的谱子搬过来。</p></div>`;
+    try {
+      if (state.communityFilter === "mine" && !(window.CatballAccount && window.CatballAccount.getToken && window.CatballAccount.getToken())) {
+        const logged = await ensureLogin("登录后可以查看自己的云端谱面");
+        if (!logged) {
+          renderCommunityEmpty("还没有登录", "登录猫球账号后，就能看到自己保存到云端的谱面。");
+          return;
+        }
+      }
+      const data = await api(state.communityFilter === "mine" ? "mine" : "list");
+      state.community = data.scores || [];
+      if (state.communityFilter === "all") els.communityBadge.textContent = String(state.community.length);
+      renderCommunity();
+      if (data.setupRequired) toast(data.msg || "社区数据表尚未初始化", true);
+    } catch (error) {
+      if (state.communityFilter === "all") els.communityBadge.textContent = "0";
+      renderCommunityEmpty("讨论室暂时没开门", error.message || "谱面列表加载失败，请稍后再试。");
+      if (!silent) toast(error.message || "谱面列表加载失败", true);
+    }
+  }
+
+  function renderCommunity() {
+    if (!state.community.length) {
+      renderCommunityEmpty(
+        state.communityFilter === "mine" ? "你还没有公开作品" : "讨论室还很安静",
+        state.communityFilter === "mine" ? "在编辑器里写好谱面，点「分享到谱面讨论室」，它就会出现在这里。" : "第一条公开谱面正在等你。写完一段旋律，把它分享出来吧。",
+      );
+      return;
+    }
+    els.communityList.innerHTML = state.community.map((score) => {
+      const liked = Boolean(score.liked);
+      return `<article class="score-card" data-score="${escapeHtml(score.id)}">
+        <div class="score-top">
+          <span class="score-avatar">${escapeHtml((score.author || "猫").slice(0, 1).toUpperCase())}</span>
+          <div class="score-author"><b>${escapeHtml(score.author || "猫球")}</b>${score.isMine ? "我的作品" : "谱面作者"}</div>
+          <span class="score-date">${escapeHtml(formatDate(score.sharedAt || score.updatedAt || score.createdAt))}</span>
+        </div>
+        <h3>${escapeHtml(score.title || "未命名谱面")}</h3>
+        <p class="score-desc">${escapeHtml(score.description || "这位作者还没有写简介。")}</p>
+        <div class="score-meta">
+          <span>${Number(score.bpm) || 120} BPM</span>
+          <span>${Number(score.bars) || 8} 小节</span>
+          <span>${Number(score.trackCount) || 1} 轨</span>
+          <span>${Number(score.noteCount) || 0} 音符</span>
+        </div>
+        <div class="score-foot">
+          <button class="icon-stat ${liked ? "liked" : ""}" type="button" data-like="${escapeHtml(score.id)}" aria-label="点赞"><span>♥</span><span>${Number(score.likeCount) || 0}</span></button>
+          <span class="icon-stat">💬 ${Number(score.commentCount) || 0}</span>
+          <button class="score-open" type="button" data-open="${escapeHtml(score.id)}">试听 / 讨论</button>
+        </div>
+      </article>`;
+    }).join("");
+
+    els.communityList.querySelectorAll("[data-open]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openScore(button.dataset.open);
+      });
+    });
+    els.communityList.querySelectorAll(".score-card").forEach((card) => {
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("button")) return;
+        openScore(card.dataset.score);
+      });
+    });
+    els.communityList.querySelectorAll("[data-like]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleLike(button.dataset.like);
+      });
+    });
+  }
+
+  async function toggleLike(scoreId) {
+    try {
+      if (!await ensureLogin("登录后才能给谱面点赞")) return;
+      const data = await api("like", { scoreId });
+      if (!data.ok) {
+        toast(data.msg || "点赞失败", true);
+        return;
+      }
+      const item = state.community.find((score) => score.id === scoreId);
+      if (item) {
+        item.liked = Boolean(data.liked);
+        item.likeCount = Number(data.likeCount) || 0;
+      }
+      if (state.detail && state.detail.score.id === scoreId) {
+        state.detail.score.liked = Boolean(data.liked);
+        state.detail.score.likeCount = Number(data.likeCount) || 0;
+        updateDetailLike();
+      }
+      renderCommunity();
+      toast(data.liked ? "已点赞" : "已取消点赞");
+    } catch (error) {
+      toast(error.message || "点赞失败", true);
+    }
+  }
+
+  function updateDetailLike() {
+    const button = document.querySelector("#detailLike");
+    if (!button || !state.detail) return;
+    const score = state.detail.score;
+    button.className = `btn ${score.liked ? "gold" : ""}`;
+    button.innerHTML = `♥ ${Number(score.likeCount) || 0}`;
+  }
+
+  async function openScore(scoreId) {
+    if (!scoreId) return;
+    stopAudition();
+    els.scoreModal.hidden = false;
+    els.scoreModalTitle.textContent = "谱面试听";
+    els.scoreModalSub.textContent = "正在读取谱面…";
+    els.scoreModalBody.innerHTML = `<div class="detail-loading">正在读取谱面…</div>`;
+    try {
+      const data = await api("detail", { scoreId });
+      if (!data.score) throw new Error("谱面不存在");
+      state.detail = {
+        score: data.score,
+        comments: data.comments || [],
+        project: normalizeLoadedProject(data.score.project),
+      };
+      renderScoreDetail();
+    } catch (error) {
+      els.scoreModalTitle.textContent = "谱面打不开";
+      els.scoreModalSub.textContent = "可能已经被删除，或者还没有公开。";
+      els.scoreModalBody.innerHTML = `<div class="empty-state"><strong>${escapeHtml(error.message || "读取失败")}</strong><p>稍后刷新讨论室再试一次。</p></div>`;
+    }
+  }
+
+  function renderScoreDetail() {
+    if (!state.detail) return;
+    const { score, project, comments } = state.detail;
+    els.scoreModalTitle.textContent = "谱面试听";
+    els.scoreModalSub.textContent = `${score.author || "猫球"} · ${formatDate(score.sharedAt || score.updatedAt || score.createdAt)} · ${Number(score.trackCount) || project.tracks.length} 轨 / ${Number(score.noteCount) || noteCountOf(project)} 音符`;
+    const commentHtml = comments.length
+      ? comments.map((comment) => `<div class="comment"><div class="comment-head"><b>${escapeHtml(comment.author || "猫球")}</b><small>${escapeHtml(formatDate(comment.createdAt))}</small></div><p>${escapeHtml(comment.body)}</p></div>`).join("")
+      : `<div class="comment"><p>还没有评论，来坐第一排。</p></div>`;
+    els.scoreModalBody.innerHTML = `<div class="detail-grid">
+      <div class="detail-left">
+        <h3 class="detail-title">${escapeHtml(score.title || "未命名谱面")}</h3>
+        <div class="detail-sub">${escapeHtml(score.author || "猫球")} 的公开谱面 · ${Number(score.bpm) || project.bpm} BPM · ${Number(score.bars) || project.bars} 小节</div>
+        <div class="detail-roll-wrap"><canvas id="detailRoll"></canvas><div id="detailPlayhead"></div></div>
+        <div class="detail-transport">
+          <button class="btn primary" id="detailPlay" type="button">▶ 试听</button>
+          <div class="detail-progress"><i id="detailProgress"></i></div>
+          <span class="detail-sub" id="detailTime">00:00</span>
+        </div>
+        <div class="detail-stats">
+          <span>${project.tracks.length} 条轨道</span><span>${noteCountOf(project)} 个音符</span><span>${Number(score.likeCount) || 0} 赞</span><span>${Number(score.commentCount) || 0} 评论</span>
+        </div>
+        <div class="detail-actions">
+          <button class="btn" id="detailLike" type="button">♥ ${Number(score.likeCount) || 0}</button>
+          <button class="btn" id="copyScore" type="button">复制到编辑器</button>
+          ${score.isMine ? `<button class="btn" id="editScore" type="button">继续编辑</button><button class="btn" id="deleteScore" type="button">删除</button>` : ""}
+        </div>
+        <p class="score-desc" style="margin-top:12px;min-height:0">${escapeHtml(score.description || "这位作者还没有写简介。")}</p>
+      </div>
+      <div class="comments">
+        <div class="comments-head"><b>评论 · <span id="commentCount">${comments.length}</span></b><small>一起听，一起聊</small></div>
+        <div class="comment-list" id="commentList">${commentHtml}</div>
+        <div class="comment-form"><input id="commentInput" maxlength="500" placeholder="说点什么…"><button class="btn primary" id="commentSubmit" type="button">发送</button></div>
+        <div class="form-hint" style="margin-top:7px">评论需要登录；每条最多 500 字。</div>
+      </div>
+    </div>`;
+    updateDetailLike();
+    drawDetailRoll(project);
+    const playButton = $("detailPlay");
+    playButton.addEventListener("click", () => {
+      if (state.audition) stopAudition();
+      else startAudition();
+    });
+    $("detailLike").addEventListener("click", () => toggleLike(score.id));
+    $("copyScore").addEventListener("click", copyScoreToEditor);
+    if (score.isMine) {
+      $("editScore").addEventListener("click", editScoreInEditor);
+      $("deleteScore").addEventListener("click", deleteScore);
+    }
+    $("commentSubmit").addEventListener("click", submitComment);
+    $("commentInput").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        submitComment();
+      }
+    });
+  }
+
+  function noteCountOf(project) {
+    return project.tracks.reduce((sum, track) => sum + track.notes.length, 0);
+  }
+
+  function drawDetailRoll(project) {
+    const canvas = $("detailRoll");
+    if (!canvas) return;
+    const width = Math.max(280, Math.floor(canvas.clientWidth || 560));
+    const height = 208;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = "100%";
+    canvas.style.height = `${height}px`;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#08111e";
+    ctx.fillRect(0, 0, width, height);
+    const low = 36;
+    const high = 84;
+    const rows = high - low + 1;
+    const rowH = height / rows;
+    for (let pitch = high; pitch >= low; pitch--) {
+      const y = (high - pitch) * rowH;
+      ctx.fillStyle = isBlackPitch(pitch) ? "#091321" : "#0c1929";
+      ctx.fillRect(0, y, width, rowH);
+    }
+    const steps = project.bars * STEPS_PER_BAR;
+    for (let step = 0; step <= steps; step += 4) {
+      const x = step / steps * width;
+      ctx.strokeStyle = step % STEPS_PER_BAR === 0 ? "rgba(123,167,255,.3)" : "rgba(159,190,230,.1)";
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+    for (const track of project.tracks) {
+      ctx.globalAlpha = 0.82;
+      for (const note of track.notes) {
+        const x = note.start / steps * width;
+        const w = Math.max(2, note.dur / steps * width - 1);
+        const y = (high - note.pitch) * rowH;
+        ctx.fillStyle = track.color;
+        roundedRect(ctx, x, y + 0.5, w, Math.max(2, rowH - 1), 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (!noteCountOf(project)) {
+      ctx.fillStyle = "rgba(159,190,230,.5)";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("这份谱面还没有音符", width / 2, height / 2);
+    }
+  }
+
+  function startAudition() {
+    if (!state.detail) return;
+    stopAudition();
+    try {
+      const ctx = audioContext();
+      const master = createMaster(ctx);
+      const startAt = ctx.currentTime + 0.08;
+      const sources = scheduleProject(state.detail.project, ctx, master, startAt, 0, { metronome: false });
+      state.audition = { ctx, startAt, sources, project: state.detail.project, raf: 0 };
+      const button = $("detailPlay");
+      if (button) button.textContent = "■ 停止";
+      const tick = () => {
+        if (!state.audition) return;
+        const steps = state.audition.project.bars * STEPS_PER_BAR;
+        const current = Math.max(0, (ctx.currentTime - startAt) / (60 / state.audition.project.bpm / 4));
+        const ratio = clamp(current / steps, 0, 1);
+        const progress = $("detailProgress");
+        const playhead = $("detailPlayhead");
+        const time = $("detailTime");
+        if (progress) progress.style.width = `${ratio * 100}%`;
+        if (playhead) {
+          playhead.style.display = "block";
+          playhead.style.left = `${ratio * 100}%`;
+        }
+        if (time) time.textContent = timeLabel(current * (60 / state.audition.project.bpm / 4));
+        if (current >= steps) {
+          stopAudition();
+          if (progress) progress.style.width = "100%";
+          return;
+        }
+        state.audition.raf = requestAnimationFrame(tick);
+      };
+      state.audition.raf = requestAnimationFrame(tick);
+    } catch (error) {
+      stopAudition();
+      toast(error.message || "试听失败", true);
+    }
+  }
+
+  function stopAudition() {
+    if (!state.audition) return;
+    cancelAnimationFrame(state.audition.raf);
+    stopSources(state.audition.sources);
+    state.audition = null;
+    const button = $("detailPlay");
+    if (button) button.textContent = "▶ 试听";
+    const playhead = $("detailPlayhead");
+    if (playhead) playhead.style.display = "none";
+    const progress = $("detailProgress");
+    if (progress) progress.style.width = "0%";
+    const time = $("detailTime");
+    if (time) time.textContent = "00:00";
+  }
+
+  function loadProjectIntoEditor(project, title, cloudId = "", shared = false, description = "") {
+    state.project = normalizeLoadedProject(project);
+    state.projectTitle = (title || "未命名谱面").slice(0, 80);
+    state.description = (description || "").slice(0, 500);
+    state.cloudScoreId = cloudId;
+    state.shared = shared;
+    state.activeTrackId = state.project.tracks[0].id;
+    state.selectedNoteId = "";
+    state.step = 0;
+    resetHistory();
+    syncControls();
+    renderTracks();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    saveLocal(true);
+  }
+
+  function copyScoreToEditor() {
+    if (!state.detail) return;
+    const score = state.detail.score;
+    loadProjectIntoEditor(score.project, `${score.title || "未命名谱面"} · 副本`, "", false, score.description || "");
+    closeScoreModal();
+    setView("editor");
+    toast("已复制到编辑器，可以继续改");
+  }
+
+  function editScoreInEditor() {
+    if (!state.detail) return;
+    const score = state.detail.score;
+    loadProjectIntoEditor(score.project, score.title || "未命名谱面", score.id, Boolean(score.shared), score.description || "");
+    closeScoreModal();
+    setView("editor");
+    toast("已打开云端谱面");
+  }
+
+  async function deleteScore() {
+    if (!state.detail) return;
+    const score = state.detail.score;
+    if (!score.isMine) { toast("这不是你的谱面", true); return; }
+    if (!confirm(`删除「${score.title || "未命名谱面"}」？删除后无法恢复。`)) return;
+    try {
+      if (!await ensureLogin("登录后才能删除谱面")) return;
+      const data = await api("delete", { scoreId: score.id });
+      if (!data.ok) { toast(data.msg || "删除失败", true); return; }
+      if (state.cloudScoreId === score.id) {
+        state.cloudScoreId = "";
+        state.shared = false;
+        saveLocal(true);
+      }
+      closeScoreModal();
+      loadCommunity(state.communityFilter, true);
+      toast("谱面已删除");
+    } catch (error) {
+      toast(error.message || "删除失败", true);
+    }
+  }
+
+  async function submitComment() {
+    if (!state.detail) return;
+    const input = $("commentInput");
+    if (!input) return;
+    const body = input.value.trim();
+    if (!body) { toast("先写一句评论吧", true); return; }
+    try {
+      if (!await ensureLogin("登录后才能评论")) return;
+      const submit = $("commentSubmit");
+      if (submit) submit.disabled = true;
+      const data = await api("comment", { scoreId: state.detail.score.id, body });
+      if (!data.ok) { toast(data.msg || "评论失败", true); return; }
+      input.value = "";
+      toast("评论已发送");
+      const scoreId = state.detail.score.id;
+      state.detail.comments.push({
+        id: data.commentId || uid("c"),
+        author: (window.CatballAccount.getUser()?.nickname || window.CatballAccount.getUser()?.username || "猫球"),
+        body,
+        createdAt: new Date().toISOString(),
+        isMine: true,
+      });
+      state.detail.score.commentCount = Number(data.commentCount) || state.detail.comments.length;
+      const item = state.community.find((score) => score.id === scoreId);
+      if (item) item.commentCount = state.detail.score.commentCount;
+      renderScoreDetail();
+      loadCommunity(state.communityFilter, true);
+    } catch (error) {
+      toast(error.message || "评论失败", true);
+    } finally {
+      const submit = $("commentSubmit");
+      if (submit) submit.disabled = false;
+    }
+  }
+
+  function closeScoreModal() {
+    stopAudition();
+    els.scoreModal.hidden = true;
+    state.detail = null;
+  }
+
+  function openShareModal() {
+    els.shareName.value = state.projectTitle || els.projectTitle.value || "";
+    els.shareDesc.value = state.description || "";
+    els.shareError.textContent = "";
+    els.shareModal.hidden = false;
+    setTimeout(() => els.shareName.focus(), 20);
+  }
+
+  function closeShareModal() {
+    els.shareModal.hidden = true;
+  }
+
+  function setView(view) {
+    const community = view === "community";
+    els.viewEditor.hidden = community;
+    els.viewCommunity.hidden = !community;
+    els.tabEditor.classList.toggle("active", !community);
+    els.tabCommunity.classList.toggle("active", community);
+    els.tabEditor.setAttribute("aria-selected", String(!community));
+    els.tabCommunity.setAttribute("aria-selected", String(community));
+    if (community) {
+      if (state.playing) pausePlayback();
+      stopAudition();
+      loadCommunity(state.communityFilter);
+    } else {
+      closeScoreModal();
+      updateProjectMeta();
+      drawRoll();
+    }
+  }
+
+  function bindModalClose() {
+    document.querySelectorAll("[data-close]").forEach((element) => {
+      element.addEventListener("click", () => {
+        if (element.dataset.close === "share") closeShareModal();
+        if (element.dataset.close === "score") closeScoreModal();
+      });
+    });
+  }
+
+  function renderTracks() {
+    const tracks = state.project.tracks;
+    els.trackList.innerHTML = tracks.map((track) => {
+      const active = track.id === state.activeTrackId;
+      return `<div class="track-card ${active ? "active" : ""}" data-track="${escapeHtml(track.id)}" style="--track-color:${track.color}">
+        <div class="track-line">
+          <span class="track-dot"></span>
+          <input class="track-name" data-name="${escapeHtml(track.id)}" maxlength="20" value="${escapeHtml(track.name)}" aria-label="轨道名称">
+          <button class="track-menu" type="button" data-delete="${escapeHtml(track.id)}" title="删除轨道" aria-label="删除轨道">×</button>
+        </div>
+        <div class="track-meta">
+          <select data-instrument="${escapeHtml(track.id)}" aria-label="轨道乐器">
+            ${INSTRUMENTS.map(([value, label]) => `<option value="${value}" ${track.instrument === value ? "selected" : ""}>${label}</option>`).join("")}
+          </select>
+          <div class="track-flags">
+            <button class="flag ${track.mute ? "on" : ""}" type="button" data-mute="${escapeHtml(track.id)}" title="静音">M</button>
+            <button class="flag solo ${track.solo ? "on" : ""}" type="button" data-solo="${escapeHtml(track.id)}" title="独奏">S</button>
+          </div>
+        </div>
+        <div class="track-gain"><span>VOL</span><input type="range" min="0" max="100" value="${Math.round(track.gain * 100)}" data-gain="${escapeHtml(track.id)}" aria-label="轨道音量"></div>
+      </div>`;
+    }).join("");
+    els.addTrack.disabled = tracks.length >= MAX_TRACKS;
+
+    els.trackList.querySelectorAll(".track-card").forEach((card) => {
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("input,select,button")) return;
+        const id = card.dataset.track;
+        if (id && id !== state.activeTrackId) {
+          state.activeTrackId = id;
+          state.selectedNoteId = "";
+          renderTracks();
+          drawRoll();
+          renderInspector();
+          scheduleLocalSave();
+        }
+      });
+    });
+    els.trackList.querySelectorAll(".track-name").forEach((input) => {
+      input.addEventListener("change", () => {
+        const track = state.project.tracks.find((item) => item.id === input.dataset.name);
+        if (!track) return;
+        track.name = input.value.trim().slice(0, 20) || "未命名轨道";
+        input.value = track.name;
+        if (track.id === state.activeTrackId) renderTracks();
+        commitHistory();
+        scheduleLocalSave();
+      });
+    });
+    els.trackList.querySelectorAll("select[data-instrument]").forEach((select) => {
+      select.addEventListener("change", () => {
+        const track = state.project.tracks.find((item) => item.id === select.dataset.instrument);
+        if (!track) return;
+        track.instrument = INSTRUMENT_LABEL[select.value] ? select.value : "piano";
+        commitHistory();
+        scheduleLocalSave();
+      });
+    });
+    els.trackList.querySelectorAll("[data-mute]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const track = state.project.tracks.find((item) => item.id === button.dataset.mute);
+        if (!track) return;
+        track.mute = !track.mute;
+        renderTracks();
+        drawRoll();
+        commitHistory();
+        scheduleLocalSave();
+      });
+    });
+    els.trackList.querySelectorAll("[data-solo]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const track = state.project.tracks.find((item) => item.id === button.dataset.solo);
+        if (!track) return;
+        track.solo = !track.solo;
+        renderTracks();
+        drawRoll();
+        commitHistory();
+        scheduleLocalSave();
+      });
+    });
+    els.trackList.querySelectorAll("[data-gain]").forEach((input) => {
+      input.addEventListener("input", () => {
+        const track = state.project.tracks.find((item) => item.id === input.dataset.gain);
+        if (!track) return;
+        track.gain = clamp(Number(input.value) / 100, 0, 1);
+        scheduleLocalSave();
+      });
+    });
+    els.trackList.querySelectorAll("[data-delete]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        deleteTrack(button.dataset.delete);
+      });
+    });
+  }
+
+  function deleteTrack(id) {
+    if (state.project.tracks.length <= 1) {
+      toast("至少保留一条轨道", true);
+      return;
+    }
+    const index = state.project.tracks.findIndex((track) => track.id === id);
+    if (index < 0) return;
+    state.project.tracks.splice(index, 1);
+    if (state.activeTrackId === id) state.activeTrackId = state.project.tracks[Math.min(index, state.project.tracks.length - 1)].id;
+    state.selectedNoteId = "";
+    renderTracks();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    commitHistory();
+    scheduleLocalSave();
+    toast("轨道已删除");
+  }
+
+  function addTrack() {
+    if (state.project.tracks.length >= MAX_TRACKS) {
+      toast("最多 8 条轨道", true);
+      return;
+    }
+    const index = state.project.tracks.length;
+    const track = demoTrack(`轨道 ${index + 1}`, "piano", COLORS[index % COLORS.length], []);
+    state.project.tracks.push(track);
+    state.activeTrackId = track.id;
+    state.selectedNoteId = "";
+    renderTracks();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    commitHistory();
+    scheduleLocalSave();
+  }
+
+  function renderInspector() {
+    const note = selectedNote();
+    if (!note) {
+      els.noteInspector.innerHTML = `<div class="note-empty"><b>没有选中音符</b>点燃一个音符块，或用键盘录一段；选中后可以在这里改时值和删除。</div>`;
+      return;
+    }
+    const bar = Math.floor(note.start / STEPS_PER_BAR) + 1;
+    const beat = Math.floor((note.start % STEPS_PER_BAR) / 4) + 1;
+    const sub = (note.start % 4) + 1;
+    els.noteInspector.innerHTML = `
+      <div class="note-readout">
+        <div class="readout"><small>PITCH</small><b>${pitchName(note.pitch)}</b></div>
+        <div class="readout"><small>LENGTH</small><b>${note.dur} 步</b></div>
+        <div class="readout"><small>BAR</small><b>${bar} 小节</b></div>
+        <div class="readout"><small>GRID</small><b>第 ${note.start + 1} 格</b></div>
+      </div>
+      <div class="note-actions">
+        <button class="pbtn" type="button" data-note-act="short">时值 −</button>
+        <button class="pbtn" type="button" data-note-act="long">时值 +</button>
+        <button class="pbtn red" type="button" data-note-act="delete">删除</button>
+      </div>
+      <div class="note-tip">位置：第 ${beat} 拍 · 第 ${sub} 个十六分音符。拖右边缘可以连续拉伸；按 <kbd>Delete</kbd> 删除。</div>`;
+    els.noteInspector.querySelector("[data-note-act=short]").addEventListener("click", () => resizeSelected(-1));
+    els.noteInspector.querySelector("[data-note-act=long]").addEventListener("click", () => resizeSelected(1));
+    els.noteInspector.querySelector("[data-note-act=delete]").addEventListener("click", () => deleteSelected());
+  }
+
+  function resizeSelected(delta) {
+    const note = selectedNote();
+    if (!note) return;
+    note.dur = clamp(note.dur + delta, 1, totalSteps() - note.start);
+    commitHistory();
+    drawRoll();
+    renderInspector();
+    scheduleLocalSave();
+  }
+
+  function deleteSelected() {
+    const track = activeTrack();
+    const note = selectedNote();
+    if (!track || !note) return;
+    track.notes = track.notes.filter((item) => item.id !== note.id);
+    state.selectedNoteId = "";
+    commitHistory();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    scheduleLocalSave();
+  }
+
+  function updateProjectMeta() {
+    if (document.activeElement !== els.projectTitle) els.projectTitle.value = state.projectTitle;
+    els.bpm.value = state.project.bpm;
+    els.bars.value = String(state.project.bars);
+    els.projectStat.innerHTML = `${state.project.bars} <span>小节</span>`;
+    els.projectSub.textContent = `${state.project.tracks.length} 条轨道 · ${noteCount()} 个音符`;
+    if (!state.playing) els.time.textContent = timeLabel(state.step * secPerStep());
+    updatePlayhead();
+  }
+
+  function syncControls() {
+    els.playLabel.textContent = state.playing ? "暂停" : "播放";
+    els.play.classList.toggle("playing", state.playing);
+    els.record.classList.toggle("armed", state.recording);
+    els.recordState.textContent = state.recording ? "录制中" : "未录制";
+    els.recordState.classList.toggle("on", state.recording);
+    els.loop.classList.toggle("active", state.loop);
+    els.metro.classList.toggle("active", state.metro);
+    els.draw.classList.toggle("active", state.mode === "draw");
+    els.erase.classList.toggle("active", state.mode === "erase");
+    els.zoom.value = String(state.zoom);
+  }
+
+
+
+
+  /* =========================================================
+     事件绑定与启动
+     ========================================================= */
+  function bindControls() {
+    els.play.addEventListener("click", togglePlay);
+    els.record.addEventListener("click", toggleRecord);
+    els.stop.addEventListener("click", () => stopPlayback(true));
+    els.addTrack.addEventListener("click", addTrack);
+    els.undo.addEventListener("click", undo);
+    els.redo.addEventListener("click", redo);
+    els.draw.addEventListener("click", () => { state.mode = "draw"; syncControls(); });
+    els.erase.addEventListener("click", () => { state.mode = "erase"; syncControls(); });
+    els.loop.addEventListener("click", () => { state.loop = !state.loop; syncControls(); });
+    els.metro.addEventListener("click", () => {
+      state.metro = !state.metro;
+      if (state.playing) { const step = state.step; pausePlayback(); playFrom(step); }
+      syncControls();
+    });
+
+    els.bpm.addEventListener("change", () => {
+      const wasPlaying = state.playing;
+      if (wasPlaying) pausePlayback();
+      state.project.bpm = clamp(Number(els.bpm.value) || 120, 40, 240);
+      els.bpm.value = String(state.project.bpm);
+      commitHistory();
+      updateProjectMeta();
+      drawRoll();
+      if (wasPlaying) playFrom(state.step);
+    });
+
+    els.bars.addEventListener("change", () => {
+      const wasPlaying = state.playing;
+      if (wasPlaying) pausePlayback();
+      const bars = clamp(Number(els.bars.value) || 8, 1, 24);
+      state.project.bars = bars;
+      const steps = bars * STEPS_PER_BAR;
+      for (const track of state.project.tracks) {
+        track.notes = track.notes.filter((note) => note.start < steps);
+        for (const note of track.notes) note.dur = clamp(note.dur, 1, steps - note.start);
+      }
+      state.step = clamp(state.step, 0, steps - 1);
+      commitHistory();
+      updateProjectMeta();
+      drawRoll();
+      renderInspector();
+      if (wasPlaying) playFrom(state.step);
+    });
+
+    els.zoom.addEventListener("input", () => {
+      state.zoom = clamp(Number(els.zoom.value) || 16, 10, 26);
+      drawRoll();
+      scheduleLocalSave();
+    });
+
+    els.projectTitle.addEventListener("input", () => {
+      state.projectTitle = els.projectTitle.value.slice(0, 80);
+      scheduleLocalSave();
+    });
+    els.projectTitle.addEventListener("change", () => {
+      state.projectTitle = (els.projectTitle.value || "未命名谱面").trim().slice(0, 80);
+      els.projectTitle.value = state.projectTitle;
+      saveLocal(true);
+    });
+
+    els.saveLocal.addEventListener("click", () => saveLocal(false));
+    els.saveCloud.addEventListener("click", () => saveCloud());
+    els.share.addEventListener("click", openShareModal);
+    els.midi.addEventListener("click", exportMidi);
+    els.wav.addEventListener("click", exportWav);
+    els.mp3.addEventListener("click", exportMp3);
+
+    els.tabEditor.addEventListener("click", () => setView("editor"));
+    els.tabCommunity.addEventListener("click", () => setView("community"));
+    els.communityAll.addEventListener("click", () => loadCommunity("all"));
+    els.communityMine.addEventListener("click", () => loadCommunity("mine"));
+    els.communityRefresh.addEventListener("click", () => loadCommunity(state.communityFilter));
+    els.accountLogin.addEventListener("click", async () => {
+      try {
+        await ensureLogin("登录猫球账号后，谱面可以保存到云端并分享");
+        updateAccountUI();
+        toast("已登录");
+      } catch (error) {
+        toast(error.message || "登录未完成", true);
+      }
+    });
+
+    els.shareForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = els.shareName.value.trim();
+      if (!title) {
+        els.shareError.textContent = "先给谱面起个名字。";
+        return;
+      }
+      state.projectTitle = title.slice(0, 80);
+      els.projectTitle.value = state.projectTitle;
+      state.description = els.shareDesc.value.slice(0, 500);
+      els.shareError.textContent = "";
+      els.shareSubmit.disabled = true;
+      try {
+        const ok = await saveCloud(true);
+        if (ok) {
+          closeShareModal();
+          setView("community");
+          loadCommunity("all");
+          toast("谱面已公开，去讨论室看看吧");
+        } else {
+          els.shareError.textContent = els.projectStatus.textContent || "分享失败，请稍后重试。";
+        }
+      } catch (error) {
+        els.shareError.textContent = error.message || "分享失败，请稍后重试。";
+      } finally {
+        els.shareSubmit.disabled = false;
+      }
+    });
+
+    bindModalClose();
+    window.addEventListener("catball:account-state", () => {
+      updateAccountUI();
+      if (state.communityFilter === "mine") loadCommunity("mine", true);
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveLocal(true); });
+    window.addEventListener("beforeunload", () => saveLocal(true));
+  }
+
+  function boot() {
+    buildKeyboard();
+    resetHistory();
+    updateAccountUI();
+    syncControls();
+    renderTracks();
+    drawPitchLabels();
+    drawRoll();
+    renderInspector();
+    updateProjectMeta();
+    bindControls();
+    setView("editor");
+    setStatus(localState.cloudScoreId ? "已恢复云端谱面的本机副本 · 修改自动保存" : "示例谱面已载入 · 本机自动保存", "");
+    if (window.CatballAccount && window.CatballAccount.ready) {
+      window.CatballAccount.ready.then(() => updateAccountUI()).catch(() => {});
+    }
+    // 讨论室延迟一点加载，不阻塞编辑器首屏
+    setTimeout(() => loadCommunity("all", true), 500);
+  }
+
+  boot();
+})();
+
+</script>
+</body>
+</html>
