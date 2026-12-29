@@ -855,6 +855,12 @@ function sanitizeInventory(value: unknown) {
   }
   result.catballFightLicenseSince = licenseSince;
   result.catballFightPreorder = value.catballFightPreorder === true;
+  result.catballFightDlcWenyan = value.catballFightDlcWenyan === true;
+  const dlcWenyanSince = value.catballFightDlcWenyanSince ?? 0;
+  if (typeof dlcWenyanSince !== "number" || !Number.isFinite(dlcWenyanSince) || dlcWenyanSince < 0 || dlcWenyanSince > 8640000000000000) {
+    throw new Error("文言 DLC 购买时间格式无效");
+  }
+  result.catballFightDlcWenyanSince = dlcWenyanSince;
   result.catballFightTrialUsed = value.catballFightTrialUsed === true;
   const trialStartedAt = value.catballFightTrialStartedAt ?? 0;
   const trialUntil = value.catballFightTrialUntil ?? 0;

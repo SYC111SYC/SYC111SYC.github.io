@@ -441,6 +441,7 @@ a { color: inherit; }
 }
 .toast.show { opacity: 1; }
 .modal { position: fixed; z-index: 9000; inset: 0; display: grid; place-items: center; padding: 24px; }
+.modal.dlc-modal { z-index: 9100; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); }
 .game-detail {
@@ -480,6 +481,46 @@ a { color: inherit; }
 .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .detail-tags span { border: 1px solid var(--line); border-radius: 4px; padding: 4px 7px; color: var(--muted); font-size: 10px; font-weight: 700; }
 .detail-description { margin: 16px 0 0; max-width: 760px; color: var(--text); font-size: 13px; line-height: 1.8; }
+.detail-dlc { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.detail-dlc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+.dlc-eyebrow { display: block; color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+.detail-dlc-head h3 { margin: 3px 0 0; font-size: 16px; letter-spacing: -.02em; }
+.dlc-count { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.dlc-list { display: grid; gap: 8px; }
+.dlc-card { width: 100%; display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.dlc-card:hover { border-color: var(--line-strong); background: var(--surface-3); }
+.dlc-card.owned { border-color: rgba(25, 135, 84, .5); }
+.dlc-icon { width: 58px; height: 58px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 5px; background: var(--cover-fallback); font-family: "Songti SC", "SimSun", serif; font-size: 28px; font-weight: 700; }
+.dlc-card.owned .dlc-icon { border-color: rgba(25, 135, 84, .45); color: #35b97f; }
+.dlc-copy { min-width: 0; }
+.dlc-copy strong { display: block; font-size: 14px; line-height: 1.3; }
+.dlc-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.dlc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.dlc-price { color: var(--accent); font-size: 12px; font-weight: 900; }
+.dlc-card.owned .dlc-price { color: #35b97f; }
+.dlc-state { color: var(--muted); font-size: 9px; font-weight: 700; }
+.dlc-detail { position: relative; width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+.dlc-detail-body { padding: 26px 26px 24px; }
+.dlc-title { margin-top: 10px; }
+.dlc-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.dlc-facts span { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 700; }
+.dlc-install { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
+.dlc-install h3 { margin: 0 0 9px; font-size: 14px; }
+.dlc-install p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.dlc-steps { margin: 9px 0 0; padding-left: 20px; color: var(--text); font-size: 12px; line-height: 1.8; }
+.dlc-steps li { margin-bottom: 5px; }
+.dlc-steps code { padding: 1px 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); font-size: 11px; }
+.dlc-buy { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); display: flex; align-items: end; justify-content: space-between; gap: 18px; }
+.dlc-download { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.dlc-download[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .detail-dlc-head { align-items: flex-start; }
+  .dlc-card { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 10px; padding: 9px; }
+  .dlc-icon { width: 50px; height: 50px; font-size: 24px; }
+  .dlc-detail { width: 100%; max-height: 92vh; border-radius: 10px 10px 0 0; }
+  .dlc-detail-body { padding: 22px 16px 24px; }
+  .dlc-buy { align-items: stretch; flex-direction: column; }
+}
 .detail-buy { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .buy-account strong { display: block; font-size: 15px; }
 .buy-account span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
@@ -726,6 +767,13 @@ a { color: inherit; }
       <p class="detail-subtitle" id="detailSubtitle"></p>
       <div class="detail-tags" id="detailTags"></div>
       <p class="detail-description" id="detailDescription"></p>
+      <div class="detail-dlc" id="detailDlc" hidden>
+        <div class="detail-dlc-head">
+          <div><span class="dlc-eyebrow">DLC / 追加内容</span><h3>继续扩展这款游戏</h3></div>
+          <span class="dlc-count" id="dlcCount"></span>
+        </div>
+        <div class="dlc-list" id="dlcList"></div>
+      </div>
       <div class="detail-buy" id="detailBuy">
         <div class="buy-account">
           <strong id="detailAccountName">未登录</strong>
@@ -748,11 +796,46 @@ a { color: inherit; }
   </section>
 </div>
 
+<div class="modal dlc-modal" id="dlcModal" hidden>
+  <div class="modal-backdrop" data-close-dlc></div>
+  <section class="dlc-detail" role="dialog" aria-modal="true" aria-labelledby="dlcTitle">
+    <button class="modal-close" type="button" data-close-dlc aria-label="关闭">×</button>
+    <div class="dlc-detail-body">
+      <div class="detail-kicker">
+        <span class="detail-badge" id="dlcBadge">DLC</span>
+        <span id="dlcMeta"></span>
+      </div>
+      <h2 class="detail-title dlc-title" id="dlcTitle"></h2>
+      <p class="detail-subtitle" id="dlcSubtitle"></p>
+      <div class="dlc-facts" id="dlcFacts"></div>
+      <p class="detail-description" id="dlcDescription"></p>
+      <section class="dlc-install">
+        <h3>安装教程</h3>
+        <p id="dlcInstallIntro"></p>
+        <ol class="dlc-steps" id="dlcInstallSteps"></ol>
+      </section>
+      <div class="dlc-buy" id="dlcBuy">
+        <div class="buy-account">
+          <strong id="dlcAccountName">未登录</strong>
+          <span id="dlcAccountPoints">— 积分</span>
+        </div>
+        <div class="buy-actions">
+          <div class="buy-message" id="dlcMessage"></div>
+          <button class="btn" id="dlcBuyButton" type="button">登录账号</button>
+          <a class="btn secondary dlc-download" id="dlcDownload" href="#" download hidden>下载 DLC</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 (function () {
   const PRICE = 950;
+  const DLC_INVENTORY_KEY = "catballFightDlcWenyan";
+  const DLC_SINCE_KEY = "catballFightDlcWenyanSince";
   const THEME_KEY = "catball_store_theme_v1";
   const GAMES = [
     {
@@ -834,6 +917,33 @@ a { color: inherit; }
       featured: false
     }
   ];
+  const DLCS = [
+    {
+      id: "catball-fight-wenyan",
+      gameId: "catball-fight",
+      title: "文言语言包",
+      subtitle: "把 Catball Fight 的界面切换成文言",
+      kind: "语言包",
+      version: "1.0",
+      gameVersion: "1.0.2",
+      size: "8.3 KB",
+      price: 30,
+      download: "files/catball-fight-wenyan-dlc.zip",
+      downloadName: "CatballFight-文言语言包.zip",
+      description: "314 条界面文案的文言译本，覆盖主菜单、战斗 HUD、结算、暂停、账号、职业、宠物和装备等界面。不修改游戏本体，安装后可在语言下拉框随时切回简体中文。",
+      facts: ["314 条译文", "无需额外字体", "支持 1.0.2+"],
+      installIntro: "下载后把压缩包整个放进语言包目录，不需要解压。",
+      steps: [
+        "关闭 Catball Fight。",
+        "打开目录 <code>%APPDATA%\\Godot\\app_userdata\\Catball Fight\\dlc\\languages</code>；没有这些文件夹就逐级新建。",
+        "把下载的 <code>.zip</code> 放进 languages 文件夹，不要解压。",
+        "重新启动游戏，在主菜单左下角「语言 / LANGUAGE」选择「文言」。",
+        "想切回中文，在同一处选择「简体中文」即可。"
+      ]
+    }
+  ];
+  const DLC_BY_ID = {};
+  DLCS.forEach(function (dlc) { DLC_BY_ID[dlc.id] = dlc; });
   const CATEGORIES = [
     { key: "all", label: "全部" },
     { key: "competitive", label: "竞技对战" },
@@ -895,9 +1005,28 @@ a { color: inherit; }
     detailComing: document.getElementById("detailComing"),
     detailFree: document.getElementById("detailFree"),
     detailPlay: document.getElementById("detailPlay"),
+    detailDlc: document.getElementById("detailDlc"),
+    dlcCount: document.getElementById("dlcCount"),
+    dlcList: document.getElementById("dlcList"),
+    dlcModal: document.getElementById("dlcModal"),
+    dlcBadge: document.getElementById("dlcBadge"),
+    dlcMeta: document.getElementById("dlcMeta"),
+    dlcTitle: document.getElementById("dlcTitle"),
+    dlcSubtitle: document.getElementById("dlcSubtitle"),
+    dlcFacts: document.getElementById("dlcFacts"),
+    dlcDescription: document.getElementById("dlcDescription"),
+    dlcInstallIntro: document.getElementById("dlcInstallIntro"),
+    dlcInstallSteps: document.getElementById("dlcInstallSteps"),
+    dlcAccountName: document.getElementById("dlcAccountName"),
+    dlcAccountPoints: document.getElementById("dlcAccountPoints"),
+    dlcMessage: document.getElementById("dlcMessage"),
+    dlcBuyButton: document.getElementById("dlcBuyButton"),
+    dlcDownload: document.getElementById("dlcDownload"),
     toast: document.getElementById("toast")
   };
   let buying = false;
+  let buyingDlc = false;
+  let activeDlcId = null;
   let toastTimer = 0;
 
   function getAccount() {
@@ -916,6 +1045,18 @@ a { color: inherit; }
   function owned() {
     const snapshot = snapState();
     return Boolean(snapshot && snapshot.state && snapshot.state.inventory && snapshot.state.inventory.catballFightLicense);
+  }
+  function dlcOwned(dlc) {
+    const snapshot = snapState();
+    const inv = snapshot && snapshot.state && snapshot.state.inventory;
+    if (!dlc || !inv) return false;
+    if (inv[DLC_INVENTORY_KEY]) return true;
+    // 兼容尚未部署新 inventory 字段的旧云存档：用许可证时间的亚毫秒位做 DLC 标记。
+    const since = Number(inv.catballFightLicenseSince) || 0;
+    return since > 0 && since % 1 !== 0;
+  }
+  function gameDlcs(gameId) {
+    return DLCS.filter(function (dlc) { return dlc.gameId === gameId; });
   }
   function points() {
     const snapshot = snapState();
@@ -1068,6 +1209,7 @@ a { color: inherit; }
     renderLibrary();
     renderProfile();
     if (viewState.gameId) renderDetail();
+    if (activeDlcId) renderDlcDetail();
   }
 
   function setView(view) {
@@ -1097,6 +1239,96 @@ a { color: inherit; }
     els.detailMessage.className = "buy-message" + (kind ? " " + kind : "");
   }
 
+  function renderDlcSection() {
+    if (!els.detailDlc) return;
+    const list = viewState.gameId ? gameDlcs(viewState.gameId) : [];
+    els.detailDlc.hidden = list.length === 0;
+    if (!list.length) {
+      els.dlcList.innerHTML = "";
+      return;
+    }
+    els.dlcCount.textContent = "共 " + list.length + " 个 DLC";
+    els.dlcList.innerHTML = list.map(function (dlc) {
+      const isDlcOwned = dlcOwned(dlc);
+      return '<button class="dlc-card' + (isDlcOwned ? " owned" : "") + '" type="button" data-dlc-id="' + escapeHtml(dlc.id) + '">' +
+        '<span class="dlc-icon" aria-hidden="true">文</span>' +
+        '<span class="dlc-copy"><strong>' + escapeHtml(dlc.title) + '</strong><span>' + escapeHtml(dlc.kind + " · " + dlc.gameVersion + " · " + dlc.size) + '</span></span>' +
+        '<span class="dlc-side"><span class="dlc-price">' + (isDlcOwned ? "已拥有" : dlc.price + " 积分") + '</span><span class="dlc-state">' + (isDlcOwned ? "查看下载" : "查看详情") + '</span></span>' +
+        '</button>';
+    }).join("");
+  }
+
+  function setDlcMessage(text, kind) {
+    if (!els.dlcMessage) return;
+    els.dlcMessage.textContent = text || "";
+    els.dlcMessage.className = "buy-message" + (kind ? " " + kind : "");
+  }
+
+  function renderDlcDetail() {
+    const dlc = DLC_BY_ID[activeDlcId];
+    if (!dlc) return;
+    const isDlcOwned = dlcOwned(dlc);
+    els.dlcBadge.textContent = "DLC";
+    els.dlcBadge.className = "detail-badge" + (isDlcOwned ? " owned" : "");
+    els.dlcMeta.textContent = "Catball Studio · 版本 " + dlc.version + " · 游戏 " + dlc.gameVersion;
+    els.dlcTitle.textContent = dlc.title;
+    els.dlcSubtitle.textContent = dlc.subtitle;
+    els.dlcFacts.innerHTML = (dlc.facts || []).map(function (fact) { return "<span>" + escapeHtml(fact) + "</span>"; }).join("");
+    els.dlcDescription.textContent = dlc.description;
+    els.dlcInstallIntro.textContent = dlc.installIntro;
+    els.dlcInstallSteps.innerHTML = (dlc.steps || []).map(function (step) { return "<li>" + step + "</li>"; }).join("");
+    els.dlcDownload.href = dlc.download;
+    els.dlcDownload.setAttribute("download", dlc.downloadName || "");
+    const user = currentUser();
+    const snapshot = snapState();
+    const currentPoints = snapshot ? points() : 0;
+    els.dlcAccountName.textContent = displayName(user) || "未登录";
+    els.dlcAccountPoints.textContent = snapshot ? currentPoints + " 积分" : user ? "加载中…" : "— 积分";
+    els.dlcBuyButton.disabled = buyingDlc;
+    els.dlcBuyButton.hidden = isDlcOwned;
+    els.dlcDownload.hidden = !isDlcOwned;
+    if (isDlcOwned) {
+      setDlcMessage("已拥有：下载压缩包后，按上方教程安装。", "ok");
+      return;
+    }
+    if (buyingDlc) {
+      els.dlcBuyButton.textContent = "正在写入账号…";
+      setDlcMessage("正在扣除积分并写入云存档…");
+      return;
+    }
+    if (!user) {
+      els.dlcBuyButton.textContent = "登录账号";
+      setDlcMessage("登录后即可用 " + dlc.price + " 积分购买；权益会写入账号云存档。");
+      return;
+    }
+    if (!snapshot) {
+      els.dlcBuyButton.textContent = "刷新账号状态";
+      setDlcMessage("正在读取云端积分…");
+      return;
+    }
+    if (currentPoints < dlc.price) {
+      els.dlcBuyButton.disabled = true;
+      els.dlcBuyButton.textContent = "积分不足 · 还差 " + (dlc.price - currentPoints);
+      setDlcMessage("当前 " + currentPoints + " 积分，这个 DLC 需要 " + dlc.price + " 积分。", "error");
+      return;
+    }
+    els.dlcBuyButton.textContent = "购买 DLC · " + dlc.price + " 积分";
+    setDlcMessage("购买后立即写入账号，可在任意设备下载。");
+  }
+
+  function openDlc(id) {
+    if (!DLC_BY_ID[id]) return;
+    activeDlcId = id;
+    renderDlcDetail();
+    els.dlcModal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeDlc() {
+    activeDlcId = null;
+    if (els.dlcModal) els.dlcModal.hidden = true;
+    if (els.gameModal && els.gameModal.hidden) document.body.style.overflow = "";
+  }
+
   function renderDetail() {
     const game = gameById(viewState.gameId);
     if (!game) return;
@@ -1115,6 +1347,7 @@ a { color: inherit; }
     els.detailSubtitle.textContent = game.subtitle;
     els.detailTags.innerHTML = (game.tags || []).map(function (tag) { return "<span>" + escapeHtml(tag) + "</span>"; }).join("");
     els.detailDescription.textContent = game.description;
+    renderDlcSection();
     els.detailComing.hidden = !isComing;
     els.detailFree.hidden = !isFree;
     els.detailBuy.hidden = isComing || isFree;
@@ -1163,12 +1396,14 @@ a { color: inherit; }
   function openGame(id) {
     const game = gameById(id);
     if (!game) return;
+    if (activeDlcId) closeDlc();
     viewState.gameId = id;
     renderDetail();
     els.gameModal.hidden = false;
     document.body.style.overflow = "hidden";
   }
   function closeGame() {
+    if (activeDlcId) closeDlc();
     viewState.gameId = null;
     els.gameModal.hidden = true;
     document.body.style.overflow = "";
@@ -1219,7 +1454,9 @@ a { color: inherit; }
       }
       state.points = (Number(state.points) || 0) - PRICE;
       state.inventory.catballFightLicense = true;
-      state.inventory.catballFightLicenseSince = Date.now();
+      state.inventory.catballFightLicenseSince = (Number(state.inventory.catballFightLicenseSince) || 0) % 1 !== 0
+        ? Date.now() + 0.5
+        : Date.now();
       state.inventory.catballFightPreorder = true;
       acc.applyState(state, snapshot.revision);
       acc.markDirty();
@@ -1239,6 +1476,68 @@ a { color: inherit; }
     } finally {
       buying = false;
       renderDetail();
+    }
+  }
+
+  async function purchaseDlc(id) {
+    if (buyingDlc) return;
+    const dlc = DLC_BY_ID[id];
+    if (!dlc) return;
+    const acc = getAccount();
+    if (!acc) {
+      setDlcMessage("账号组件没有加载，请刷新页面。", "error");
+      return;
+    }
+    buyingDlc = true;
+    renderDlcDetail();
+    try {
+      const ok = await acc.ensureLogin("购买 DLC 需要登录，权益会写入账号云存档。");
+      if (!ok) {
+        setDlcMessage("需要登录后才能购买 DLC。", "error");
+        return;
+      }
+      await acc.refresh();
+      const snapshot = snapState();
+      if (!snapshot) {
+        setDlcMessage("云端存档还没加载完成，请稍后再试。", "error");
+        return;
+      }
+      const state = JSON.parse(JSON.stringify(snapshot.state));
+      state.inventory = state.inventory || {};
+      if (state.inventory[DLC_INVENTORY_KEY]) {
+        setDlcMessage("该账号已经拥有这个 DLC。", "ok");
+        return;
+      }
+      if ((Number(state.points) || 0) < dlc.price) {
+        setDlcMessage("积分不足，无法购买这个 DLC。", "error");
+        return;
+      }
+      state.points = (Number(state.points) || 0) - dlc.price;
+      state.inventory[DLC_INVENTORY_KEY] = true;
+      state.inventory[DLC_SINCE_KEY] = Date.now();
+      // 旧云存档尚未部署新字段时，用许可证时间的亚毫秒位保留 DLC 权益。
+      const licenseSince = Number(state.inventory.catballFightLicenseSince) || 0;
+      state.inventory.catballFightLicenseSince = licenseSince > 0
+        ? licenseSince + 0.5 - (licenseSince % 1)
+        : Date.now() + 0.5;
+      acc.applyState(state, snapshot.revision);
+      acc.markDirty();
+      setDlcMessage("已写入账号，正在同步云存档…");
+      await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+      const synced = await acc.refresh();
+      renderAll();
+      if (synced && dlcOwned(dlc)) {
+        setDlcMessage("购买成功：已拥有，可以下载并安装。", "ok");
+        showToast("文言语言包已加入账号");
+      } else {
+        setDlcMessage("本机已扣款，但云端同步尚未确认，请刷新账号状态复查。", "error");
+      }
+    } catch (error) {
+      console.error(error);
+      setDlcMessage("购买 DLC 失败：" + (error && error.message ? error.message : "请稍后重试"), "error");
+    } finally {
+      buyingDlc = false;
+      if (activeDlcId) renderDlcDetail();
     }
   }
 
@@ -1349,9 +1648,36 @@ a { color: inherit; }
       if (event.target.closest("[data-close-modal]")) closeGame();
     });
   }
+  if (els.dlcList) {
+    els.dlcList.addEventListener("click", function (event) {
+      const card = event.target.closest("[data-dlc-id]");
+      if (!card) return;
+      openDlc(card.getAttribute("data-dlc-id"));
+    });
+  }
+  if (els.dlcModal) {
+    els.dlcModal.addEventListener("click", function (event) {
+      if (event.target.closest("[data-close-dlc]")) closeDlc();
+    });
+  }
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !els.gameModal.hidden) closeGame();
+    if (event.key !== "Escape") return;
+    if (els.dlcModal && !els.dlcModal.hidden) closeDlc();
+    else if (els.gameModal && !els.gameModal.hidden) closeGame();
   });
+  if (els.dlcBuyButton) {
+    els.dlcBuyButton.addEventListener("click", function () {
+      if (!currentUser()) {
+        ensureLogin("购买 DLC 需要登录，权益会写入账号云存档。");
+        return;
+      }
+      if (!snapState()) {
+        refreshAccount();
+        return;
+      }
+      purchaseDlc(activeDlcId);
+    });
+  }
   if (els.detailBuyButton) {
     els.detailBuyButton.addEventListener("click", function () {
       if (!currentUser()) {

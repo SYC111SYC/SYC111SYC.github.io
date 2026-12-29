@@ -4743,6 +4743,8 @@ window.catballIsSharedAccount = function () {
                         pvpProfessions: Array.isArray(inventory.pvpProfessions) ? inventory.pvpProfessions : [],
                         catballFightLicense: Boolean(inventory.catballFightLicense),
                         catballFightLicenseSince: Number.isFinite(inventory.catballFightLicenseSince) ? inventory.catballFightLicenseSince : 0,
+                        catballFightDlcWenyan: Boolean(inventory.catballFightDlcWenyan),
+                        catballFightDlcWenyanSince: Number.isFinite(inventory.catballFightDlcWenyanSince) ? inventory.catballFightDlcWenyanSince : 0,
                         catballFightTrialUsed: Boolean(inventory.catballFightTrialUsed),
                         catballFightTrialStartedAt: Number.isFinite(inventory.catballFightTrialStartedAt) ? inventory.catballFightTrialStartedAt : 0,
                         catballFightTrialUntil: Number.isFinite(inventory.catballFightTrialUntil) ? inventory.catballFightTrialUntil : 0
@@ -4752,7 +4754,7 @@ window.catballIsSharedAccount = function () {
                 console.error('无法读取积分和商店库存：', e);
                 return {
                     points: 0,
-                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, brushOwned: false, equipped: '', pvpBag: [], pvpProfessions: [], catballFightLicense: false, catballFightLicenseSince: 0, catballFightTrialUsed: false, catballFightTrialStartedAt: 0, catballFightTrialUntil: 0 }
+                    inventory: { signUntil: 0, scooterUntil: 0, speedPotionUntil: 0, ingotUntil: 0, glassesUntil: 0, magnifierUntil: 0, vipUntil: 0, luckyUntil: 0, luckyPermanent: false, brushOwned: false, equipped: '', pvpBag: [], pvpProfessions: [], catballFightLicense: false, catballFightLicenseSince: 0, catballFightDlcWenyan: false, catballFightDlcWenyanSince: 0, catballFightTrialUsed: false, catballFightTrialStartedAt: 0, catballFightTrialUntil: 0 }
                 };
             }
         }

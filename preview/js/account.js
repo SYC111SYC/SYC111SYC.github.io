@@ -33,6 +33,8 @@
     pvpProfessions: [],
     catballFightLicense: false,
     catballFightLicenseSince: 0,
+    catballFightDlcWenyan: false,
+    catballFightDlcWenyanSince: 0,
     catballFightTrialUsed: false,
     catballFightTrialStartedAt: 0,
     catballFightTrialUntil: 0
@@ -161,6 +163,11 @@
       }
       inventory.luckyPermanent = Boolean(backup.inventory.luckyPermanent || current.inventory.luckyPermanent);
       inventory.brushOwned = Boolean(backup.inventory.brushOwned || current.inventory.brushOwned);
+      inventory.catballFightDlcWenyan = Boolean(backup.inventory.catballFightDlcWenyan || current.inventory.catballFightDlcWenyan);
+      inventory.catballFightDlcWenyanSince = Math.max(
+        Number(backup.inventory.catballFightDlcWenyanSince) || 0,
+        Number(current.inventory.catballFightDlcWenyanSince) || 0
+      );
       inventory.equipped = current.inventory.equipped || backup.inventory.equipped || "";
       const bag = [...(current.inventory.pvpBag || []), ...(backup.inventory.pvpBag || [])];
       const uniqueBag = [];
