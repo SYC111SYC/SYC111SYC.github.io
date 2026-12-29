@@ -1052,7 +1052,12 @@ a { color: inherit; }
   }
   function dlcOwned(dlc) {
     const snapshot = snapState();
-    return Boolean(dlc && snapshot && snapshot.state && snapshot.state.inventory && snapshot.state.inventory[DLC_INVENTORY_KEY]);
+    const inv = snapshot && snapshot.state && snapshot.state.inventory;
+    if (!dlc || !inv) return false;
+    if (inv[DLC_INVENTORY_KEY]) return true;
+    // 兼容尚未部署新 inventory 字段的旧云存档：用许可证时间的亚毫秒位做 DLC 标记。
+    const since = Number(inv.catballFightLicenseSince) || 0;
+    return since > 0 && since % 1 !== 0;
   }
   function gameDlcs(gameId) {
     return DLCS.filter(function (dlc) { return dlc.gameId === gameId; });
@@ -1453,7 +1458,9 @@ a { color: inherit; }
       }
       state.points = (Number(state.points) || 0) - PRICE;
       state.inventory.catballFightLicense = true;
-      state.inventory.catballFightLicenseSince = Date.now();
+      state.inventory.catballFightLicenseSince = (Number(state.inventory.catballFightLicenseSince) || 0) % 1 !== 0
+        ? Date.now() + 0.5
+        : Date.now();
       state.inventory.catballFightPreorder = true;
       acc.applyState(state, snapshot.revision);
       acc.markDirty();
@@ -1512,6 +1519,11 @@ a { color: inherit; }
       state.points = (Number(state.points) || 0) - dlc.price;
       state.inventory[DLC_INVENTORY_KEY] = true;
       state.inventory[DLC_SINCE_KEY] = Date.now();
+      // 旧云存档尚未部署新字段时，用许可证时间的亚毫秒位保留 DLC 权益。
+      const licenseSince = Number(state.inventory.catballFightLicenseSince) || 0;
+      state.inventory.catballFightLicenseSince = licenseSince > 0
+        ? licenseSince + 0.5 - (licenseSince % 1)
+        : Date.now() + 0.5;
       acc.applyState(state, snapshot.revision);
       acc.markDirty();
       setDlcMessage("已写入账号，正在同步云存档…");
