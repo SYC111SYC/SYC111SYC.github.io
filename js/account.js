@@ -50,6 +50,8 @@
   let syncPromise = null;
   let syncRetryTimer = null;
   let syncFailureCount = 0;
+  let cloudRetryTimer = null;
+  let cloudFailureCount = 0;
   let hydrationPromise = null;
   let nickname = "";
   let authMode = "code";
@@ -1907,6 +1909,7 @@
       ui.overlay.hidden = true;
       clearAccountUiState();
       finishLogin(true);
+      scheduleCloudInitRetry();
       return true;
     }
     if (!loaded) {
@@ -2466,7 +2469,9 @@
   function applyRemoteState(state, nextRevision, reason = "cloud") {
     clearTimeout(syncTimer);
     clearTimeout(syncRetryTimer);
+    clearTimeout(cloudRetryTimer);
     syncFailureCount = 0;
+    cloudFailureCount = 0;
     snapshot = normalizeState(state);
     revision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
     dirty = false;
@@ -2525,7 +2530,9 @@
   function expireSession() {
     clearTimeout(syncTimer);
     clearTimeout(syncRetryTimer);
+    clearTimeout(cloudRetryTimer);
     syncFailureCount = 0;
+    cloudFailureCount = 0;
     session = null;
     snapshot = null;
     revision = 0;
@@ -2596,6 +2603,21 @@
     return true;
   }
 
+  function scheduleCloudInitRetry() {
+    if (!session || hydrated) return;
+    clearTimeout(cloudRetryTimer);
+    if (cloudFailureCount >= 6) return;
+    const delay = Math.min(30000, 3000 * Math.pow(2, Math.min(cloudFailureCount, 4)));
+    cloudFailureCount += 1;
+    cloudRetryTimer = setTimeout(() => {
+      if (!session || hydrated) return;
+      // 自动重试不弹“导入本机存档”，避免网络恢复后突然打断用户。
+      refresh(false).then((ok) => {
+        if (!ok && session && !hydrated) scheduleCloudInitRetry();
+      });
+    }, delay);
+  }
+
   function scheduleSyncRetry() {
     if (!session || !hydrated || !dirty) return;
     clearTimeout(syncRetryTimer);
@@ -2644,11 +2666,11 @@
     return syncPromise;
   }
 
-  async function refresh() {
+  async function refresh(allowImport = true) {
     if (!session) return false;
     if (!hydrated) {
       try {
-        const loaded = await hydrate(true);
+        const loaded = await hydrate(allowImport);
         if (loaded) await loadNickname();
         if (loaded) await loadMembership(false);
         return loaded;
@@ -2942,6 +2964,7 @@
       updateUi();
       emit("offline");
       readyResolve(true);
+      scheduleCloudInitRetry();
     }
   }
 
