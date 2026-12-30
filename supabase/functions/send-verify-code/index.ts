@@ -217,13 +217,18 @@ function respond(req: Request, body: Record<string, unknown>, status = 200): Res
   });
 }
 
+let dbClient: ReturnType<typeof createClient> | null = null;
+
 async function getDb() {
+  if (dbClient) return dbClient;
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) throw new Error("Supabase 环境变量缺失");
-  return createClient(url, serviceKey, {
+  dbClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { "x-client-info": "catball-edge-singleton" } },
   });
+  return dbClient;
 }
 
 class AccountBannedError extends Error {
@@ -623,14 +628,21 @@ async function getBcrypt() {
   return bcryptPromise;
 }
 
-async function createSmtpTransport(config: SmtpConfig) {
+let smtpTransportCache: { key: string; transport: Promise<any> } | null = null;
+
+async function getSmtpTransport(config: SmtpConfig): Promise<any> {
+  const key = [config.host, config.port, config.user, config.from, config.pass].join("|");
+  if (smtpTransportCache?.key === key) return smtpTransportCache.transport;
   const nodemailer = await getNodemailer();
   const debug = Deno.env.get("SMTP_DEBUG") === "1";
-  return nodemailer.createTransport({
+  const transport = nodemailer.createTransport({
     host: config.host,
     port: config.port,
     secure: config.port === 465,
     requireTLS: config.port === 587,
+    pool: true,
+    maxConnections: 1,
+    maxMessages: 100,
     auth: {
       user: config.user,
       pass: config.pass,
@@ -641,14 +653,21 @@ async function createSmtpTransport(config: SmtpConfig) {
       servername: config.host,
       minVersion: "TLSv1.2",
     },
-    connectionTimeout: 20000,
-    greetingTimeout: 15000,
-    socketTimeout: 45000,
+    // 登录邮件最多等 8 秒建连、8 秒握手、15 秒传输，避免请求被一个坏连接拖到 30 秒。
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 15000,
     disableFileAccess: true,
     disableUrlAccess: true,
     logger: debug,
     debug,
   });
+  smtpTransportCache = { key, transport: Promise.resolve(transport) };
+  return smtpTransportCache.transport;
+}
+
+async function createSmtpTransport(config: SmtpConfig) {
+  return getSmtpTransport(config);
 }
 
 function isEmailDeliveryError(error: unknown): boolean {
@@ -658,6 +677,9 @@ function isEmailDeliveryError(error: unknown): boolean {
     err?.code === "ECONNECTION" ||
     err?.code === "ETIMEDOUT" ||
     err?.code === "ESOCKET" ||
+    err?.code === "ECONNRESET" ||
+    err?.code === "ENOTFOUND" ||
+    err?.code === "EPROTOCOL" ||
     err?.responseCode === 535 ||
     /535|authentication failed|AUTHENTICATIONFAILED/i.test(String(err?.message || ""))
   );
@@ -729,8 +751,13 @@ async function authenticate(token: unknown): Promise<string> {
   const email = normalizeEmail(payload.sub || payload.email);
   if (!validEmail(email)) throw new Error("UNAUTHORIZED");
   const db = await getDb();
-  await ensureNotBanned(db, email);
-  await ensureSharedAccountEnabled(db, email);
+  // 封禁状态和共用账户开关互不依赖，并发查询可少一次串行往返。
+  const [banned, sharedSetting] = await Promise.all([
+    getBanRecord(db, email),
+    getSharedAccountSetting(db),
+  ]);
+  if (banned) throw new AccountBannedError(String(banned.reason || ""));
+  if (isSharedEmail(email, sharedSetting) && !sharedSetting.enabled) throw new SharedDisabledError();
   return email;
 }
 
@@ -740,8 +767,12 @@ async function authenticatePurpose(token: unknown, purpose: string): Promise<str
   const email = normalizeEmail(payload.sub || payload.email);
   if (!validEmail(email)) throw new Error("UNAUTHORIZED");
   const db = await getDb();
-  await ensureNotBanned(db, email);
-  await ensureSharedAccountEnabled(db, email);
+  const [banned, sharedSetting] = await Promise.all([
+    getBanRecord(db, email),
+    getSharedAccountSetting(db),
+  ]);
+  if (banned) throw new AccountBannedError(String(banned.reason || ""));
+  if (isSharedEmail(email, sharedSetting) && !sharedSetting.enabled) throw new SharedDisabledError();
   return email;
 }
 
@@ -929,16 +960,16 @@ function rowPreviewState(row: Record<string, unknown>) {
   };
 }
 
-async function loadProfile(email: string) {
-  const db = await getDb();
-  const { data, error } = await db.from("catball_profiles").select(PROFILE_SELECT).eq("email", email).maybeSingle();
+async function loadProfile(email: string, db?: ReturnType<typeof createClient>) {
+  const client = db || await getDb();
+  const { data, error } = await client.from("catball_profiles").select(PROFILE_SELECT).eq("email", email).maybeSingle();
   if (error) throw error;
   return data;
 }
 
-async function loadPreviewProfile(email: string) {
-  const db = await getDb();
-  const { data, error } = await db.from("catball_profiles").select(PREVIEW_SELECT).eq("email", email).maybeSingle();
+async function loadPreviewProfile(email: string, db?: ReturnType<typeof createClient>) {
+  const client = db || await getDb();
+  const { data, error } = await client.from("catball_profiles").select(PREVIEW_SELECT).eq("email", email).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -998,7 +1029,7 @@ async function handlePreviewSync(req: Request, email: string, body: Record<strin
   const db = await getDb();
   const baseRevision = nonNegativeInteger(body.baseRevision ?? 0, "预览存档版本");
   const state = sanitizeState(body.state);
-  const current = await loadPreviewProfile(email);
+  const current = await loadPreviewProfile(email, db);
   if (!current) {
     return respond(req, {
       ok: false,
@@ -1028,7 +1059,7 @@ async function handlePreviewSync(req: Request, email: string, body: Record<strin
     throw error;
   }
   if (!data) {
-    const latest = await loadPreviewProfile(email);
+    const latest = await loadPreviewProfile(email, db);
     return respond(req, {
       ok: false,
       code: "REVISION_CONFLICT",
@@ -1459,7 +1490,7 @@ async function handleSync(req: Request, email: string, body: Record<string, unkn
   const db = await getDb();
   const baseRevision = nonNegativeInteger(body.baseRevision ?? 0, "存档版本");
   const state = sanitizeState(body.state);
-  const current = await loadProfile(email);
+  const current = await loadProfile(email, db);
   if ((current && Number(current.revision) !== baseRevision) || (!current && baseRevision !== 0)) {
     return conflict(req, current);
   }
@@ -1476,7 +1507,7 @@ async function handleSync(req: Request, email: string, body: Record<string, unkn
       revision: baseRevision + 1,
     }).eq("email", email).eq("revision", baseRevision).select(PROFILE_SELECT).maybeSingle();
     if (error) throw error;
-    if (!data) return conflict(req, await loadProfile(email));
+    if (!data) return conflict(req, await loadProfile(email, db));
     return respond(req, { ok: true, msg: "存档已同步", state: rowState(data), revision: Number(data.revision) });
   }
   const { data, error } = await db.from("catball_profiles").insert({
@@ -1485,7 +1516,7 @@ async function handleSync(req: Request, email: string, body: Record<string, unkn
     revision: 1,
   }).select(PROFILE_SELECT).single();
   if (error) {
-    if (error.code === "23505") return conflict(req, await loadProfile(email));
+    if (error.code === "23505") return conflict(req, await loadProfile(email, db));
     throw error;
   }
   return respond(req, { ok: true, msg: "存档已同步", state: rowState(data), revision: Number(data.revision) });
@@ -2405,10 +2436,12 @@ export default {
           return respond(req, { ok: false, msg: "验证码不存在或已过期" });
         }
         if (String(data.code) !== code) return respond(req, { ok: false, msg: "验证码错误" });
-        const banned = await getBanRecord(db, email);
+        const [banned, insider] = await Promise.all([
+          getBanRecord(db, email),
+          getInsiderFlag(db, email),
+        ]);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
         await db.from("verify_code").delete().eq("email", email);
-        const insider = await getInsiderFlag(db, email);
         return respond(req, {
           ok: true,
           msg: "✅ 验证成功",
@@ -2517,9 +2550,11 @@ export default {
         if (!data) return respond(req, { ok: false, msg: isShared ? "共用账户尚未初始化，请联系站长执行最新数据库迁移" : "该邮箱尚未注册" });
         const ok = await (await getBcrypt()).compare(password, data.password_hash);
         if (!ok) return respond(req, { ok: false, msg: "密码错误" });
-        const banned = await getBanRecord(db, email);
+        const [banned, insider] = await Promise.all([
+          getBanRecord(db, email),
+          getInsiderFlag(db, email),
+        ]);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
-        const insider = await getInsiderFlag(db, email);
         return respond(req, {
           ok: true,
           msg: "登录成功",
@@ -2579,9 +2614,11 @@ export default {
         if (!passwordRow) return respond(req, { ok: false, msg: "用户名或密码错误。" });
         const passwordOk = await (await getBcrypt()).compare(password, passwordRow.password_hash);
         if (!passwordOk) return respond(req, { ok: false, msg: "用户名或密码错误。" });
-        const banned = await getBanRecord(db, email);
+        const [banned, insider] = await Promise.all([
+          getBanRecord(db, email),
+          getInsiderFlag(db, email),
+        ]);
         if (banned) return bannedResponse(req, String(banned.reason || ""));
-        const insider = await getInsiderFlag(db, email);
         return respond(req, {
           ok: true,
           msg: "登录成功",
@@ -2954,10 +2991,12 @@ export default {
       if (type === "check-token") {
         try {
           const email = await authenticate(body.token);
-          const sharedSetting = await getSharedAccountSetting(db);
+          const [sharedSetting, insider, usernameAccount] = await Promise.all([
+            getSharedAccountSetting(db),
+            getInsiderFlag(db, email),
+            loadUsernameAccount(db, email),
+          ]);
           const isShared = isSharedEmail(email, sharedSetting);
-          const insider = await getInsiderFlag(db, email);
-          const usernameAccount = await loadUsernameAccount(db, email);
           return respond(req, {
             ok: true,
             msg: "身份有效",

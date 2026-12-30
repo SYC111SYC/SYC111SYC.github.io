@@ -959,7 +959,7 @@ a { color: inherit; }
     { key: "board", label: "棋类" },
     { key: "coming", label: "即将上架" }
   ];
-  const STORE_CONFIG_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/admin-console";
+  const STORE_CONFIG_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/admin-console?forceFunctionRegion=ap-northeast-1";
   function priceInfo(basePrice, discount) {
     const base = basePrice === null || basePrice === undefined ? null : Number(basePrice);
     if (base === null || !Number.isFinite(base)) {

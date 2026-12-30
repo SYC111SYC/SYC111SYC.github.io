@@ -6241,7 +6241,7 @@ window.catballIsSharedAccount = function () {
            ========================================================= */
         const LOTTERY_COST = 100;
         const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
-        const ACCOUNT_API_URL = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code';
+        const ACCOUNT_API_URL = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code?forceFunctionRegion=ap-northeast-1';
         const lotteryToggle = document.getElementById('lotteryToggle');
         const lotteryEntryLabel = document.getElementById('lotteryEntryLabel');
         const lotteryPanel = document.getElementById('lotteryPanel');
@@ -7616,7 +7616,7 @@ window.catballIsSharedAccount = function () {
            吉运礼品码：抽到 小吉 / 中吉 / 大吉 时，后端摇号并发送邮件礼品码
            ========================================================= */
         const FORTUNE_GIFT_KEY = 'catball_fortune_gift_v1';
-        const FORTUNE_GIFT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/fortune-gift';
+        const FORTUNE_GIFT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/fortune-gift?forceFunctionRegion=ap-northeast-1';
         const FORTUNE_GIFT_RULES = {
             '小吉': { rate: 45, range: '5~20' },
             '中吉': { rate: 60, range: '15~40' },
@@ -8040,7 +8040,7 @@ window.catballIsSharedAccount = function () {
             var STREAK_KEY = 'catball_fortune_streak_v1';   // 签到连续天数（复用签到存档）
             var CLAIMED_KEY = 'catball_sign_code_claims_v1'; // 已领取档位数量
             var CODES_KEY = 'catball_sign_codes_v1';      // 本机已生成的礼品码记录
-            var CREATE_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/createcode';
+            var CREATE_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/createcode?forceFunctionRegion=ap-northeast-1';
 
             var DAYS_PER_CODE = 7;
             var POINTS_MIN = 15;
@@ -8464,7 +8464,7 @@ window.catballIsSharedAccount = function () {
   'use strict';
   const STATE_KEY = 'catball_chat_state_v1';
   const AUTO_KEY = 'catball_chat_auto_sync_v1';
-  const CHAT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/chat-api';
+  const CHAT_API = 'https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/chat-api?forceFunctionRegion=ap-northeast-1';
   const MAX_MESSAGES = 160;
   const MAX_OUTBOX = 300;
   const SYNC_INTERVAL = 60000;

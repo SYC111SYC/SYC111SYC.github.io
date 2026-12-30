@@ -1,12 +1,12 @@
 (() => {
   "use strict";
 
-  const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code";
+  const API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code?forceFunctionRegion=ap-northeast-1";
   const IS_PREVIEW = /^\/preview(?:\/|$)/.test(location.pathname);
   const STATE_ACTION = IS_PREVIEW ? "preview-load" : "load";
   const SYNC_ACTION = IS_PREVIEW ? "preview-sync" : "sync";
-  const REDEEM_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/redeem";
-  const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices";
+  const REDEEM_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/redeem?forceFunctionRegion=ap-northeast-1";
+  const NOTICES_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/notices?forceFunctionRegion=ap-northeast-1";
   const NOTICE_SEEN_KEY = "catball_notice_seen_v1";
   const SESSION_KEY = "catball_account_session_v1";
   const SHARED_DEFAULT_EMAIL = "public@catball.local";
@@ -48,6 +48,8 @@
   let changeVersion = 0;
   let syncTimer = null;
   let syncPromise = null;
+  let syncRetryTimer = null;
+  let syncFailureCount = 0;
   let hydrationPromise = null;
   let nickname = "";
   let authMode = "code";
@@ -1642,8 +1644,23 @@
     STATE_ACTION
   ]);
   const RETRYABLE_HTTP_STATUS = new Set([408, 429, 500, 502, 503, 504]);
-  const REQUEST_TIMEOUT_MS = 30000;
-  const READ_TIMEOUT_MS = 15000;
+  // 登录/验证码要走 SMTP，给邮件服务留出建连时间；普通同步仍保持较短超时，失败后由后台自动重试。
+  const REQUEST_TIMEOUT_MS = 35000;
+  const READ_TIMEOUT_MS = 18000;
+  const LONG_ACTION_TIMEOUT_MS = 45000;
+  const LONG_TIMEOUT_ACTIONS = new Set([
+    "send",
+    "send-reset-code",
+    "verify",
+    "login-password",
+    "login-username",
+    "register",
+    "register-username",
+    "reset-password",
+    "set-username-password",
+    "transfer-send-code",
+    "transfer-verify"
+  ]);
 
   function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
@@ -1659,7 +1676,9 @@
   async function request(type, payload = {}, options = {}) {
     const readOnly = READ_RETRY_ACTIONS.has(type);
     const attempts = Number.isInteger(options.attempts) ? options.attempts : (readOnly ? 1 : 0);
-    const timeoutMs = Number(options.timeoutMs) || (readOnly ? READ_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+    const timeoutMs = Number(options.timeoutMs) || (LONG_TIMEOUT_ACTIONS.has(type)
+      ? LONG_ACTION_TIMEOUT_MS
+      : (readOnly ? READ_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
     let lastError = null;
     for (let attempt = 0; attempt <= attempts; attempt += 1) {
       const controller = new AbortController();
@@ -1686,9 +1705,10 @@
         return data;
       } catch (error) {
         lastError = error;
+        if (error && typeof error === "object" && Object.isExtensible(error)) error.requestType = type;
         if (attempt >= attempts || !isTransientRequestError(error)) throw error;
-        // 第一次可能是 Edge Function 冷启动或线路抖动，短暂等待后再试一次。
-        await wait(700);
+        // 冷启动或线路抖动：退避后重试，读请求最多重试一次。
+        await wait(800 + attempt * 700);
       } finally {
         clearTimeout(timeout);
       }
@@ -1697,8 +1717,18 @@
   }
 
   function networkMessage(error) {
+    const type = error && error.requestType;
     if (error && error.name === "AbortError") {
+      if (type === "send" || type === "send-reset-code") {
+        return "验证码发送超时，请检查网络后重试；已注册用户可以直接使用密码登录";
+      }
+      if (type === STATE_ACTION || type === SYNC_ACTION) {
+        return "云存档连接超时，修改已保存在本机，恢复网络后会自动重试同步";
+      }
       return "云端响应超时，请重试；如果仍然失败，请切换 Wi‑Fi/移动数据后再试";
+    }
+    if (type === STATE_ACTION || type === SYNC_ACTION) {
+      return "云存档连接失败，修改已保存在本机，联网后会自动重试";
     }
     return "网络连接失败，请检查网络后重试（必要时切换 Wi‑Fi/移动数据）";
   }
@@ -1719,6 +1749,9 @@
     if (countdown > 0) return;
     ui.send.disabled = true;
     setLoginMessage("正在发送验证码…");
+    const slowTimer = setTimeout(() => {
+      setLoginMessage("邮件服务响应较慢，仍在发送，请不要关闭弹窗…");
+    }, 8000);
     try {
       const data = await request("send", { email });
       setLoginMessage(data.msg || (data.ok ? "验证码已发送，请查收（垃圾箱也看一下）" : "发送失败"), !data.ok);
@@ -1726,6 +1759,7 @@
     } catch (error) {
       setLoginMessage(networkMessage(error), true);
     } finally {
+      clearTimeout(slowTimer);
       ui.send.disabled = countdown > 0;
     }
   }
@@ -1859,7 +1893,22 @@
     hydrated = false;
     updateUi();
     setLoginMessage("登录成功，正在读取云存档…");
-    const loaded = await hydrate(true);
+    let loaded = false;
+    try {
+      loaded = await hydrate(true);
+    } catch (error) {
+      // 登录令牌已经有效，不能因为云存档读取超时把用户退回未登录状态。
+      console.error("登录成功但云存档读取失败", error);
+      hydrated = false;
+      if (!snapshot) applyLocalState(readLocalState());
+      setSyncStatus("已登录，云端存档将在网络恢复后自动读取");
+      updateUi();
+      notify("登录成功；云端存档读取较慢，稍后会自动同步");
+      ui.overlay.hidden = true;
+      clearAccountUiState();
+      finishLogin(true);
+      return true;
+    }
     if (!loaded) {
       session = null;
       hydrated = false;
@@ -1871,7 +1920,7 @@
       finishLogin(false);
       return false;
     }
-    await loadNickname();
+    await Promise.all([loadNickname(), loadMembership(false)]);
     ui.loginPassword.value = "";
     ui.overlay.hidden = true;
     clearAccountUiState();
@@ -2416,6 +2465,8 @@
 
   function applyRemoteState(state, nextRevision, reason = "cloud") {
     clearTimeout(syncTimer);
+    clearTimeout(syncRetryTimer);
+    syncFailureCount = 0;
     snapshot = normalizeState(state);
     revision = Number.isSafeInteger(Number(nextRevision)) ? Number(nextRevision) : 0;
     dirty = false;
@@ -2473,6 +2524,8 @@
 
   function expireSession() {
     clearTimeout(syncTimer);
+    clearTimeout(syncRetryTimer);
+    syncFailureCount = 0;
     session = null;
     snapshot = null;
     revision = 0;
@@ -2543,10 +2596,25 @@
     return true;
   }
 
+  function scheduleSyncRetry() {
+    if (!session || !hydrated || !dirty) return;
+    clearTimeout(syncRetryTimer);
+    // 2s、4s、8s、16s、30s 退避；恢复网络或页面重新可见时也会立刻触发。
+    const delay = Math.min(30000, 2000 * Math.pow(2, Math.min(syncFailureCount, 4)));
+    syncFailureCount += 1;
+    syncRetryTimer = setTimeout(() => {
+      if (session && hydrated && dirty) syncNow();
+    }, delay);
+  }
+
   function syncNow() {
     if (!session || !hydrated) return Promise.resolve(false);
     if (syncPromise) return syncPromise;
-    if (!dirty) return Promise.resolve(true);
+    if (!dirty) {
+      clearTimeout(syncRetryTimer);
+      syncFailureCount = 0;
+      return Promise.resolve(true);
+    }
     clearTimeout(syncTimer);
     const versionAtStart = changeVersion;
     const state = readLocalState();
@@ -2555,14 +2623,19 @@
       try {
         const ok = await pushState(state, revision);
         if (ok) {
+          syncFailureCount = 0;
+          clearTimeout(syncRetryTimer);
           dirty = changeVersion !== versionAtStart;
           if (dirty) syncTimer = setTimeout(syncNow, 800);
+        } else if (dirty) {
+          scheduleSyncRetry();
         }
         return ok;
       } catch (error) {
         dirty = true;
-        setSyncStatus("同步失败，联网后自动重试");
+        setSyncStatus("同步失败，修改已保存在本机，将自动重试");
         console.error("猫球云存档同步失败", error);
+        scheduleSyncRetry();
         return false;
       } finally {
         syncPromise = null;

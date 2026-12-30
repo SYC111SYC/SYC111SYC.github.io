@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code";
+  var API_URL = "https://sshcmvydvckqkbmvdjvj.supabase.co/functions/v1/send-verify-code?forceFunctionRegion=ap-northeast-1";
   var SESSION_KEY = "catball_account_session_v1";
   var GATE_ID = "pgGate";
   var STYLE_ID = "pgGuardStyle";
