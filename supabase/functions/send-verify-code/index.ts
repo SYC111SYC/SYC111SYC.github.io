@@ -2407,15 +2407,28 @@ export default {
         if (isSharedEmail(email, sharedSetting)) {
           return respond(req, { ok: false, msg: "共用账户请使用密码登录，不需要验证码" });
         }
-        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-        console.log(`[send] email=${email}`);
-        const { error } = await db.from("verify_code").upsert(
-          { email, code, expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString() },
-          { onConflict: "email" }
-        );
-        if (error) throw error;
+        // 同一邮箱 15 分钟内复用同一验证码：重复点击“获取验证码”不会让先前邮件里的码失效，
+        // 也避免弱网下“请求超时但邮件其实已发出”后，用户拿到的旧码无法登录。
+        const { data: existing, error: existingError } = await db.from("verify_code")
+          .select("code,expires_at")
+          .eq("email", email)
+          .maybeSingle();
+        if (existingError) throw existingError;
+        const stillValid = existing && existing.expires_at &&
+          new Date(existing.expires_at).getTime() > Date.now();
+        const code = stillValid && existing.code
+          ? String(existing.code)
+          : String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+        console.log(`[send] email=${email} reuse=${Boolean(stillValid)}`);
+        if (!stillValid) {
+          const { error } = await db.from("verify_code").upsert(
+            { email, code, expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString() },
+            { onConflict: "email" }
+          );
+          if (error) throw error;
+        }
         await sendLoginEmail(email, code);
-        return respond(req, { ok: true, msg: "验证码已发送，请查收（垃圾箱也看一下）" });
+        return respond(req, { ok: true, msg: "验证码已发送，15 分钟内有效，请查收（垃圾箱也看一下）" });
       }
       if (type === "verify") {
         const email = normalizeEmail(body.email);
