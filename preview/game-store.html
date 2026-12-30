@@ -1191,6 +1191,7 @@ a { color: inherit; }
   }
 
   function cardHtml(game) {
+    refreshProductPrice(game);
     const isOwned = game.id === "catball-fight" && owned();
     const isComing = game.status === "coming";
     const price = isOwned ? '<span class="game-price">已拥有</span>' : storePriceHtml(game);
@@ -1328,6 +1329,7 @@ a { color: inherit; }
 
   function renderDlcSection() {
     if (!els.detailDlc) return;
+    DLCS.forEach(refreshProductPrice);
     const list = viewState.gameId ? gameDlcs(viewState.gameId) : [];
     els.detailDlc.hidden = list.length === 0;
     if (!list.length) {
@@ -1355,6 +1357,7 @@ a { color: inherit; }
   function renderDlcDetail() {
     const dlc = DLC_BY_ID[activeDlcId];
     if (!dlc) return;
+    refreshProductPrice(dlc);
     const isDlcOwned = dlcOwned(dlc);
     els.dlcBadge.textContent = "DLC";
     els.dlcBadge.className = "detail-badge" + (isDlcOwned ? " owned" : "");
@@ -1425,6 +1428,7 @@ a { color: inherit; }
   function renderDetail() {
     const game = gameById(viewState.gameId);
     if (!game) return;
+    refreshProductPrice(game);
     const isOwned = game.id === "catball-fight" && owned();
     const isComing = game.status === "coming";
     const isFree = game.status === "free";
@@ -1792,6 +1796,9 @@ a { color: inherit; }
   applyTheme(document.documentElement.dataset.theme);
   renderAll();
   loadStoreConfig().then(function () { renderAll(); });
+  setInterval(function () {
+    if (viewState.view === "catalog" && !viewState.gameId && !activeDlcId) renderCatalog();
+  }, 60000);
   const acc = getAccount();
   if (acc && acc.ready) {
     acc.ready.then(function () {
