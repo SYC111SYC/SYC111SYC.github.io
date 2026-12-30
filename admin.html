@@ -125,6 +125,32 @@ tbody tr:hover{background:#f8fbff}
 .insider-approve:disabled,.insider-reject:disabled{opacity:.5;cursor:not-allowed}
 .insider-empty{font-size:12px;color:#94a3b8;padding:12px 2px}
 .notice-card{grid-column:1/-1}
+.store-card{grid-column:1/-1}
+.store-items{display:flex;flex-direction:column;gap:11px}
+.store-product{border:1px solid #e8edf5;border-radius:12px;background:#fbfdff;padding:13px 14px}
+.store-product-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.store-product-head strong{font-size:14px;color:#0f172a}
+.store-product-type{font-size:11px;color:#64748b;border:1px solid #e2e8f0;border-radius:5px;padding:1px 6px;background:#fff}
+.store-product-id{font-size:11px;color:#94a3b8;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.store-hide{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#be123c;font-weight:700;cursor:pointer;user-select:none}
+.store-hide input{width:15px;height:15px;accent-color:#dc2626}
+.store-product-grid{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px}
+.store-product .field{margin-bottom:9px}
+.store-product .field label{font-size:12px;margin-bottom:4px}
+.store-product input[type=text],.store-product input[type=number],.store-product textarea,.store-product select,.store-product input[type=datetime-local]{width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;background:#fff;font-size:12px;outline:none}
+.store-product input:focus,.store-product textarea:focus,.store-product select:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(147,197,253,.2)}
+.store-product textarea{min-height:52px;resize:vertical;line-height:1.55}
+.store-discount{border-top:1px dashed #e2e8f0;padding-top:10px;display:grid;grid-template-columns:auto 120px 100px minmax(150px,1fr) minmax(150px,1fr) minmax(120px,auto);gap:8px;align-items:end}
+.store-discount label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#475569;white-space:nowrap;min-height:32px}
+.store-discount input[type=checkbox]{width:15px;height:15px;accent-color:#2563eb}
+.store-discount .store-discount-label{font-size:11px;color:#64748b;margin-bottom:4px;display:block;font-weight:600}
+.store-discount-state{font-size:11px;line-height:1.5;color:#64748b;padding-bottom:8px}
+.store-discount-state.live{color:#15803d;font-weight:700}
+.store-discount-state.bad{color:#be123c}
+.store-price-preview{font-size:11px;color:#64748b;margin-top:6px}
+.store-price-preview b{color:#0f172a}
+@media(max-width:980px){.store-product-grid{grid-template-columns:1fr}.store-discount{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.store-discount{grid-template-columns:1fr}.store-discount-state{padding-bottom:0}}
 .notice-grid{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:14px}
 .notice-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .notice-body{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;resize:vertical;background:#fff;line-height:1.6;min-height:156px}
@@ -328,6 +354,24 @@ tbody tr:hover{background:#f8fbff}
       </div>
     </section>
 
+    <section class="card store-card" id="storeCard">
+      <div class="card-head">
+        <h2>游戏商店</h2>
+        <span class="stat" id="storeStat">加载中…</span>
+        <div class="spacer"></div>
+        <a class="mini-btn" href="./game-store.html" target="_blank" rel="noopener" style="text-decoration:none">打开商店</a>
+        <button class="mini-btn" id="storeReload" type="button">刷新</button>
+      </div>
+      <div class="card-body">
+        <div class="hint">修改名称、售价和描述会直接同步到 Game Store；勾选「隐藏」后该商品会从仓库列表和搜索中移除，已购买玩家的入库记录不受影响。折扣支持按百分比减价或按固定积分减价，开始和结束时间按本机时区填写。</div>
+        <div class="store-items" id="storeItems"><span class="insider-empty">加载中…</span></div>
+        <div class="actions">
+          <button class="btn primary" id="storeSave" type="button" disabled>保存全部修改</button>
+        </div>
+        <div class="status" id="storeStatus"></div>
+      </div>
+    </section>
+
     <section class="card" id="sharedCard">
       <div class="card-head">
         <h2>共用账户 PUBLIC</h2>
@@ -404,6 +448,9 @@ let insiderBusy = false;
 let sharedData = null;
 let sharedBusy = false;
 let sharedLoading = false;
+let storeData = null;
+let storeBusy = false;
+let storeLoading = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -621,7 +668,7 @@ async function init() {
     return;
   }
   showMain(user?.email || "站长");
-  await Promise.all([loadUsers(), loadNotices(), loadInsider(), loadShared()]);
+  await Promise.all([loadUsers(), loadNotices(), loadInsider(), loadShared(), loadStore()]);
 }
 
 $("loginBtn").onclick = async () => {
@@ -633,7 +680,7 @@ $("loginBtn").onclick = async () => {
   }
 };
 
-$("reloadBtn").onclick = () => { loadUsers(); loadNotices(); loadInsider(); };
+$("reloadBtn").onclick = () => { loadUsers(); loadNotices(); loadInsider(); loadStore(); };
 $("search").oninput = renderTable;
 
 $("selectAll").onchange = (event) => {
@@ -814,6 +861,216 @@ async function loadInsider() {
     insiderLoading = false;
   }
 }
+
+function toDateTimeLocal(value) {
+  const date = new Date(Number(value) || 0);
+  if (!Number.isFinite(date.getTime()) || !Number(value)) return "";
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromDateTimeLocal(value) {
+  if (!value) return 0;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
+function storeDiscountText(item, discount) {
+  if (!discount || discount.enabled !== true) return "未开启折扣";
+  const now = Date.now();
+  const start = Number(discount.startAt) || 0;
+  const end = Number(discount.endAt) || 0;
+  if (start && now < start) return "未开始 · " + formatDate(start);
+  if (end && now >= end) return "已结束 · " + formatDate(end);
+  if (end) return "进行中 · 到 " + formatDate(end);
+  return "进行中 · 无结束时间";
+}
+
+function storeDiscountClass(item, discount) {
+  if (!discount || discount.enabled !== true) return "";
+  const now = Date.now();
+  const start = Number(discount.startAt) || 0;
+  const end = Number(discount.endAt) || 0;
+  if ((start && now < start) || (end && now >= end)) return "bad";
+  return "live";
+}
+
+function storePricePreviewText(basePrice, discount) {
+  if (basePrice === null || basePrice === undefined || basePrice === "") return "售价待定";
+  const base = Number(basePrice);
+  if (!Number.isFinite(base)) return "售价格式不正确";
+  if (!discount || discount.enabled !== true) return "当前售价 " + base + " 积分";
+  const value = Math.max(0, Number(discount.value) || 0);
+  const current = discount.type === "amount"
+    ? Math.max(0, base - value)
+    : Math.round(base * (100 - Math.min(100, value)) / 100);
+  return "折后 " + current + " 积分（原价 " + base + " 积分）";
+}
+
+function readStoreDiscount(card) {
+  const enabled = card.querySelector('[data-field="discountEnabled"]').checked;
+  const type = card.querySelector('[data-field="discountType"]').value === "amount" ? "amount" : "percent";
+  const value = Number(card.querySelector('[data-field="discountValue"]').value) || 0;
+  const startAt = fromDateTimeLocal(card.querySelector('[data-field="discountStartAt"]').value);
+  const endAt = fromDateTimeLocal(card.querySelector('[data-field="discountEndAt"]').value);
+  return { enabled, type, value, startAt, endAt };
+}
+
+function updateStoreCardPreview(card) {
+  const baseInput = card.querySelector('[data-field="price"]');
+  const preview = card.querySelector(".store-price-preview");
+  if (preview && baseInput) {
+    const raw = baseInput.value.trim();
+    preview.innerHTML = "折后预览：<b>" + esc(storePricePreviewText(raw === "" ? null : Number(raw), readStoreDiscount(card))) + "</b>";
+  }
+  const state = card.querySelector(".store-discount-state");
+  if (state) {
+    const discount = readStoreDiscount(card);
+    state.textContent = storeDiscountText(null, discount);
+    state.className = "store-discount-state " + storeDiscountClass(null, discount);
+  }
+}
+
+function renderStore() {
+  const data = storeData || { items: [], updatedAt: null, setupRequired: false };
+  const items = Array.isArray(data.items) ? data.items : [];
+  $("storeStat").textContent = data.setupRequired
+    ? "数据库未初始化"
+    : data.updatedAt
+      ? "已同步 · " + formatDate(data.updatedAt)
+      : "使用默认配置";
+  if (!items.length) {
+    $("storeItems").innerHTML = '<span class="insider-empty">还没有商品配置。请确认后台函数已部署。</span>';
+    $("storeSave").disabled = true;
+    return;
+  }
+  $("storeItems").innerHTML = items.map((item) => {
+    const discount = item.discount || { enabled: false, type: "percent", value: 20, startAt: 0, endAt: 0 };
+    const typeLabel = item.type === "dlc" ? "DLC" : "游戏";
+    return `<div class="store-product" data-store-id="${esc(item.id)}" data-store-type="${esc(item.type)}">
+      <div class="store-product-head">
+        <strong>${esc(item.title)}</strong>
+        <span class="store-product-type">${typeLabel}</span>
+        <span class="store-product-id">${esc(item.id)}</span>
+        <label class="store-hide"><input type="checkbox" data-field="hidden" ${item.hidden ? "checked" : ""}> 隐藏</label>
+      </div>
+      <div class="store-product-grid">
+        <div class="field">
+          <label>显示名称</label>
+          <input type="text" data-field="title" maxlength="80" value="${esc(item.title)}">
+        </div>
+        <div class="field">
+          <label>售价（积分，留空为待定）</label>
+          <input type="number" data-field="price" min="0" max="1000000000" step="1" value="${item.price == null ? "" : esc(item.price)}">
+        </div>
+      </div>
+      <div class="field">
+        <label>商店描述</label>
+        <textarea data-field="description" maxlength="800">${esc(item.description || "")}</textarea>
+      </div>
+      <div class="store-discount">
+        <label><input type="checkbox" data-field="discountEnabled" ${discount.enabled ? "checked" : ""}> 定时折扣</label>
+        <div>
+          <span class="store-discount-label">折扣方式</span>
+          <select data-field="discountType">
+            <option value="percent" ${discount.type !== "amount" ? "selected" : ""}>减百分比</option>
+            <option value="amount" ${discount.type === "amount" ? "selected" : ""}>减积分</option>
+          </select>
+        </div>
+        <div>
+          <span class="store-discount-label">折扣数值</span>
+          <input type="number" data-field="discountValue" min="1" max="100" step="1" value="${esc(discount.value || (discount.type === "amount" ? 100 : 20))}">
+        </div>
+        <div>
+          <span class="store-discount-label">开始时间</span>
+          <input type="datetime-local" data-field="discountStartAt" value="${toDateTimeLocal(discount.startAt)}">
+        </div>
+        <div>
+          <span class="store-discount-label">结束时间</span>
+          <input type="datetime-local" data-field="discountEndAt" value="${toDateTimeLocal(discount.endAt)}">
+        </div>
+        <div class="store-discount-state ${storeDiscountClass(item, discount)}">${esc(storeDiscountText(item, discount))}</div>
+      </div>
+      <div class="store-price-preview">折后预览：<b>${esc(storePricePreviewText(item.price, discount))}</b></div>
+    </div>`;
+  }).join("");
+  $("storeSave").disabled = Boolean(data.setupRequired) || storeBusy;
+}
+
+async function loadStore() {
+  if (storeLoading) return;
+  storeLoading = true;
+  $("storeStat").textContent = "加载中…";
+  try {
+    storeData = await api("admin-store-config");
+    renderStore();
+  } catch (error) {
+    storeData = null;
+    $("storeStat").textContent = "读取失败";
+    $("storeItems").innerHTML = `<span class="insider-empty">${esc(error.code === "SETUP_REQUIRED" ? "请先执行站点设置数据库迁移" : error.message)}</span>`;
+    $("storeSave").disabled = true;
+  } finally {
+    storeLoading = false;
+  }
+}
+
+function collectStoreItems() {
+  const cards = Array.from(document.querySelectorAll(".store-product"));
+  if (!cards.length) throw new Error("没有可保存的商品");
+  return cards.map((card) => {
+    const id = card.getAttribute("data-store-id") || "";
+    const type = card.getAttribute("data-store-type") === "dlc" ? "dlc" : "game";
+    const title = card.querySelector('[data-field="title"]').value.trim();
+    const description = card.querySelector('[data-field="description"]').value.trim();
+    const rawPrice = card.querySelector('[data-field="price"]').value.trim();
+    const price = rawPrice === "" ? null : Number(rawPrice);
+    const discount = readStoreDiscount(card);
+    if (!title) throw new Error(`${id} 的显示名称不能为空`);
+    if (description.length > 800) throw new Error(`${title} 的描述最多 800 个字`);
+    if (price !== null && (!Number.isInteger(price) || price < 0 || price > 1000000000)) {
+      throw new Error(`${title} 的售价必须是 0~1000000000 的整数`);
+    }
+    if (price === null && type === "game" && id !== "next-catball-game") {
+      throw new Error(`${title} 的售价不能留空；只有未定价的筹备中商品可以留空`);
+    }
+    if (discount.enabled) {
+      if (!discount.startAt || !discount.endAt) throw new Error(`${title} 的折扣需要填写开始和结束时间`);
+      if (discount.endAt <= discount.startAt) throw new Error(`${title} 的折扣结束时间必须晚于开始时间`);
+      if (!Number.isInteger(discount.value) || discount.value < 1) throw new Error(`${title} 的折扣数值必须大于 0`);
+      if (discount.type === "percent" && discount.value > 100) throw new Error(`${title} 的百分比折扣不能超过 100`);
+    }
+    return { id, type, title, price, description, hidden: card.querySelector('[data-field="hidden"]').checked, discount };
+  });
+}
+
+async function saveStore() {
+  if (storeBusy) return;
+  let items;
+  try {
+    items = collectStoreItems();
+  } catch (error) {
+    $("storeStatus").className = "status bad";
+    $("storeStatus").textContent = error.message;
+    return;
+  }
+  storeBusy = true;
+  $("storeSave").disabled = true;
+  $("storeStatus").className = "status";
+  $("storeStatus").textContent = "正在保存商店设置…";
+  try {
+    storeData = await api("admin-store-save", { items });
+    $("storeStatus").className = "status ok";
+    $("storeStatus").textContent = "已保存，刷新 Game Store 页面即可看到名称、售价、描述、隐藏和折扣变化。";
+    renderStore();
+  } catch (error) {
+    $("storeStatus").className = "status bad";
+    $("storeStatus").textContent = `保存失败：${error.message}`;
+  } finally {
+    storeBusy = false;
+    $("storeSave").disabled = false;
+  }
+}
+
 
 function renderShared() {
   const data = sharedData || { enabled: false, username: "PUBLIC", email: "public@catball.local" };
@@ -1066,6 +1323,25 @@ async function sendTo(emails, label) {
   }
 }
 
+$("storeReload").onclick = () => loadStore();
+$("storeSave").onclick = () => saveStore();
+$("storeItems").addEventListener("input", (event) => {
+  const card = event.target.closest(".store-product");
+  if (card) updateStoreCardPreview(card);
+});
+$("storeItems").addEventListener("change", (event) => {
+  const card = event.target.closest(".store-product");
+  if (!card) return;
+  if (event.target.matches('[data-field="discountEnabled"]')) {
+    const start = card.querySelector('[data-field="discountStartAt"]');
+    const end = card.querySelector('[data-field="discountEndAt"]');
+    if (event.target.checked) {
+      if (!start.value) start.value = toDateTimeLocal(Date.now());
+      if (!end.value) end.value = toDateTimeLocal(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    }
+  }
+  updateStoreCardPreview(card);
+});
 $("insiderReload").onclick = () => loadInsider();
 $("insiderAccessToggle").onchange = (event) => setInsiderAccess(event.target.checked);
 $("sharedReload").onclick = () => loadShared();

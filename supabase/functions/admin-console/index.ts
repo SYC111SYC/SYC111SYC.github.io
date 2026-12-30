@@ -453,6 +453,217 @@ async function handleSend(adminEmail: string, body: Record<string, unknown>) {
   });
 }
 
+const STORE_DEFAULT_ITEMS = [
+  {
+    id: "catball-fight",
+    type: "game",
+    title: "Catball Fight",
+    price: 950,
+    description: "随机武器、宠物、职业与装备；支持人机对战、本地双人分屏和大战场组队。许可证绑定猫球小站账号。",
+  },
+  {
+    id: "catball-chess",
+    type: "game",
+    title: "猫球象棋",
+    price: 0,
+    description: "和猫球 AI 下一盘完整国际象棋，支持多档难度、积分奖励和棋谱回看。免费网页版，打开即玩。",
+  },
+  {
+    id: "catball-arena",
+    type: "game",
+    title: "猫球对决",
+    price: 0,
+    description: "猫球竞技场的网页版入口：人机对战、本地双人、大战场和多种模式。免费网页版，打开即玩。",
+  },
+  {
+    id: "next-catball-game",
+    type: "game",
+    title: "下一款猫球游戏",
+    price: null,
+    description: "更多猫球宇宙作品正在制作。上架后会出现在这里，也会进入已购买玩家的已入库列表。",
+  },
+  {
+    id: "catball-fight-wenyan",
+    type: "dlc",
+    title: "文言语言包",
+    price: 30,
+    description: "314 条界面文案的文言译本，覆盖主菜单、战斗 HUD、结算、暂停、账号、职业、宠物和装备等界面。不修改游戏本体，安装后可在语言下拉框随时切回简体中文。",
+  },
+];
+
+function normalizeStoreDiscount(value: unknown) {
+  const source = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const type = source.type === "amount" ? "amount" : "percent";
+  const rawValue = Number(source.value);
+  const valueNumber = Number.isFinite(rawValue) ? Math.max(0, Math.trunc(rawValue)) : 0;
+  const rawStart = Number(source.startAt);
+  const rawEnd = Number(source.endAt);
+  return {
+    enabled: source.enabled === true,
+    type,
+    value: valueNumber,
+    startAt: Number.isFinite(rawStart) && rawStart > 0 ? Math.trunc(rawStart) : 0,
+    endAt: Number.isFinite(rawEnd) && rawEnd > 0 ? Math.trunc(rawEnd) : 0,
+  };
+}
+
+function storeDefaultItems() {
+  return STORE_DEFAULT_ITEMS.map((item) => ({
+    ...item,
+    hidden: false,
+    discount: normalizeStoreDiscount({ enabled: false }),
+  }));
+}
+
+function sanitizeStoreItem(value: unknown) {
+  if (!value || typeof value !== "object") throw new Error("商品配置格式不正确");
+  const raw = value as Record<string, unknown>;
+  const id = String(raw.id || "").trim();
+  const definition = STORE_DEFAULT_ITEMS.find((item) => item.id === id);
+  if (!definition) throw new Error(`未知商品：${id || "（空）"}`);
+
+  const title = String(raw.title ?? definition.title).trim().slice(0, 80) || definition.title;
+  const description = String(raw.description ?? definition.description).trim().slice(0, 800);
+  let price: number | null = definition.price;
+  if (raw.price === null) {
+    price = null;
+  } else if (raw.price !== undefined && raw.price !== "") {
+    const number = Number(raw.price);
+    if (!Number.isFinite(number) || number < 0 || number > 1000000000 || !Number.isInteger(number)) {
+      throw new Error(`${definition.title} 的售价必须是 0~1000000000 的整数`);
+    }
+    price = number;
+  }
+
+  const discount = normalizeStoreDiscount(raw.discount);
+  if (discount.enabled) {
+    if (discount.type === "percent" && (discount.value < 1 || discount.value > 100)) {
+      throw new Error(`${definition.title} 的百分比折扣必须在 1~100 之间`);
+    }
+    if (discount.type === "amount" && discount.value < 1) {
+      throw new Error(`${definition.title} 的积分折扣必须大于 0`);
+    }
+    if (discount.startAt && discount.endAt && discount.endAt <= discount.startAt) {
+      throw new Error(`${definition.title} 的折扣结束时间必须晚于开始时间`);
+    }
+  }
+
+  return {
+    id,
+    type: definition.type,
+    title,
+    price,
+    description,
+    hidden: raw.hidden === true,
+    discount,
+  };
+}
+
+async function readStoreSettings() {
+  const db = await getDb();
+  const { data, error } = await db.from("catball_site_settings")
+    .select("value,updated_at")
+    .eq("key", "store_catalog")
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") {
+      return { items: storeDefaultItems(), updatedAt: null, setupRequired: true, savedIds: [] };
+    }
+    throw error;
+  }
+  const value = data?.value && typeof data.value === "object"
+    ? data.value as Record<string, unknown>
+    : {};
+  const rawItems = Array.isArray(value.items)
+    ? value.items
+    : value.items && typeof value.items === "object"
+      ? Object.values(value.items as Record<string, unknown>)
+      : [];
+  const saved = new Map<string, Record<string, unknown>>();
+  for (const item of rawItems) {
+    if (!item || typeof item !== "object") continue;
+    const id = String((item as Record<string, unknown>).id || "");
+    if (id) saved.set(id, item as Record<string, unknown>);
+  }
+  const items = storeDefaultItems().map((definition) => {
+    const override = saved.get(definition.id);
+    if (!override) return definition;
+    try {
+      return sanitizeStoreItem({ ...definition, ...override, id: definition.id });
+    } catch {
+      return definition;
+    }
+  });
+  return { items, updatedAt: data?.updated_at || null, setupRequired: false, savedIds: Array.from(saved.keys()) };
+}
+
+async function handleStoreCatalog() {
+  try {
+    const state = await readStoreSettings();
+    return respond({
+      ok: true,
+      setupRequired: state.setupRequired,
+      updatedAt: state.updatedAt,
+      items: state.items.filter((item) => state.savedIds.includes(item.id)),
+    });
+  } catch (error) {
+    console.error("store-catalog failed", error);
+    return respond({ ok: false, msg: "商店配置读取失败，暂时使用本地默认数据" }, 500);
+  }
+}
+
+async function handleStoreConfig(adminEmail: string) {
+  if (!adminEmails().includes(adminEmail)) {
+    return respond({ ok: false, code: "FORBIDDEN", msg: "只有站长账户可以管理游戏商店" }, 403);
+  }
+  try {
+    const state = await readStoreSettings();
+    return respond({
+      ok: true,
+      setupRequired: state.setupRequired,
+      updatedAt: state.updatedAt,
+      items: state.items,
+    });
+  } catch (error) {
+    console.error("admin-store-config failed", error);
+    return respond({ ok: false, msg: "商店配置读取失败，请先确认数据库已初始化" }, 500);
+  }
+}
+
+async function handleStoreSave(adminEmail: string, body: Record<string, unknown>) {
+  if (!adminEmails().includes(adminEmail)) {
+    return respond({ ok: false, code: "FORBIDDEN", msg: "只有站长账户可以修改游戏商店" }, 403);
+  }
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  if (!rawItems.length) return respond({ ok: false, msg: "没有收到要保存的商品配置" }, 400);
+  let items;
+  try {
+    items = rawItems.map((item) => sanitizeStoreItem(item));
+  } catch (error) {
+    return respond({ ok: false, msg: error instanceof Error ? error.message : "商品配置校验失败" }, 400);
+  }
+  const db = await getDb();
+  const updatedAt = new Date().toISOString();
+  const { error } = await db.from("catball_site_settings").upsert({
+    key: "store_catalog",
+    value: { version: 1, items, updatedAt },
+    updated_at: updatedAt,
+    updated_by: adminEmail,
+  }, { onConflict: "key" });
+  if (error) {
+    if ((error as { code?: string }).code === "42P01") {
+      return respond({ ok: false, code: "SETUP_REQUIRED", msg: "请先执行站点设置数据库迁移" }, 500);
+    }
+    throw error;
+  }
+  return respond({
+    ok: true,
+    msg: "游戏商店设置已保存，刷新商店页面即可看到效果",
+    updatedAt,
+    items,
+  });
+}
+
 function isMissingInsiderTable(error: unknown): boolean {
   const code = (error as { code?: string } | null)?.code;
   return code === "42P01" || code === "42703" || code === "PGRST202";
@@ -680,6 +891,7 @@ Deno.serve(async (req) => {
   }
   try {
     const body = await req.json() as Record<string, unknown>;
+    if (body.type === "store-catalog") return await handleStoreCatalog();
     let email: string;
     try {
       email = await authenticate(body.token);
@@ -691,6 +903,8 @@ Deno.serve(async (req) => {
     }
 
     if (body.type === "admin-users") return await handleUsers(email);
+    if (body.type === "admin-store-config") return await handleStoreConfig(email);
+    if (body.type === "admin-store-save") return await handleStoreSave(email, body);
     if (body.type === "admin-insider-overview") return await handleInsiderOverview(email);
     if (body.type === "admin-insider-review") return await handleInsiderReview(email, body);
     if (body.type === "admin-insider-revoke") return await handleInsiderRevoke(email, body);
