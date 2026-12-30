@@ -979,7 +979,7 @@ function renderStore() {
         </div>
         <div>
           <span class="store-discount-label">折扣数值</span>
-          <input type="number" data-field="discountValue" min="1" max="100" step="1" value="${esc(discount.value || (discount.type === "amount" ? 100 : 20))}">
+          <input type="number" data-field="discountValue" min="1" max="1000000000" step="1" value="${esc(discount.value || (discount.type === "amount" ? 100 : 20))}">
         </div>
         <div>
           <span class="store-discount-label">开始时间</span>
