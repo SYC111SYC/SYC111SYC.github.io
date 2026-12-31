@@ -35,6 +35,8 @@
     catballFightLicenseSince: 0,
     catballFightDlcWenyan: false,
     catballFightDlcWenyanSince: 0,
+    catballFightDlcCs: false,
+    catballFightDlcCsSince: 0,
     catballFightTrialUsed: false,
     catballFightTrialStartedAt: 0,
     catballFightTrialUntil: 0
@@ -171,6 +173,11 @@
       inventory.catballFightDlcWenyanSince = Math.max(
         Number(backup.inventory.catballFightDlcWenyanSince) || 0,
         Number(current.inventory.catballFightDlcWenyanSince) || 0
+      );
+      inventory.catballFightDlcCs = Boolean(backup.inventory.catballFightDlcCs || current.inventory.catballFightDlcCs);
+      inventory.catballFightDlcCsSince = Math.max(
+        Number(backup.inventory.catballFightDlcCsSince) || 0,
+        Number(current.inventory.catballFightDlcCsSince) || 0
       );
       inventory.equipped = current.inventory.equipped || backup.inventory.equipped || "";
       const bag = [...(current.inventory.pvpBag || []), ...(backup.inventory.pvpBag || [])];
@@ -1156,7 +1163,7 @@
     const state = readLocalState();
     const gearCount = Object.keys(state.inventory || {}).filter((key) => {
       if (key === "equipped") return false;
-      if (key === "luckyPermanent" || key === "brushOwned" || key === "catballFightDlcWenyan") return state.inventory[key] === true;
+      if (key === "luckyPermanent" || key === "brushOwned" || key === "catballFightDlcWenyan" || key === "catballFightDlcCs") return state.inventory[key] === true;
       return key.endsWith("Until") && Number(state.inventory[key]) > 0;
     }).length;
     ui.guestSummary.textContent =
@@ -1333,7 +1340,7 @@
     if (state.points === 0 && state.food === 0 &&
       !(state.inventory.pvpBag || []).length &&
       !Object.keys(state.inventory).some((key) =>
-        (key === "luckyPermanent" || key === "brushOwned" || key === "catballFightDlcWenyan") ? state.inventory[key] === true
+        (key === "luckyPermanent" || key === "brushOwned" || key === "catballFightDlcWenyan" || key === "catballFightDlcCs") ? state.inventory[key] === true
           : key.endsWith("Until") && Number(state.inventory[key]) > 0)) {
       setTransferMessage("本机没有可转移的积分、猫粮或装扮。", true);
       return;

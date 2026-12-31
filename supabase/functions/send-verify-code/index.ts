@@ -892,6 +892,12 @@ function sanitizeInventory(value: unknown) {
     throw new Error("文言 DLC 购买时间格式无效");
   }
   result.catballFightDlcWenyanSince = dlcWenyanSince;
+  result.catballFightDlcCs = value.catballFightDlcCs === true;
+  const dlcCsSince = value.catballFightDlcCsSince ?? 0;
+  if (typeof dlcCsSince !== "number" || !Number.isFinite(dlcCsSince) || dlcCsSince < 0 || dlcCsSince > 8640000000000000) {
+    throw new Error("CS DLC 购买时间格式无效");
+  }
+  result.catballFightDlcCsSince = dlcCsSince;
   result.catballFightTrialUsed = value.catballFightTrialUsed === true;
   const trialStartedAt = value.catballFightTrialStartedAt ?? 0;
   const trialUntil = value.catballFightTrialUntil ?? 0;

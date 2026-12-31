@@ -489,6 +489,13 @@ const STORE_DEFAULT_ITEMS = [
     price: 30,
     description: "314 条界面文案的文言译本，覆盖主菜单、战斗 HUD、结算、暂停、账号、职业、宠物和装备等界面。不修改游戏本体，安装后可在语言下拉框随时切回简体中文。",
   },
+  {
+    id: "catball-fight-cs",
+    type: "dlc",
+    title: "反恐行动 · CS 模式",
+    price: 180,
+    description: "3V3 安弹/拆弹模式：124×124 工业地图、A/B 包点、C4 安放与拆除、四档 AI；有限弹匣、尸体拾取弹药、死亡观战到回合结束，场景标签已中文化。",
+  },
 ];
 
 function normalizeStoreDiscount(value: unknown) {
