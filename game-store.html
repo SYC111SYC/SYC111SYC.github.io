@@ -961,21 +961,22 @@ a { color: inherit; }
       icon: "反",
       inventoryKey: "catballFightDlcCs",
       sinceKey: "catballFightDlcCsSince",
-      version: "1.4.1",
-      gameVersion: "1.4.1",
-      size: "约 34 MB",
+      version: "1.5.0",
+      gameVersion: "1.1.0",
+      size: "约 3.1 MB",
       price: 180,
-      download: "files/catball-fight-cs-dlc-1.4.1.zip",
-      downloadName: "CatballFight-CS-DLC-1.4.1.zip",
-      description: "新增「恐怖分子与反恐精英」3V3 模式：124×124 大型工业地图，A/B 两个包点，恐怖分子安放 C4、反恐精英拆除 C4；支持简单/普通/困难/大师四档 AI。所有角色 100 血、两枪击倒；每把枪有有限弹匣，打空按 R 换弹，击杀敌人后可在尸体处拾取弹药；阵亡后观战，等本回合结束再复活。地图与 HUD 标签已中文化。下载包为含本模式的 Web 整合版，需已拥有 Catball Fight 基础许可证。",
-      facts: ["3V3 安弹 / 拆弹", "124×124 大地图", "有限弹匣 + 换弹", "需基础许可证"],
-      installIntro: "下载的是包含 CS 模式的 Web 整合包。解压后必须通过本地 HTTP 服务器运行，不能直接双击 index.html；电脑需要先安装 Python 3。",
+      download: "files/catball-fight-cs-dlc-1.5.0-windows.zip",
+      downloadName: "CatballFight-CS-DLC-1.5.0-Windows.zip",
+      description: "新增「恐怖分子与反恐精英」3V3 模式：124×124 大型工业地图，A/B 两个包点，恐怖分子安放 C4、反恐精英拆除 C4；支持简单/普通/困难/大师四档 AI。所有角色 100 血、两枪击倒；每把枪有有限弹匣，打空按 R 换弹，击杀敌人后可在尸体处拾取弹药；阵亡后观战，等本回合结束再复活。地图与 HUD 标签已中文化。本包是 Windows 桌面版 DLC 资源包，不是网页版，不需要 Python 或本地服务器；安装到 CatballFight.exe 所在目录的 dlc 文件夹。",
+      facts: ["Windows 桌面版 .pck", "3V3 安弹 / 拆弹", "124×124 大地图", "有限弹匣 + 换弹", "需基础许可证"],
+      installIntro: "下载的是 Windows 桌面版 DLC 安装包，不是 Web 整合包，不需要浏览器、Python 或 localhost。请先用无 DLC 基础工程编译 CatballFight.exe，再运行安装器把 .pck 放进游戏目录的 dlc 文件夹。",
       steps: [
-        "下载并解压 zip，得到含 <code>index.html</code>、<code>index.pck</code>、<code>index.wasm</code>、<code>index.js</code> 的文件夹。",
-        "Windows 双击 <code>START_SERVER.bat</code>；macOS / Linux 在文件夹中执行 <code>chmod +x START_SERVER.sh</code>，再运行 <code>./START_SERVER.sh</code>。",
-        "浏览器打开 <code>http://localhost:8000/index.html</code>。若 8000 端口被占用，改用 <code>python -m http.server 8080</code>，再访问 <code>http://localhost:8080/index.html</code>。",
-        "登录猫球小站账号，确认账号已有 Catball Fight 许可证和本 DLC 权益；在主菜单的「DLC · 反恐行动」选择「反恐精英 · 拆弹」或「恐怖分子 · 安弹」进入。",
-        "如果页面一直加载，请确认压缩包已完整解压，且 index.html / index.pck / index.wasm / index.js 在同一目录。"
+        "确认已经用无 DLC 基础工程（1.1.0 DLC-ready）编译好 <code>CatballFight.exe</code>，并关闭游戏。",
+        "下载并解压 zip，得到 <code>CatballFight-CS-DLC.pck</code>、<code>安装DLC.bat</code>、<code>卸载DLC.bat</code> 和安装说明。",
+        "双击 <code>安装DLC.bat</code>，把 <code>CatballFight.exe</code> 所在的游戏文件夹拖进窗口，或直接输入路径后按回车。",
+        "安装器会创建 <code>dlc</code> 子目录，并复制成 <code>&lt;游戏目录&gt;\\dlc\\CatballFight-CS-DLC.pck</code>；也可以手动复制这个 .pck 文件。",
+        "重新启动同一个 <code>CatballFight.exe</code>，主菜单左侧会出现「DLC · 反恐行动」，选择反恐精英或恐怖分子进入。",
+        "如果旧版基础工程没有 DLC 菜单，请换用 1.1.0 DLC-ready 基础工程重新编译；旧版 1.0.3 没有 PCK 加载器。"
       ]
     }
   ];
