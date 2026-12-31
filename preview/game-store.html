@@ -1032,7 +1032,8 @@ a { color: inherit; }
     const product = item.type === "dlc" ? DLC_BY_ID[item.id] : gameById(item.id);
     if (!product) return;
     if (typeof item.title === "string" && item.title.trim()) product.title = item.title.trim();
-    if (typeof item.description === "string" && item.description.trim()) product.description = item.description.trim();
+    // DLC 的介绍/教程以商店页面为准；后台只覆盖游戏介绍，避免旧文案盖掉最新版本。
+    if (item.type !== "dlc" && typeof item.description === "string" && item.description.trim()) product.description = item.description.trim();
     if (item.price === null || (typeof item.price === "number" && Number.isFinite(item.price))) {
       product.basePrice = item.price;
     }
@@ -1369,7 +1370,7 @@ a { color: inherit; }
       const priceHtml = isDlcOwned ? '<span class="dlc-price">已拥有</span>' : (dlc.price == null ? '<span class="dlc-price">待定</span>' : (dlc.price === 0 ? '<span class="dlc-price">免费</span>' : (dlc.saleActive ? '<span class="dlc-price sale">' + dlc.price + ' 积分</span><span class="game-old">' + dlc.listPrice + '</span>' : '<span class="dlc-price">' + dlc.price + ' 积分</span>')));
       return '<button class="dlc-card' + (isDlcOwned ? " owned" : "") + '" type="button" data-dlc-id="' + escapeHtml(dlc.id) + '">' +
         '<span class="dlc-icon" aria-hidden="true">' + escapeHtml(dlc.icon || "D") + '</span>' +
-        '<span class="dlc-copy"><strong>' + escapeHtml(dlc.title) + '</strong><span>' + escapeHtml(dlc.kind + " · " + dlc.gameVersion + " · " + dlc.size) + '</span></span>' +
+        '<span class="dlc-copy"><strong>' + escapeHtml(dlc.title) + '</strong><span>' + escapeHtml(dlc.kind + " · v" + dlc.version + " · " + dlc.size) + '</span></span>' +
         '<span class="dlc-side"><span class="dlc-price-wrap">' + priceHtml + '</span><span class="dlc-state">' + (isDlcOwned ? "查看下载" : "查看详情") + '</span></span>' +
         '</button>';
     }).join("");
