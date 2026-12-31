@@ -494,7 +494,7 @@ const STORE_DEFAULT_ITEMS = [
     type: "dlc",
     title: "反恐行动 · CS 模式",
     price: 180,
-    description: "3V3 反恐行动：124×124 工业大地图、A/B 包点、C4 安放/拆除、四档 AI；100 血两枪击倒、有限弹匣、R 换弹、尸体拾取弹药、死亡观战到回合结束。Windows 桌面版 .pck，安装到 CatballFight.exe 同目录 dlc 文件夹。",
+    description: "3V3 反恐行动：124×124 工业大地图、A/B 包点、C4 安放/拆除、四档 AI；100 血两枪击倒、有限弹匣、R 换弹、尸体拾取弹药、死亡观战到回合结束。Windows 桌面版 .pck；1.5.2 安装器为纯 ASCII，兼容中文 Windows。",
   },
 ];
 
