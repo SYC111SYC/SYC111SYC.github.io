@@ -15,7 +15,7 @@
 <title>仓库 · Catball Store</title>
 <link rel="icon" href="images/catball.png">
 <link rel="stylesheet" href="css/account.css">
-<script src="js/account.js?v=20261230b"></script>
+<script src="js/account.js?v=20261231dlc"></script>
 <style>
 :root {
   --bg: #0f0f10;
@@ -1628,15 +1628,9 @@ a { color: inherit; }
         setDlcMessage("云端存档还没加载完成，请稍后再试。", "error");
         return;
       }
-      const state = JSON.parse(JSON.stringify(snapshot.state));
+      const state = snapshot.state;
       state.inventory = state.inventory || {};
-      const inventoryKey = dlc.inventoryKey;
-      const sinceKey = dlc.sinceKey;
-      if (!inventoryKey || !sinceKey) {
-        setDlcMessage("这个 DLC 的权益字段未配置，请联系站长。", "error");
-        return;
-      }
-      if (state.inventory[inventoryKey]) {
+      if (state.inventory[dlc.inventoryKey]) {
         setDlcMessage("该账号已经拥有这个 DLC。", "ok");
         return;
       }
@@ -1644,27 +1638,25 @@ a { color: inherit; }
         setDlcMessage("积分不足，无法购买这个 DLC。", "error");
         return;
       }
-      state.points = (Number(state.points) || 0) - dlc.price;
-      state.inventory[inventoryKey] = true;
-      state.inventory[sinceKey] = Date.now();
-      // 文言语言包仍保留旧云存档兼容标记；CS DLC 使用独立字段。
-      if (dlc.id === "catball-fight-wenyan") {
-        const licenseSince = Number(state.inventory.catballFightLicenseSince) || 0;
-        state.inventory.catballFightLicenseSince = licenseSince > 0
-          ? licenseSince + 0.5 - (licenseSince % 1)
-          : Date.now() + 0.5;
+      if (typeof acc.purchaseDlc !== "function") {
+        setDlcMessage("账号组件版本过旧，请刷新页面后再购买。", "error");
+        return;
       }
-      acc.applyState(state, snapshot.revision);
-      acc.markDirty();
-      setDlcMessage("已写入账号，正在同步云存档…");
-      await new Promise(function (resolve) { setTimeout(resolve, 1200); });
-      const synced = await acc.refresh();
+      const result = await acc.purchaseDlc(dlc.id);
+      if (!result || !result.ok) {
+        setDlcMessage(
+          (result && result.msg) || "购买校验未通过，请刷新账号后重试。",
+          "error"
+        );
+        renderAll();
+        return;
+      }
       renderAll();
-      if (synced && dlcOwned(dlc)) {
-        setDlcMessage("购买成功：已拥有，可以下载并安装。", "ok");
-        showToast(dlc.title + " 已加入账号");
+      if (dlcOwned(dlc)) {
+        setDlcMessage(result.alreadyOwned ? "该账号已经拥有这个 DLC。" : "购买成功：已拥有，可以下载并安装。", "ok");
+        showToast(dlc.title + (result.alreadyOwned ? " 已在账号中" : " 已加入账号"));
       } else {
-        setDlcMessage("本机已扣款，但云端同步尚未确认，请刷新账号状态复查。", "error");
+        setDlcMessage("购买已提交，但云端权益还没确认，请刷新账号状态复查。", "error");
       }
     } catch (error) {
       console.error(error);

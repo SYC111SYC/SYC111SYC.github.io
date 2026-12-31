@@ -401,6 +401,21 @@
     return data;
   }
 
+  async function purchaseDlc(dlcId) {
+    if (!session) return { ok: false, code: "UNAUTHORIZED", msg: "请先登录后再购买 DLC" };
+    const id = typeof dlcId === "string" ? dlcId.trim() : "";
+    if (!id) return { ok: false, msg: "DLC 标识无效" };
+    const data = await request("purchase-dlc", { token: session.token, dlcId: id });
+    if (data.code === "UNAUTHORIZED") {
+      expireSession();
+      return data;
+    }
+    if (data.state && Number.isSafeInteger(Number(data.revision))) {
+      applyRemoteState(data.state, Number(data.revision), data.ok ? "dlc-purchased" : "dlc-purchase-rejected");
+    }
+    return data;
+  }
+
   function setSyncStatus(value) {
     syncStatus = value;
     if (ui.sync) ui.sync.textContent = value;
@@ -3227,7 +3242,8 @@
     getMembership,
     refreshMembership: () => loadMembership(),
     startMembershipTrial,
-    buyMembership
+    buyMembership,
+    purchaseDlc
   };
 
   function start() {

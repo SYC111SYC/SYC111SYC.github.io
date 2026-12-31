@@ -945,6 +945,185 @@ function sanitizeState(value: unknown) {
   };
 }
 
+type DlcProduct = {
+  id: string;
+  title: string;
+  price: number;
+  inventoryKey: string;
+  sinceKey: string;
+  requiresLicense: boolean;
+  hidden: boolean;
+};
+
+const CATBALL_DLC_DEFAULTS: Record<string, DlcProduct> = {
+  "catball-fight-wenyan": {
+    id: "catball-fight-wenyan",
+    title: "文言语言包",
+    price: 30,
+    inventoryKey: "catballFightDlcWenyan",
+    sinceKey: "catballFightDlcWenyanSince",
+    requiresLicense: false,
+    hidden: false,
+  },
+  "catball-fight-cs": {
+    id: "catball-fight-cs",
+    title: "反恐行动 · CS 模式",
+    price: 180,
+    inventoryKey: "catballFightDlcCs",
+    sinceKey: "catballFightDlcCsSince",
+    requiresLicense: true,
+    hidden: false,
+  },
+};
+
+const CATBALL_DLC_KEYS = Object.values(CATBALL_DLC_DEFAULTS).map((item) => ({
+  inventoryKey: item.inventoryKey,
+  sinceKey: item.sinceKey,
+}));
+
+function effectiveDlcPrice(item: Record<string, unknown>, fallback: number): number {
+  const base = Number(item.price);
+  let price = Number.isSafeInteger(base) && base >= 0 ? base : fallback;
+  const discount = isPlainObject(item.discount) ? item.discount : null;
+  const now = Date.now();
+  const startAt = Number(discount?.startAt) || 0;
+  const endAt = Number(discount?.endAt) || 0;
+  const inWindow = (!startAt || now >= startAt) && (!endAt || now <= endAt);
+  if (discount?.enabled === true && inWindow) {
+    const value = Number(discount.value);
+    if (Number.isFinite(value) && value >= 0) {
+      if (discount.type === "percent") {
+        price = Math.max(0, Math.round(price * (1 - Math.min(100, value) / 100)));
+      } else if (discount.type === "amount") {
+        price = Math.max(0, Math.round(price - value));
+      }
+    }
+  }
+  return price;
+}
+
+async function loadDlcProduct(db: ReturnType<typeof createClient>, id: string): Promise<DlcProduct | null> {
+  const fallback = CATBALL_DLC_DEFAULTS[id];
+  if (!fallback) return null;
+  let saved: Record<string, unknown> | null = null;
+  try {
+    const { data, error } = await db.from("catball_site_settings")
+      .select("value")
+      .eq("key", "store_catalog")
+      .maybeSingle();
+    if (error) throw error;
+    const value = data?.value && typeof data.value === "object" ? data.value as Record<string, unknown> : {};
+    const rawItems = Array.isArray(value.items)
+      ? value.items
+      : value.items && typeof value.items === "object"
+        ? Object.values(value.items as Record<string, unknown>)
+        : [];
+    saved = rawItems.find((item) => isPlainObject(item) && String(item.id || "") === id) as Record<string, unknown> || null;
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code !== "42P01") {
+      console.error("dlc product settings read failed", error);
+    }
+  }
+  const merged = saved ? { ...fallback, ...saved } : fallback;
+  return {
+    id,
+    title: typeof merged.title === "string" && merged.title.trim() ? merged.title.trim().slice(0, 80) : fallback.title,
+    price: effectiveDlcPrice(saved || {}, fallback.price),
+    inventoryKey: fallback.inventoryKey,
+    sinceKey: fallback.sinceKey,
+    requiresLicense: fallback.requiresLicense,
+    hidden: merged.hidden === true,
+  };
+}
+
+async function handlePurchaseDlc(req: Request, email: string, body: Record<string, unknown>) {
+  const db = await getDb();
+  const dlcId = typeof body.dlcId === "string" ? body.dlcId.trim() : "";
+  if (!CATBALL_DLC_DEFAULTS[dlcId]) return respond(req, { ok: false, msg: "DLC 不存在" }, 400);
+  const product = await loadDlcProduct(db, dlcId);
+  if (!product) return respond(req, { ok: false, msg: "DLC 不存在" }, 400);
+  const current = await loadProfile(email, db);
+  if (!current) return respond(req, { ok: false, msg: "云端存档还没初始化，请先刷新账号" }, 409);
+  const inventory = sanitizeInventory(current.inventory);
+  if (product.requiresLicense && inventory.catballFightLicense !== true) {
+    return respond(req, {
+      ok: false,
+      code: "LICENSE_REQUIRED",
+      msg: "请先拥有 Catball Fight 基础许可证，再购买这个 DLC",
+      state: rowState(current),
+      revision: Number(current.revision),
+    }, 409);
+  }
+  if (inventory[product.inventoryKey] === true) {
+    return respond(req, {
+      ok: true,
+      alreadyOwned: true,
+      msg: "该账号已经拥有这个 DLC",
+      state: rowState(current),
+      revision: Number(current.revision),
+    });
+  }
+  if (product.hidden) {
+    return respond(req, {
+      ok: false,
+      code: "DLC_HIDDEN",
+      msg: "这个 DLC 暂时未上架",
+      state: rowState(current),
+      revision: Number(current.revision),
+    }, 409);
+  }
+  const currentPoints = Number(current.points);
+  if (!Number.isSafeInteger(currentPoints) || currentPoints < product.price) {
+    return respond(req, {
+      ok: false,
+      code: "POINTS_REQUIRED",
+      msg: `积分不足，这个 DLC 需要 ${product.price} 积分`,
+      state: rowState(current),
+      revision: Number(current.revision),
+    }, 409);
+  }
+  const nextInventory: Record<string, unknown> = { ...inventory };
+  nextInventory[product.inventoryKey] = true;
+  nextInventory[product.sinceKey] = Date.now();
+  // 保留旧版文言 DLC 的亚毫秒兼容标记，老客户端仍能识别。
+  if (product.id === "catball-fight-wenyan") {
+    const licenseSince = Number(nextInventory.catballFightLicenseSince) || 0;
+    nextInventory.catballFightLicenseSince = licenseSince > 0
+      ? licenseSince + 0.5 - (licenseSince % 1)
+      : Date.now() + 0.5;
+  }
+  const currentRevision = Number(current.revision);
+  const { data, error } = await db.from("catball_profiles")
+    .update({
+      points: currentPoints - product.price,
+      inventory: nextInventory,
+      revision: currentRevision + 1,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("email", email)
+    .eq("revision", currentRevision)
+    .select(PROFILE_SELECT)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    const latest = await loadProfile(email, db);
+    return respond(req, {
+      ok: false,
+      code: "REVISION_CONFLICT",
+      msg: "账号刚在其他设备更新过，请刷新后重试",
+      state: latest ? rowState(latest) : null,
+      revision: latest ? Number(latest.revision) : 0,
+    }, 409);
+  }
+  return respond(req, {
+    ok: true,
+    msg: "购买成功",
+    price: product.price,
+    state: rowState(data),
+    revision: Number(data.revision),
+  });
+}
+
 const PROFILE_SELECT = "email,pet_name,food,points,inventory,revision,updated_at,nickname";
 const PREVIEW_SELECT = "email,pet_name,food,points,preview_points,preview_food,preview_inventory,preview_revision,preview_updated_at";
 
@@ -1499,6 +1678,13 @@ async function handleSync(req: Request, email: string, body: Record<string, unkn
   const current = await loadProfile(email, db);
   if ((current && Number(current.revision) !== baseRevision) || (!current && baseRevision !== 0)) {
     return conflict(req, current);
+  }
+  // DLC 只能通过 purchase-dlc 接口写入，普通同步不能把库存里的 DLC 标记改成 true。
+  const currentInventory: Record<string, unknown> = current ? sanitizeInventory(current.inventory) : {};
+  for (const keys of CATBALL_DLC_KEYS) {
+    const ownsIt = currentInventory[keys.inventoryKey] === true;
+    state.inventory[keys.inventoryKey] = ownsIt;
+    state.inventory[keys.sinceKey] = ownsIt ? currentInventory[keys.sinceKey] : 0;
   }
   const values = {
     pet_name: state.petName,
@@ -3060,7 +3246,7 @@ export default {
           throw error;
         }
       }
-      if (["load", "sync", "redeem", "logout", "preview-load", "preview-sync", "preview-lottery-state", "preview-lottery-buy", "main-lottery-state", "main-lottery-buy"].includes(String(type))) {
+      if (["load", "sync", "purchase-dlc", "redeem", "logout", "preview-load", "preview-sync", "preview-lottery-state", "preview-lottery-buy", "main-lottery-state", "main-lottery-buy"].includes(String(type))) {
         let email: string;
         try {
           email = await authenticate(body.token);
@@ -3078,6 +3264,7 @@ export default {
           });
         }
         if (type === "sync") return await handleSync(req, email, body);
+        if (type === "purchase-dlc") return await handlePurchaseDlc(req, email, body);
         if (type === "preview-load") return await handlePreviewLoad(req, email);
         if (type === "preview-sync") return await handlePreviewSync(req, email, body);
         if (type === "preview-lottery-state") return await handlePreviewLotteryState(req, email);
