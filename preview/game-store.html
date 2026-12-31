@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-theme="dark">
 <head>
-<script src="js/preview-storage.js" data-preview-storage></script>
 <meta charset="UTF-8">
 <script>
 (function () {
@@ -619,9 +618,6 @@ a { color: inherit; }
   .profile-stats { grid-template-columns: 1fr 1fr; }
 }
 </style>
-<style>html.pg-pending{visibility:hidden}</style>
-<script>document.documentElement.classList.add("pg-pending");</script>
-<script src="js/preview-guard.js?v=20261230b" data-preview-guard></script>
 </head>
 <body>
 <div class="app">
@@ -846,8 +842,8 @@ a { color: inherit; }
 
 <script>
 (function () {
-  const DLC_INVENTORY_KEY = "catballFightDlcWenyan";
-  const DLC_SINCE_KEY = "catballFightDlcWenyanSince";
+  const LEGACY_WENYAN_INVENTORY_KEY = "catballFightDlcWenyan";
+  const LEGACY_WENYAN_SINCE_KEY = "catballFightDlcWenyanSince";
   const THEME_KEY = "catball_store_theme_v1";
   const GAMES = [
     {
@@ -936,21 +932,51 @@ a { color: inherit; }
       title: "文言语言包",
       subtitle: "把 Catball Fight 的界面切换成文言",
       kind: "语言包",
-      version: "1.0",
-      gameVersion: "1.0.2",
-      size: "8.3 KB",
+      icon: "文",
+      inventoryKey: "catballFightDlcWenyan",
+      sinceKey: "catballFightDlcWenyanSince",
+      version: "1.1.0",
+      gameVersion: "1.1.2",
+      size: "9.4 KB",
       price: 30,
       download: "files/catball-fight-wenyan-dlc.zip",
       downloadName: "CatballFight-文言语言包.zip",
-      description: "314 条界面文案的文言译本，覆盖主菜单、战斗 HUD、结算、暂停、账号、职业、宠物和装备等界面。不修改游戏本体，安装后可在语言下拉框随时切回简体中文。",
-      facts: ["314 条译文", "无需额外字体", "支持 1.0.2+"],
-      installIntro: "下载后把压缩包整个放进语言包目录，不需要解压。",
+      description: "384 条界面文案的文言译本，覆盖主菜单、账号、战斗 HUD、结算、暂停、职业、宠物、装备，以及 CS 反恐行动模式的炸弹、包点、观战、回合结算等全部文案；静态源码审计覆盖率为 100%。不修改游戏本体，安装后可在语言下拉框随时切回简体中文。",
+      facts: ["384 条译文 · 100% 覆盖", "无需额外字体", "支持 1.1.2 基础工程 + CS DLC 1.5.1"],
+      installIntro: "下载后把压缩包整个放进语言包目录，不需要解压；适用于 1.1.2 基础工程，并覆盖 CS DLC 1.5.1 的全部文案。",
       steps: [
         "关闭 Catball Fight。",
         "打开目录 <code>%APPDATA%\\Godot\\app_userdata\\Catball Fight\\dlc\\languages</code>；没有这些文件夹就逐级新建。",
         "把下载的 <code>.zip</code> 放进 languages 文件夹，不要解压。",
         "重新启动游戏，在主菜单左下角「语言 / LANGUAGE」选择「文言」。",
         "想切回中文，在同一处选择「简体中文」即可。"
+      ]
+    },
+    {
+      id: "catball-fight-cs",
+      gameId: "catball-fight",
+      title: "反恐行动 · CS 模式",
+      subtitle: "3V3 安弹 / 拆弹，124×124 工业地图",
+      kind: "模式扩展",
+      icon: "反",
+      inventoryKey: "catballFightDlcCs",
+      sinceKey: "catballFightDlcCsSince",
+      version: "1.5.1",
+      gameVersion: "1.1.2",
+      size: "约 3.1 MB",
+      price: 180,
+      download: "files/catball-fight-cs-dlc-1.5.1-windows.zip",
+      downloadName: "CatballFight-CS-DLC-1.5.1-Windows.zip",
+      description: "新增「恐怖分子与反恐精英」3V3 模式：124×124 大型工业地图，A/B 两个包点，恐怖分子安放 C4、反恐精英拆除 C4；支持简单/普通/困难/大师四档 AI。所有角色 100 血、两枪击倒；每把枪有有限弹匣，打空按 R 换弹，击杀敌人后可在尸体处拾取弹药；阵亡后观战，等本回合结束再复活。地图与 HUD 标签已中文化。本包是 Windows 桌面版 DLC 资源包，不是网页版，不需要 Python 或本地服务器；安装到 CatballFight.exe 所在目录的 dlc 文件夹。",
+      facts: ["Windows 桌面版 .pck", "3V3 安弹 / 拆弹", "124×124 大地图", "有限弹匣 + 换弹", "需基础许可证"],
+      installIntro: "下载的是 Windows 桌面版 DLC 安装包，不是 Web 整合包，不需要浏览器、Python 或 localhost。请先用无 DLC 基础工程编译 CatballFight.exe，再运行安装器把 .pck 放进游戏目录的 dlc 文件夹。",
+      steps: [
+        "确认已经用无 DLC 基础工程（1.1.2 DLC-ready）编译好 <code>CatballFight.exe</code>，并关闭游戏。",
+        "下载并解压 zip，得到 <code>CatballFight-CS-DLC.pck</code>、<code>安装DLC.bat</code>、<code>卸载DLC.bat</code> 和安装说明。",
+        "双击 <code>安装DLC.bat</code>，把 <code>CatballFight.exe</code> 所在的游戏文件夹拖进窗口，或直接输入路径后按回车。",
+        "安装器会创建 <code>dlc</code> 子目录，并复制成 <code>&lt;游戏目录&gt;\\dlc\\CatballFight-CS-DLC.pck</code>；也可以手动复制这个 .pck 文件。",
+        "重新启动同一个 <code>CatballFight.exe</code>，主菜单左侧会出现「DLC · 反恐行动」，选择反恐精英或恐怖分子进入。",
+        "如果旧版基础工程没有 DLC 菜单，请换用 1.1.2 DLC-ready 基础工程重新编译；旧版 1.0.3 没有 PCK 加载器。"
       ]
     }
   ];
@@ -1136,8 +1162,9 @@ a { color: inherit; }
     const snapshot = snapState();
     const inv = snapshot && snapshot.state && snapshot.state.inventory;
     if (!dlc || !inv) return false;
-    if (inv[DLC_INVENTORY_KEY]) return true;
-    // 兼容尚未部署新 inventory 字段的旧云存档：用许可证时间的亚毫秒位做 DLC 标记。
+    if (dlc.inventoryKey && inv[dlc.inventoryKey]) return true;
+    // 兼容尚未部署新 inventory 字段的旧云存档：用许可证时间的亚毫秒位做文言 DLC 标记。
+    if (dlc.id !== "catball-fight-wenyan") return false;
     const since = Number(inv.catballFightLicenseSince) || 0;
     return since > 0 && since % 1 !== 0;
   }
@@ -1341,7 +1368,7 @@ a { color: inherit; }
       const isDlcOwned = dlcOwned(dlc);
       const priceHtml = isDlcOwned ? '<span class="dlc-price">已拥有</span>' : (dlc.price == null ? '<span class="dlc-price">待定</span>' : (dlc.price === 0 ? '<span class="dlc-price">免费</span>' : (dlc.saleActive ? '<span class="dlc-price sale">' + dlc.price + ' 积分</span><span class="game-old">' + dlc.listPrice + '</span>' : '<span class="dlc-price">' + dlc.price + ' 积分</span>')));
       return '<button class="dlc-card' + (isDlcOwned ? " owned" : "") + '" type="button" data-dlc-id="' + escapeHtml(dlc.id) + '">' +
-        '<span class="dlc-icon" aria-hidden="true">文</span>' +
+        '<span class="dlc-icon" aria-hidden="true">' + escapeHtml(dlc.icon || "D") + '</span>' +
         '<span class="dlc-copy"><strong>' + escapeHtml(dlc.title) + '</strong><span>' + escapeHtml(dlc.kind + " · " + dlc.gameVersion + " · " + dlc.size) + '</span></span>' +
         '<span class="dlc-side"><span class="dlc-price-wrap">' + priceHtml + '</span><span class="dlc-state">' + (isDlcOwned ? "查看下载" : "查看详情") + '</span></span>' +
         '</button>';
@@ -1602,9 +1629,9 @@ a { color: inherit; }
         setDlcMessage("云端存档还没加载完成，请稍后再试。", "error");
         return;
       }
-      const state = JSON.parse(JSON.stringify(snapshot.state));
+      const state = snapshot.state;
       state.inventory = state.inventory || {};
-      if (state.inventory[DLC_INVENTORY_KEY]) {
+      if (state.inventory[dlc.inventoryKey]) {
         setDlcMessage("该账号已经拥有这个 DLC。", "ok");
         return;
       }
@@ -1612,25 +1639,25 @@ a { color: inherit; }
         setDlcMessage("积分不足，无法购买这个 DLC。", "error");
         return;
       }
-      state.points = (Number(state.points) || 0) - dlc.price;
-      state.inventory[DLC_INVENTORY_KEY] = true;
-      state.inventory[DLC_SINCE_KEY] = Date.now();
-      // 旧云存档尚未部署新字段时，用许可证时间的亚毫秒位保留 DLC 权益。
-      const licenseSince = Number(state.inventory.catballFightLicenseSince) || 0;
-      state.inventory.catballFightLicenseSince = licenseSince > 0
-        ? licenseSince + 0.5 - (licenseSince % 1)
-        : Date.now() + 0.5;
-      acc.applyState(state, snapshot.revision);
-      acc.markDirty();
-      setDlcMessage("已写入账号，正在同步云存档…");
-      await new Promise(function (resolve) { setTimeout(resolve, 1200); });
-      const synced = await acc.refresh();
+      if (typeof acc.purchaseDlc !== "function") {
+        setDlcMessage("账号组件版本过旧，请刷新页面后再购买。", "error");
+        return;
+      }
+      const result = await acc.purchaseDlc(dlc.id);
+      if (!result || !result.ok) {
+        setDlcMessage(
+          (result && result.msg) || "购买校验未通过，请刷新账号后重试。",
+          "error"
+        );
+        renderAll();
+        return;
+      }
       renderAll();
-      if (synced && dlcOwned(dlc)) {
-        setDlcMessage("购买成功：已拥有，可以下载并安装。", "ok");
-        showToast("文言语言包已加入账号");
+      if (dlcOwned(dlc)) {
+        setDlcMessage(result.alreadyOwned ? "该账号已经拥有这个 DLC。" : "购买成功：已拥有，可以下载并安装。", "ok");
+        showToast(dlc.title + (result.alreadyOwned ? " 已在账号中" : " 已加入账号"));
       } else {
-        setDlcMessage("本机已扣款，但云端同步尚未确认，请刷新账号状态复查。", "error");
+        setDlcMessage("购买已提交，但云端权益还没确认，请刷新账号状态复查。", "error");
       }
     } catch (error) {
       console.error(error);
