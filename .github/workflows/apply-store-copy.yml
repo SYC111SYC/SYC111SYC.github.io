@@ -1,0 +1,30 @@
+name: Apply Catball Store copy fix
+
+on:
+  push:
+    paths:
+      - ".github/workflows/apply-store-copy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply copy patch
+        run: |
+          git config user.name "Catball Release Bot"
+          git config user.email "actions@users.noreply.github.com"
+          curl -fsSL --retry 3 -o /tmp/store-copy.patch "https://aka.doubaocdn.com/s/2VjfiGMdTw"
+          git apply --check /tmp/store-copy.patch
+          git apply /tmp/store-copy.patch
+          git add game-store.html preview/game-store.html
+          git commit -m "fix(store): remove outdated client download notice"
+          git push origin HEAD:main
