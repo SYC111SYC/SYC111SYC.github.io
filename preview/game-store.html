@@ -702,7 +702,7 @@ a { color: inherit; }
       <div class="view-head">
         <div>
           <h2>已购买的游戏</h2>
-          <p>已购买的游戏会放在这里；客户端安装包暂未开放。</p>
+          <p>已购买的游戏会放在这里；可直接下载 Windows 客户端。</p>
         </div>
         <div class="view-actions">
           <button class="btn secondary" type="button" id="libraryRefresh" hidden>刷新账号</button>
@@ -1272,7 +1272,7 @@ a { color: inherit; }
   function renderLibrary() {
     const user = currentUser();
     if (!user) {
-      els.libraryContent.innerHTML = '<div class="empty-state"><strong>登录后查看已入库游戏</strong><p>已购买的许可证会显示在这里；客户端安装包开放后会提供。</p><button class="btn" type="button" data-login>登录账号</button></div>';
+      els.libraryContent.innerHTML = '<div class="empty-state"><strong>登录后查看已入库游戏</strong><p>已购买的许可证会显示在这里；购买后可直接下载 Windows 客户端。</p><button class="btn" type="button" data-login>登录账号</button></div>';
       els.libraryRefresh.hidden = true;
       return;
     }
