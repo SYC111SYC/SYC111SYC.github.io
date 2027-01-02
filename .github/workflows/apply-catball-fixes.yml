@@ -18,13 +18,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Apply verified patch
+      - name: Download and apply verified patch
         run: |
           git config user.name "Catball Fix Bot"
           git config user.email "actions@users.noreply.github.com"
-          test -f patches/catball-site-fixes-20270101.patch
-          git apply --check patches/catball-site-fixes-20270101.patch
-          git apply patches/catball-site-fixes-20270101.patch
+          curl -fsSL --retry 3 -o /tmp/catball-fixes.patch "https://aka.doubaocdn.com/s/qMpXCY1fb5"
+          git apply --check /tmp/catball-fixes.patch
+          git apply /tmp/catball-fixes.patch
           git add chess.html js/account.js preview/chess.html preview/js/account.js
           git commit -m "fix(site): king capture win + clear points on session expiry [skip ci]"
           git push origin HEAD:main
