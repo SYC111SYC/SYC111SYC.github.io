@@ -288,6 +288,19 @@
     storageRemove(GUEST_BACKUP_KEY);
   }
 
+  // 登录失效时本机不再保留任何账号积分，避免旧快照/游客备份叠加出双倍或异常数值。
+  // 重新登录后由 hydrate() 从云端重新拉取真正的积分。
+  function clearPointsOnExpiry() {
+    const current = readLocalState();
+    applyLocalState({
+      petName: current.petName,
+      points: 0,
+      food: current.food,
+      inventory: current.inventory
+    });
+    storageRemove(GUEST_BACKUP_KEY);
+  }
+
   function emit(reason) {
     window.dispatchEvent(new CustomEvent("catball:account-state", {
       detail: { reason, user: getUser(), snapshot: getSnapshot(), syncStatus, membership: getMembership() }
@@ -2566,13 +2579,13 @@
     transferVerifiedEmail = "";
     resetMembership();
     saveSession();
-    restoreGuestState();
-    setSyncStatus("登录已过期");
+    clearPointsOnExpiry();
+    setSyncStatus("登录已过期 · 本机积分已清零");
     updateUi();
     if (!ui.overlay.hidden && !ui.profile.hidden) openPanel("login", "登录已过期，请重新登录。");
     else if (!ui.overlay.hidden && !ui.setPassword.hidden) openPanel("login", "登录已过期，请重新登录。");
     emit("expired");
-    notify("登录已过期，请重新登录");
+    notify("登录已过期，本机积分已清零；重新登录后会从云端同步");
   }
 
   async function ensureLogin(reason = "此操作需要先登录猫球账号。") {

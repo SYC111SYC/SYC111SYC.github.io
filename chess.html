@@ -712,6 +712,23 @@
       return king >= 0 && this.isAttacked(king, other(color));
     }
 
+    kingAlive(color) {
+      const tracked = this.kingSq[color];
+      if (tracked >= 0 && this.inBoard(tracked) && typeOf(this.board[tracked]) === KING && colorOf(this.board[tracked]) === color) {
+        return true;
+      }
+      for (let sq = 0; sq < 128; sq++) {
+        if (sq & 0x88) continue;
+        const p = this.board[sq];
+        if (p && typeOf(p) === KING && colorOf(p) === color) {
+          this.kingSq[color] = sq;
+          return true;
+        }
+      }
+      this.kingSq[color] = -1;
+      return false;
+    }
+
     addMove(moves, from, to, flags = 0, promo = 0, captured = 0) {
       const piece = this.board[from];
       let cap = captured;
@@ -835,6 +852,7 @@
 
     legalMoves(options = {}) {
       const us = this.turn;
+      if (this.kingSq[us] < 0) return [];
       const pseudo = this.generatePseudo(options);
       const legal = [];
       for (const m of pseudo) {
@@ -871,6 +889,8 @@
       if (flags & FLAG_EP) this.board[capturedSq] = 0;
       this.board[to] = m.promo ? pieceOf(m.promo, us) : m.piece;
 
+      // 变体技能可能绕过“将死”直接吃掉王；一旦王离开棋盘，立即记下它的死亡。
+      if (m.captured && typeOf(m.captured) === KING) this.kingSq[colorOf(m.captured)] = -1;
       if (typeOf(m.piece) === KING) this.kingSq[us] = to;
       if (flags & FLAG_CASTLE) {
         const base = (us === WHITE ? 0 : 7) * 16;
@@ -919,6 +939,7 @@
       } else if (m.captured) {
         this.board[m.to] = m.captured;
       }
+      if (m.captured && typeOf(m.captured) === KING) this.kingSq[colorOf(m.captured)] = m.capturedSq;
       if (m.flags & FLAG_CASTLE) {
         this.board[m.rookFrom] = this.board[m.rookTo];
         this.board[m.rookTo] = 0;
@@ -970,6 +991,13 @@
     }
 
     status(moves = null) {
+      // 王被吃掉时不再进入普通将死/无子可动判定，直接判吃王者获胜。
+      const whiteKing = this.kingAlive(WHITE);
+      const blackKing = this.kingAlive(BLACK);
+      if (!whiteKing || !blackKing) {
+        const winner = whiteKing ? WHITE : (blackKing ? BLACK : null);
+        return { over: true, type: "kingcapture", check: false, winner };
+      }
       const legal = moves || this.legalMoves();
       const check = this.inCheck();
       if (!legal.length) {
@@ -1515,6 +1543,7 @@
           if (Math.random() < 0.35) {
             const cursedPiece = this.board[m.to];
             this.board[m.to] = 0;
+            if (cursedPiece && typeOf(cursedPiece) === KING) this.kingSq[colorOf(cursedPiece)] = -1;
             m.curseDeath = true;
             m.curseDeathPiece = cursedPiece;
             m.skillEvents.push("【诅咒符发作：棋子突然死亡】");
@@ -1860,6 +1889,7 @@
     if (searchTimeUp) return 0;
     if (ply > 48) return evaluate(game);
     if (game.halfmove >= 100) return 0;
+    if (game.kingSq[game.turn] < 0) return -MATE + ply;
 
     const inCheck = game.inCheck();
     let moves;
@@ -1890,6 +1920,7 @@
     if ((searchNodes & 1023) === 0 && performance.now() >= searchDeadline) searchTimeUp = true;
     if (searchTimeUp) return 0;
     if (game.halfmove >= 100) return 0;
+    if (game.kingSq[game.turn] < 0) return -MATE + ply;
     if (depth <= 0) return quiesce(game, alpha, beta, ply);
 
     const inCheck = game.inCheck();
@@ -1919,6 +1950,7 @@
   }
 
   function searchRoot(game, depth, exact, previousBest) {
+    if (game.kingSq[game.turn] < 0) return { move: null, score: -MATE, results: [], complete: true };
     const moves = game.legalMoves();
     if (!moves.length) return { move: null, score: game.inCheck() ? -MATE : 0, results: [], complete: true };
     orderMoves(game, moves, 0, previousBest);
@@ -2279,17 +2311,22 @@
       el("turnTag").textContent = "对局结束";
       const humanWon = status.winner === HUMAN;
       const aiWon = status.winner === AI;
-      el("statusTitle").textContent = status.type === "checkmate"
-        ? (humanWon ? "将死 · 你赢了" : "将死 · AI 获胜")
-        : "和棋";
+      const kingCapture = status.type === "kingcapture";
+      el("statusTitle").textContent = kingCapture
+        ? (humanWon ? "国王被吃 · 你赢了" : "国王被吃 · AI 获胜")
+        : status.type === "checkmate"
+          ? (humanWon ? "将死 · 你赢了" : "将死 · AI 获胜")
+          : "和棋";
       const rewardCopy = humanWon ? winRewardText() : "";
-      el("statusCopy").textContent = status.type === "checkmate"
-        ? "王已被将军且没有合法应手，对局结束。可以悔棋，或开始新对局。" + (rewardCopy ? " " + rewardCopy : "")
-        : status.type === "stalemate"
-          ? "无子可动，但王未被将军，按规则判和。"
-          : status.type === "fifty"
-            ? "连续 50 回合没有吃子或推进兵，判和。"
-            : "双方剩余材料不足以将死，判和。";
+      el("statusCopy").textContent = kingCapture
+        ? "对方国王已经离开棋盘，按吃王判胜，对局结束。可以悔棋，或开始新对局。" + (rewardCopy ? " " + rewardCopy : "")
+        : status.type === "checkmate"
+          ? "王已被将军且没有合法应手，对局结束。可以悔棋，或开始新对局。" + (rewardCopy ? " " + rewardCopy : "")
+          : status.type === "stalemate"
+            ? "无子可动，但王未被将军，按规则判和。"
+            : status.type === "fifty"
+              ? "连续 50 回合没有吃子或推进兵，判和。"
+              : "双方剩余材料不足以将死，判和。";
       el("topDot").className = "status-dot";
       el("bottomDot").className = "status-dot";
       el("bottomSub").textContent = humanWon ? "你获胜" : aiWon ? "AI 获胜" : "和棋";
@@ -2379,7 +2416,7 @@
   }
 
   function maybeGrantWinReward(status) {
-    if (!status || !status.over || status.type !== "checkmate" || status.winner !== HUMAN) return;
+    if (!status || !status.over || (status.type !== "checkmate" && status.type !== "kingcapture") || status.winner !== HUMAN) return;
     const level = LEVELS[gameRewardLevel];
     const amount = Number(level && level.reward) || 0;
     if (!amount) return;
