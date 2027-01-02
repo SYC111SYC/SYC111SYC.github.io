@@ -962,22 +962,20 @@ a { color: inherit; }
       id: "catball-fight-cs",
       gameId: "catball-fight",
       title: "反恐行动 · CS 模式",
-      subtitle: "5V5 安弹 / 拆弹 · 7 层大厦 / 工业港",
+      subtitle: "5V5 安弹 / 拆弹 · 工业港 / 7 层大厦 / 双塔",
       kind: "模式扩展",
       icon: "反",
       inventoryKey: "catballFightDlcCs",
       sinceKey: "catballFightDlcCsSince",
-      hidden: true,
-      unpublished: true,
-      version: "1.7.5",
-      gameVersion: "1.1.2",
+      version: "1.7.9",
+      gameVersion: "1.1.2 / CS 1.7.9",
       size: "3.2 MB",
       price: 180,
-      download: "",
-      downloadName: "CatballFight-CS-DLC-1.7.5-Windows.zip",
+      download: "https://github.com/SYC111SYC/Catball-Station-Releases/releases/download/store-2027-01-02/CatballFight-CS-DLC-1.7.9-Windows.zip",
+      downloadName: "CatballFight-CS-DLC-1.7.9-Windows.zip",
       downloadLabel: "下载 CS DLC",
-      description: "「恐怖分子与反恐精英」5V5 模式：工业港与 7 层大厦两张地图，A/B 包点、安放 C4 与拆除 C4，简单/普通/困难/大师四档 AI。角色 100 血、两枪击倒，弹匣有限，R 换弹，击杀后可在尸体处拾取弹药，阵亡观战到本回合结束。支持右键开镜、空格跳跃、小雷达，以及战前准备与仓库：可带回胜利用枪、卖金币、改装瞄准镜/枪口/稳定器/枪托，购买医药包/手雷/兴奋剂，选择地图、NPC 数量、装备、难度、计时和轮数；仓库用本地金币即时结算，800 金币可兑换 20 积分。1.7.5 重做大厦楼梯，净空 2.8 米以上且不再穿模；修复广场地面频闪；猫球英文名全部改为中文名；新增主/副武器双槽，滚轮切换、Q 丢弃，两槽全满时旧副枪掉回地面；防守 AI 改为只派一人安包/拆弹，其余在包点附近巡逻和掩体埋伏。仍是 Windows 桌面版 .pck，不是网页版。",
-      facts: ["Windows 桌面版 .pck", "5V5 安弹 / 拆弹", "7 层大厦 + 工业港", "主/副武器双槽", "仓库改装 + 金币经济", "需 1.1.2 基础版"],
+      description: "「恐怖分子与反恐精英」5V5 模式：工业港、7 层大厦与双塔地图，A/B 包点、安放 C4 与拆除 C4，简单/普通/困难/大师四档 AI。角色 100 血、两枪击倒，弹匣有限，R 换弹，击杀后可在尸体处拾取弹药，阵亡观战到本回合结束。支持右键开镜、空格跳跃、小雷达，以及战前准备与仓库：可带回胜利用枪、卖金币、改装瞄准镜/枪口/稳定器/枪托，购买医药包/手雷/兴奋剂，选择地图、NPC 数量、装备、难度、计时和轮数；仓库用本地金币即时结算，800 金币可兑换 20 积分。1.7.9 全面重写 AI 进攻任务：安包、支援、守点、拆弹各有固定槽位，不再在出生点或包点附近漫无目的乱走；修复大厦楼梯坐标与楼顶索降，A/B 点 AI 能进楼、上 5 层、安包并守包；工业港用导航网格推进，双塔保留窗口架枪、窗口索降和穿庭院攻楼。仍是 Windows 桌面版 .pck，不是网页版。",
+      facts: ["Windows 桌面版 .pck", "5V5 安弹 / 拆弹", "工业港 + 7 层大厦 + 双塔", "1.7.9 AI 全队推进", "主/副武器双槽", "仓库改装 + 金币经济", "需 1.1.2 基础版"],
       installIntro: "本包只含 DLC，不含 CatballFight.exe 主程序。请先准备好 1.1.2 DLC-ready 基础版；解压后把 CatballFight-CS-DLC.pck 手动复制到 exe 同级的 dlc 文件夹，或双击 INSTALL_DLC.bat 自动安装。",
       steps: [
         "确认已经有 1.1.2 DLC-ready 基础版编译出的 <code>CatballFight.exe</code>，并关闭游戏。",
@@ -985,8 +983,8 @@ a { color: inherit; }
         "推荐手动安装：在 exe 所在文件夹新建 <code>dlc</code> 子目录，把 <code>CatballFight-CS-DLC.pck</code> 复制进去。",
         "最终路径必须是 <code>&lt;游戏目录&gt;\\CatballFight.exe</code> 和 <code>&lt;游戏目录&gt;\\dlc\\CatballFight-CS-DLC.pck</code>。",
         "也可双击 <code>INSTALL_DLC.bat</code>，把 exe 所在文件夹拖进窗口；脚本为纯 ASCII，支持中文路径。",
-        "启动 CatballFight.exe，主菜单左侧出现「DLC · 反恐行动」即成功；若仍有旧 pck，请只保留 1.7.5 这一个。",
-        "文言语言包：把 <code>CatballFight-wenyan-1.5.0.zip</code> 原样放进 <code>%APPDATA%\\Godot\\app_userdata\\Catball Fight\\dlc\\languages</code>，不要解压，再在主菜单选择「文言」。"
+        "启动 CatballFight.exe，主菜单左侧出现「DLC · 反恐行动」即成功；若仍有旧 pck，请只保留 1.7.9 这一个。",
+        "文言语言包：把包内的 <code>CatballFight-wenyan-1.5.1.zip</code> 原样放进 <code>%APPDATA%\\Godot\\app_userdata\\Catball Fight\\dlc\\languages</code>，不要解压，再在主菜单选择「文言」。"
       ]
     }
   ];
