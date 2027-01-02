@@ -1,0 +1,30 @@
+name: Apply Catball fixes
+
+on:
+  push:
+    paths:
+      - ".github/workflows/apply-catball-fixes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply verified patch
+        run: |
+          git config user.name "Catball Fix Bot"
+          git config user.email "actions@users.noreply.github.com"
+          test -f patches/catball-site-fixes-20270101.patch
+          git apply --check patches/catball-site-fixes-20270101.patch
+          git apply patches/catball-site-fixes-20270101.patch
+          git add chess.html js/account.js preview/chess.html preview/js/account.js
+          git commit -m "fix(site): king capture win + clear points on session expiry [skip ci]"
+          git push origin HEAD:main
